@@ -1411,7 +1411,8 @@ export class Game {
     }
     p.boarding = b;
     if (!b) this.scene.add(p.rig.root);
-    p.state = createPlayerState(r.x, r.z, groundHeight, yaw);
+    // Desde la altura del carro: en el tablero del viaducto se queda arriba.
+    p.state = createPlayerState(r.x, r.z, (x, z) => groundHeight(x, z, s.y + 0.5), yaw);
     p.state.stamina = 100;
     v.driver = null;
     v.kind = 'parked';

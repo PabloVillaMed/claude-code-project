@@ -99,27 +99,30 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // carros parqueados, manzanas, lugares y metro siguen iguales.
 // (Zona piloto del catastro, docs/FACHADAS.md: cambian solo los edificios, la
 // utilería y las colisiones de esa zona; el resto del mapa es idéntico.)
+// El viaducto de la Madre Laura quita los postes de redes, las alcantarillas
+// y un paradero de sus vías, tumba las casas que quedaban en el cauce del río
+// y suma sus barreras y pilas a las colisiones.
 const EXPECTED = {
   4: {
-    all: 'a98f1c6debdb0e12',
-    counts: [15835, 21001, 261],
-    buildings: '12c74c9a93de224a',
-    props: '4399823467fb1121',
-    parkedVehicles: '8f0b3d83691b3738',
+    all: '177b5e5f583db860',
+    counts: [15932, 20945, 260],
+    buildings: 'ca5c9cea16566b71',
+    props: '345f0a4269152f22',
+    parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: '89c57dafe2b8218f',
+    collision: '015bb4210d78d2bc',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'dac15765f1e20061',
-    counts: [15863, 21399, 256],
-    buildings: '0bf16b0fd373a642',
-    props: '9f2a82c330622d33',
-    parkedVehicles: '0f48bb75fb91742c',
+    all: '59f1589996635b27',
+    counts: [15956, 21342, 255],
+    buildings: 'ddef125223b34094',
+    props: '5ab54ffc2b1be050',
+    parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: 'e8d993c4ff603b55',
+    collision: 'a82c1751a2330e51',
     metro: '8ef5eeef08119bb0',
   },
 };

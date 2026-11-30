@@ -4,7 +4,7 @@
 // pegado al río y justo en los bordes de las cajas de sus tramos.
 import { describe, expect, it } from 'vitest';
 import { GEO_REF, valleyHeight } from '../../src/sim/geography.js';
-import { GRID, MAPA, RIVER, backdropHeight, groundHeight, riverDistance, roadAt, terrainHeight } from '../../src/sim/terrain.js';
+import { GRID, MAPA, RIVER, backdropHeight, groundHeight, groundRoadAt, riverDistance, roadAt, terrainHeight } from '../../src/sim/terrain.js';
 
 // ------------------------------------------------------------------ versión vieja
 const T = MAPA.terrain;
@@ -67,7 +67,8 @@ function naturalHeight(x, z) {
 function oldTerrainHeight(x, z) {
   const h = naturalHeight(x, z);
   const c = riverCarve(x, z);
-  if (c <= 0 || roadAt(x, z, 1.5)) return h;
+  // El tablero elevado del viaducto (Madre Laura) no es calzada del suelo: el río corre por debajo.
+  if (c <= 0 || groundRoadAt(x, z, 1.5)) return h;
   return h - c;
 }
 

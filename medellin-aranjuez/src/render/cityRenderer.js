@@ -12,7 +12,8 @@ import { facadeMaterial, hasPhotoTextures, photoMaterial } from './photoMaterial
 import { GEO_REF, riverX, urbanAmount } from '../sim/geography.js';
 import { albedoAt } from './horizon.js';
 import { makeRng } from '../sim/rng.js';
-import { GRID, MAPA, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, RIVER, backdropHeight, terrainHeight } from '../sim/terrain.js';
+import { GRID, MAPA, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, RIVER, alturaVia, backdropHeight, deckAt, terrainHeight } from '../sim/terrain.js';
+import { buildViaductoMesh } from './viaducto.js';
 import { faceFrame } from '../sim/facades.js';
 import { pointAlong, pointInPoly, polyArea } from '../sim/geom2d.js';
 import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polylineFrames, polyWall, ribbon } from './drape.js';
@@ -56,6 +57,7 @@ export class CityRenderer {
     this._buildings();
     this._props();
     this.metro = buildMetro(this);
+    this.viaducto = buildViaductoMesh(this);
   }
 
   // ---------------------------------------------------------------- materiales
@@ -349,7 +351,9 @@ export class CityRenderer {
       const mid = e.pts[Math.floor(e.pts.length / 2)];
       const ls = this.materials.losas && deLosas(e, mid);
       hayLosas ||= ls;
-      ribbon((ls ? losas : g)(mid[0], mid[1]), e.pts, -hw, hw, hf, { step: 4, across: Math.max(1, Math.ceil(e.width / 4)), uv });
+      // En el viaducto, a la altura del tablero.
+      const hv = e.viaducto ? ((h) => (x, z) => h(x, z) + lift)(alturaVia(e.pts)) : hf;
+      ribbon((ls ? losas : g)(mid[0], mid[1]), e.pts, -hw, hw, hv, { step: 4, across: Math.max(1, Math.ceil(e.width / 4)), uv });
     }
     if (hayLosas) losas.build(this.materials.losas, { cast: false, name: 'vias-losas' });
     // Intersecciones: disco de asfalto que tapa las uniones.
@@ -364,7 +368,8 @@ export class CityRenderer {
         const a1 = ((i + 1) / k) * Math.PI * 2;
         tris.push([[n.x, n.z], [n.x + Math.cos(a0) * r, n.z + Math.sin(a0) * r], [n.x + Math.cos(a1) * r, n.z + Math.sin(a1) * r]]);
       }
-      drapeTris(gi(n.x, n.z), tris, (x, z) => terrainHeight(x, z) + lift + 0.004, { step: 3, uv: (x, z) => [x / 9, -z / 9] });
+      const sobre = n.links.every((l) => this.city.edges[l.edge].viaducto);
+      drapeTris(gi(n.x, n.z), tris, (x, z) => (sobre ? deckAt(x, z, 0)?.h ?? terrainHeight(x, z) : terrainHeight(x, z)) + lift + 0.004, { step: 3, uv: (x, z) => [x / 9, -z / 9] });
     }
     g.build(this.materials.asphalt, { cast: false, name: 'vias' });
     gi.build(this.materials.asphaltPlain, { cast: false, name: 'intersecciones' });
@@ -376,6 +381,7 @@ export class CityRenderer {
     const yellow = new GeoBuilder();
     const white = new GeoBuilder();
     const hf = (x, z) => terrainHeight(x, z) + 0.05;
+    const alto = new Map();
     // Franja pintada a lo largo de la arista entre s0 y s1 a distancia lateral `off`.
     const strip = (gb, e, s0, s1, off, w) => {
       if (s1 - s0 < 0.2) return;
@@ -385,7 +391,12 @@ export class CityRenderer {
         const p = pointAlong(e.pts, e.cum, s0 + ((s1 - s0) * k) / n);
         pts.push([p.x - p.dz * off, p.z + p.dx * off]);
       }
-      ribbon(gb, pts, -w / 2, w / 2, hf, { step: 3, uv: (s, o) => [o, s] });
+      let h = hf;
+      if (e.viaducto) {
+        if (!alto.has(e)) alto.set(e, ((a) => (x, z) => a(x, z) + 0.05)(alturaVia(e.pts)));
+        h = alto.get(e);
+      }
+      ribbon(gb, pts, -w / 2, w / 2, h, { step: 3, uv: (s, o) => [o, s] });
     };
     for (const e of this.city.edges) {
       if (e.cls === 'service' || e.length < 8) continue;
@@ -408,8 +419,8 @@ export class CityRenderer {
       }
       // Bordes continuos en las vías principales.
       if (e.width >= 8) for (const off of [-hw + 0.35, hw - 0.35]) strip(white, e, start, end, off, 0.12);
-      // Cebras en los extremos que llegan a un cruce.
-      if (e.cls.startsWith('trunk')) continue;
+      // Cebras en los extremos que llegan a un cruce (no en el viaducto: no se cruza a pie).
+      if (e.cls.startsWith('trunk') || e.viaducto) continue;
       for (const [nd, c0, dir] of [
         [na, start - 1.2, 1],
         [nb, end + 1.2, -1],

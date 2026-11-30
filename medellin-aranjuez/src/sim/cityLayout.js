@@ -9,7 +9,9 @@ import { makeRng } from './rng.js';
 import CATASTRO from '../data/catastro.json';
 import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
-import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight } from './terrain.js';
+import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
+import { esDelViaducto } from './viaducto.js';
+import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
 import { buildMetroStation } from './metroStation.js';
 import {
@@ -87,6 +89,8 @@ export function generateCity(seed = 4) {
   };
 
   clearWalkables();
+  // El tablero del puente de la Madre Laura (sim/viaducto.js): se maneja encima y se pasa por debajo.
+  addWalkable(viaductoCaminable());
   buildGraph(city);
   buildBlocks(city);
   city.water = MAPA.water.filter((w) => !w.tunnel);
@@ -119,6 +123,7 @@ export function generateCity(seed = 4) {
   const catastro = placeCatastro(ctx);
   // Cada edificación con su entrada al nivel del andén (fachadas escalonadas
   // y escalas donde la loma lo pide): ver buildingBases.js.
+  quitarDelCauce(city);
   seatBuildings(city);
   // Las del catastro se asientan aparte y van al final de la lista: los índices
   // de las demás (y con ellos sus fachadas) no cambian.
@@ -167,6 +172,9 @@ export function generateCity(seed = 4) {
   city.buildings = todos.slice(0, todos.length - (catastro.length ? todos.filter((b) => b.cbml).length : 0));
   addStreetLife(city, makeRng(seed + 777));
   city.buildings = todos;
+  // Lo sólido del puente de la Madre Laura (sim/viaductoLayout.js), al final:
+  // no cambia el azar de la utilería; quita los carros que quedaban debajo de la rampa.
+  addViaducto(city);
   // Nada de motos parqueadas sobre la estación del metro ni metidas en un edificio.
   city.parkedVehicles = city.parkedVehicles.filter((v) => !city.inStation(v.x, v.z) && !city.collision.pointBlocked(v.x, v.z));
   quitarTumbados(city);
@@ -306,6 +314,7 @@ function buildGraph(city) {
       lanes: e.lanes,
       oneway: e.oneway,
       bridge: !!e.bridge,
+      viaducto: esDelViaducto(e),
     };
     edge.plate = roadName({ name: e.name, cls: e.cls });
     edge.name = roadName(edge);
@@ -2232,7 +2241,8 @@ function addPowerLines(ctx) {
   const { city } = ctx;
   // Postes de energía a lo largo de las vías, con el cableado aéreo típico.
   for (const e of city.edges) {
-    if (!e.active || e.length < 30 || e.cls.startsWith('trunk')) continue;
+    // El viaducto lleva sus propios faroles (render/viaducto.js).
+    if (!e.active || e.length < 30 || e.cls.startsWith('trunk') || e.viaducto) continue;
     const off = e.width / 2 + 0.35;
     let prev = null;
     for (let s = 12; s < e.length - 12; s += 34) {
@@ -2388,7 +2398,8 @@ function addStreetLife(city, rng) {
     const t = rng.range(0.25, 0.75) * e.length;
     const p = pointAlong(e.pts, e.cum, t);
     const lane = (rng.chance(0.5) ? 1 : -1) * e.width * 0.2;
-    place({ type: 'manhole', x: p.x - p.dz * lane, z: p.z + p.dx * lane, rot: rng.range(0, Math.PI * 2), onRoad: true }, null);
+    const rot = rng.range(0, Math.PI * 2);
+    if (!e.viaducto) place({ type: 'manhole', x: p.x - p.dz * lane, z: p.z + p.dx * lane, rot, onRoad: true }, null);
   }
 
   // 5) Placas de nomenclatura en una esquina de cada cruce.
@@ -2434,7 +2445,7 @@ function addStreetLife(city, rng) {
   }
   let stopK = 0;
   for (const e of city.edges) {
-    if (!e.active || !['secondary', 'tertiary'].includes(e.cls) || e.length < 50 || stopK++ % 3) continue;
+    if (!e.active || !['secondary', 'tertiary'].includes(e.cls) || e.length < 50 || stopK++ % 3 || e.viaducto) continue;
     const mid = pointAlong(e.pts, e.cum, e.length / 2);
     if (realStops.some((q) => Math.hypot(q.x - mid.x, q.z - mid.z) < 150)) continue;
     const p = pointAlong(e.pts, e.cum, e.length / 2);
