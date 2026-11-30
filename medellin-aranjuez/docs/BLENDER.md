@@ -1,0 +1,44 @@
+# Modelos 3D con Blender + Claude (blender-mcp)
+
+Claude Code puede abrir, editar y exportar los modelos del juego controlando
+Blender a través de [blender-mcp](https://github.com/ahujasid/blender-mcp).
+
+## Piezas
+
+| Pieza | Dónde vive | Qué hace |
+| --- | --- | --- |
+| Servidor MCP | `.mcp.json` en la raíz (`uvx blender-mcp`) | Claude Code lo arranca solo; le da a Claude las herramientas de Blender. |
+| Addon de Blender | `addon.py` del repositorio de blender-mcp | Abre un socket **solo en `localhost:9876`** y ejecuta en Blender lo que pide el servidor. |
+
+Requisitos: Blender 3.0 o superior y [`uv`](https://docs.astral.sh/uv/).
+
+## Puesta en marcha (una vez por PC)
+
+1. Descarga `addon.py` de <https://github.com/ahujasid/blender-mcp>.
+2. En Blender: *Edit → Preferences → Add-ons → Install from Disk…*, elige
+   `addon.py` y activa **MCP for Blender**.
+3. En la vista 3D pulsa `N`, abre la pestaña **BlenderMCP** y pulsa
+   **Connect to Claude** (o *Start MCP Server*).
+4. Abre Claude Code en la raíz del repositorio y acepta el servidor `blender`
+   de `.mcp.json` cuando lo pregunte.
+
+Solo puede haber un cliente MCP conectado al addon a la vez (no lo abras desde
+Claude Desktop y Claude Code al mismo tiempo).
+
+## Flujo de trabajo con los modelos
+
+- Los modelos que usa el juego son `.glb` en `public/models/<categoría>/`
+  (armas, personajes, utileria, vegetacion, vehiculos). `dist/` es una copia
+  generada por el build: **no se edita a mano**.
+- Los archivos fuente de Blender (`.blend`) van en `assets-src/<categoría>/`
+  con el mismo nombre que el `.glb`. Las copias `*.blend1` están ignoradas.
+- Exporta a glTF binario (`.glb`) con *+Y Up*, escala 1 = 1 m, y comprueba el
+  peso: los personajes actuales rondan 0,4–0,5 MB.
+- Un cambio de modelos = una rama y commits pequeños por categoría
+  (por ejemplo `modelos: vehiculos con llantas nuevas`). Prueba el juego en
+  local antes de subirlo.
+
+## Seguridad
+
+El addon ejecuta código Python dentro de Blender. Guarda el `.blend` antes de
+pedirle cambios grandes a Claude y no abras el puerto 9876 fuera de tu PC.
