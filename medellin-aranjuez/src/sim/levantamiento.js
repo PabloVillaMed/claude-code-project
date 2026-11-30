@@ -6,8 +6,9 @@
 // Puro y determinista.
 
 import PARQUE_ARANJUEZ from '../data/levantamiento/parque-aranjuez.json';
+import CALLE_92 from '../data/levantamiento/calle-92.json';
 
-export const ZONAS = [PARQUE_ARANJUEZ];
+export const ZONAS = [PARQUE_ARANJUEZ, CALLE_92];
 
 /** '#RRGGBB' → [r, g, b] en 0..1 (o null). */
 export function hexRgb(hex) {

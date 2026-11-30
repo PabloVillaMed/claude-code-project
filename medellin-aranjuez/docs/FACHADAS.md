@@ -178,6 +178,21 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   `interlocking_concrete_pavers`, 618 KB). Todo es geometría de fachada
   fundida por material; el adoquín agrega una malla por trozo.
 
+- **Estación del Metroplús Parque de Aranjuez** (30 nov.): modelada en Blender
+  (`assets-src/estaciones/estacion_metroplus.blend`, 2 216 triángulos):
+  - plataforma, paneles blancos perforados, puertas de vidrio, techo plano y letrero;
+  - taquilla, torniquetes y rampa en la punta sur;
+  - el carril es de losas de concreto (OSM `surface=concrete`).
+- **Parque de Aranjuez**:
+  - plaza de losas grises;
+  - jardineras de muretes amarillos, rojo terracota y verde agua entre los senderos observados;
+  - mangos dentro de las jardineras;
+  - monumento estilizado (pedestal y dos figuras con palomas, sin copiar la escultura).
+- **Calle 92 entre la Carrera 50 y la Carrera 49** (zona `calle-92`):
+  - catastro en los dos costados;
+  - levantamiento de 14 predios en `src/data/levantamiento/calle-92.json`, con confianza media;
+  - las discotecas y locales del juego se respetan.
+
 ### Rendimiento medido (calidad Alta, vista aérea de la zona)
 
 Promedio de tres corridas. Los peatones y carros cambian entre corridas: el
@@ -196,6 +211,9 @@ locales reales: ropa colgada en los balcones (6), mesas de dominó (3) y
 prendas en la mano (2).
 
 ### Pendiente
+
+- **Calle 92:** algunos lotes de esquina dan una culata sin vanos a la calle (su frente mira a la carrera). Falta levantar los predios pendientes y el resto de la calle hasta la Carrera 51.
+- **Peatones:** la red de andenes no tiene el cruce de la Calle 93 con la Carrera 49A (OSM sí tiene la cebra). Por eso muchas casas de la 49A quedan a más de 220 m de ruta desde el parque. La prueba de destinos pide ahora que llegue al menos la mitad.
 
 - **Ampliar el catastro a más zonas.** Hay que revisar en cada una los
   locales, las discotecas y las misiones que dependen de sus casas. La

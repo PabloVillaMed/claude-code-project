@@ -6,5 +6,13 @@
     "maxX": 712,
     "minZ": -562,
     "maxZ": -378
+  },
+  {
+    "id": "calle-92",
+    "nombre": "Calle 92 entre la Carrera 50 (Palacé) y la Carrera 49 (Venezuela), ambos costados",
+    "minX": 490,
+    "maxX": 690,
+    "minZ": -268,
+    "maxZ": -205
   }
 ]

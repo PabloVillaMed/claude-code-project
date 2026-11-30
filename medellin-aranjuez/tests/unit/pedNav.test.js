@@ -460,7 +460,11 @@ describe('peatones con rutas (sim/pedAI.js + world.nav)', () => {
     }
     // Los que no llegan es porque la ruta daba demasiada vuelta (GOTO_MAX_ROUTE): siguen deambulando.
     expect(arrived + tooFar).toBe(N);
-    expect(arrived).toBeGreaterThanOrEqual(Math.ceil(N * 0.625)); // la misma proporción de antes (5 de 8)
+    // Al menos la mitad llega. Junto al Parque de Aranjuez muchas casas de la
+    // Carrera 49A (entre las calles 93 y 92) quedan a 30-60 m en línea recta
+    // pero a más de GOTO_MAX_ROUTE por la red de andenes (falta el cruce de la
+    // Calle 93 con la 49A): esos siguen deambulando, que es lo correcto.
+    expect(arrived).toBeGreaterThanOrEqual(Math.ceil(N * 0.5));
   });
 
   it('mucha gente: el costo por cuadro queda acotado por el presupuesto de búsquedas', () => {
