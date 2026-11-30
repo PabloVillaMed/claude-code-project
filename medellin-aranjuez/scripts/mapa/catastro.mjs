@@ -13,7 +13,9 @@
 //  3. Los balcones (tipo B) no son edificios: se cuelgan del frente de la
 //     construcción del mismo lote (tramo, vuelo y pisos).
 // Salida: src/data/catastro.json, aparte de mapa.json (otra licencia:
-// CC BY-SA 4.0). Reproducible: mismo caché → mismo archivo.
+// CC BY-SA 4.0), solo con los lotes de las zonas de
+// src/data/levantamiento/zonas.json (lo que usa el juego); el mapa completo
+// queda en .cache/mapa/catastro-todo.json. Reproducible: mismo caché → mismo archivo.
 // Uso: node scripts/mapa/catastro.mjs  (descarga lo que falte y construye)
 
 import fs from 'node:fs';
@@ -25,6 +27,10 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const CACHE = path.join(ROOT, '.cache/mapa');
 const RAW = path.join(CACHE, 'catastro.json');
 const OUT = path.join(ROOT, 'src/data/catastro.json');
+// Zonas que ya usan el catastro en el juego (las mismas de cityLayout.js): al
+// juego solo va lo de esas zonas; el mapa completo queda en .cache para medir.
+const ZONAS = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/levantamiento/zonas.json'), 'utf8'));
+const enZona = (x, z) => ZONAS.some((q) => x >= q.minX - 30 && x <= q.maxX + 30 && z >= q.minZ - 30 && z <= q.maxZ + 30);
 const SERVICE = 'https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2/query';
 const FIELDS = ['objectid', 'cbml', 'numero_pisos', 'numero_sotanos', 'numero_semisotanos', 'numero_mezanines', 'tipo_construccion', 'numero_edificacion'];
 const MARGIN = 0.0008; // ~90 m: las casas del borde del mapa
@@ -373,8 +379,12 @@ function build(raw) {
     cobertura,
     lotes,
   };
-  fs.writeFileSync(OUT, JSON.stringify(out));
-  console.log(stats, 'lotes', lotes.length, `${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
+  fs.writeFileSync(path.join(CACHE, 'catastro-todo.json'), JSON.stringify(out));
+  const sel = lotes.filter(([, , ed]) => ed.some(([, , , x, z]) => enZona(x, z)));
+  const bl = new Set(sel.map((l) => l[1]));
+  const juego = { ...out, zonas: ZONAS.map((q) => q.id), cobertura: Object.fromEntries(Object.entries(cobertura).filter(([k]) => bl.has(+k))), lotes: sel };
+  fs.writeFileSync(OUT, JSON.stringify(juego));
+  console.log(stats, 'lotes', lotes.length, 'en zonas', sel.length, `${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
 }
 
 build(await download());

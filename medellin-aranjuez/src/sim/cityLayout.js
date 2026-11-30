@@ -7,6 +7,7 @@
 
 import { makeRng } from './rng.js';
 import CATASTRO from '../data/catastro.json';
+import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight } from './terrain.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
@@ -710,7 +711,7 @@ export const CATASTRO_BLOCKS = new Set(
  * la zona piloto del levantamiento: Calle 94 y costado occidental del Parque
  * de Aranjuez (docs/FACHADAS.md).
  */
-export const CATASTRO_ZONAS = [{ id: 'parque-aranjuez', minX: 560, maxX: 712, minZ: -562, maxZ: -378 }];
+export const CATASTRO_ZONAS = ZONAS_CATASTRO;
 const enZonaCatastro = (x, z) => CATASTRO_ZONAS.some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
 /** Tipo de construcción del catastro → tipo de edificio de realAttrs. */
 const CAT_KIND = { E: 'apto', TO: 'apto', BQ: 'apto', PQ: 'bodega', C: 'bodega', T: 'bodega' };

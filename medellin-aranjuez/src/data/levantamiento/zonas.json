@@ -1,0 +1,10 @@
+[
+  {
+    "id": "parque-aranjuez",
+    "nombre": "Parque de Aranjuez: Calle 94 y costado occidental (Carrera 49A)",
+    "minX": 560,
+    "maxX": 712,
+    "minZ": -562,
+    "maxZ": -378
+  }
+]
