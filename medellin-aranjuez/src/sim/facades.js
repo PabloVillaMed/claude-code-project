@@ -573,5 +573,37 @@ export function facadeLayout(b, idx) {
     const left = rng.chance(0.5);
     layout.dish = { u: left ? 0.65 : len - 0.65, v: (floors - 1) * floorH + 2.3, red: rng.chance(0.6) };
   }
+  layout.laterales = lateralesDe(b, idx, layout);
   return layout;
+}
+
+/**
+ * Costados que dan a la calle (casas de esquina del catastro: b.lateral, ver
+ * cityLayout placeCatastro): ventanas en cada piso, alineadas en retícula,
+ * con reja en el primero. Usa su propio azar para no mover el de la fachada
+ * principal. Null si no hay.
+ */
+function lateralesDe(b, idx, layout) {
+  if (!b.lateral?.length || layout.wall === 'tower') return null;
+  const rng = makeRng(0x1a7e + (b.fi ?? idx) * 7919);
+  const out = [];
+  for (const side of b.lateral) {
+    const face = faceFrame(b, side);
+    const usable = face.len - 2 * FACADE.margin;
+    if (usable < 1.6) continue;
+    const winW = b.informal ? rng.range(0.9, 1.2) : rng.range(1.0, 1.4);
+    const n = clamp(Math.floor((usable + 1.6) / (winW + 1.6)), 1, 6);
+    const openings = [];
+    for (let fl = 0; fl < layout.floors; fl++) {
+      const v0 = fl === 0 ? 1.0 : fl * layout.floorH + FACADE.sillH;
+      for (let i = 0; i < n; i++) {
+        // En el primer piso, una de cada dos (el resto es muro de la cocina o del garaje).
+        if (fl === 0 && i % 2 === 1) continue;
+        const c = FACADE.margin + (usable * (i + 0.5)) / n;
+        openings.push({ kind: 'window', floor: fl, u0: c - winW / 2, u1: c + winW / 2, v0, v1: v0 + (fl === 0 ? 1.2 : FACADE.winH), ...windowAttrs(rng, fl === 0, !!b.informal, layout.frameColor) });
+      }
+    }
+    out.push({ side, face, openings });
+  }
+  return out.length ? out : null;
 }

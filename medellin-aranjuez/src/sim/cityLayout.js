@@ -997,6 +997,21 @@ function placeRealBuildings(ctx) {
 }
 
 /** Edificios que no se tumban para dar paso al catastro (locales, servicios, lo especial). */
+/**
+ * Costados ('W' / 'E', vistos desde la calle) de un rectángulo que dan a la
+ * calle: a 1 m afuera del muro, en dos puntos, ya no hay lote de la manzana.
+ */
+function costadosALaCalle(f, block) {
+  const enLote = (x, z) => block.lots.some((l) => pointInPoly(x, z, l));
+  const out = [];
+  for (const [side, s] of [['W', -1], ['E', 1]]) {
+    const ox = f.x + f.ux * f.hu * s + f.ux * s;
+    const oz = f.z + f.uz * f.hu * s + f.uz * s;
+    if ([-0.5, 0.5].every((t) => !enLote(ox + f.nx * f.hv * t, oz + f.nz * f.hv * t))) out.push(side);
+  }
+  return out;
+}
+
 const protegido = (b) => !!(b.local || b.service || b.shop) || !['ladrillo', 'pintada', 'tienda', 'torre', 'taller'].includes(b.style);
 
 /**
@@ -1034,6 +1049,10 @@ function placeCatastro(ctx) {
     edif.forEach(([tipo, pisos, sotanos, ...r], i) => {
       const [x, z, , , hu, hv, inner] = r;
       if (!enZonaCatastro(x, z)) return;
+      // Pedazos sueltos de una torre (la descomposición de su planta deja
+      // trozos de menos de 25 m² con todos sus pisos): en el juego eran
+      // láminas de 15 pisos pegadas a la calle. Queda el cuerpo de la torre.
+      if (pisos >= 6 && 4 * hu * hv < 25) return;
       // Tipo y nombre de la huella de OSM que la contiene (colegio, comercio, terminal…).
       const o = osm.find((rec) => rec.r.some((q) => inRect(x, z, q)));
       const rec = { k: o?.k || CAT_KIND[tipo] || '', n: o?.n, lv: pisos };
@@ -1042,6 +1061,9 @@ function placeCatastro(ctx) {
       const extra = { cbml, catastro: tipo, sotanos, uvOffset: crng.next(), ...(i === main ? predio : null) };
       const b = placeRealRect(ctx, block, areas, r, (zone, inst) => realAttrs(crng, inst ? { ...rec, k: zone.kind } : rec, informal, 4 * hu * hv), extra);
       if (!b || b.interior) return;
+      // Casa de esquina: el costado que da a la otra calle lleva ventanas (no culata).
+      const lateral = costadosALaCalle(b.frame, block);
+      if (lateral.length) b.lateral = lateral;
       // El catastro dice si hay balcón y dónde: manda sobre el azar.
       if (!['institucional', 'hospital', 'torre', 'iglesia', 'taller'].includes(b.style)) {
         b.balcony = balcones.length > 0 && b.floors >= 2;

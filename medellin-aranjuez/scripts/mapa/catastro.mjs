@@ -233,12 +233,72 @@ function fitRect(lot, r) {
     }
   }
   const [ax, sg] = front.s;
+  // Entre 5 y 9 m del paramento: puede ser una casa de frente detrás de un
+  // andén ancho o de un separador que el juego no tiene (la Calle 92). Se
+  // anota cuánto habría que trasladarla (sin estirarla) para llegar al
+  // paramento; adelantar() decide si no hay otra construcción delante.
+  let adelante = null;
+  if (interior && front.mean <= 9) {
+    const gap = Math.min(...samples(front.s).map(([u, v]) => dAt(u, v))) - 0.02;
+    const opp = [ax, -sg];
+    move(front.s, gap);
+    move(opp, -gap);
+    if (gap > 0.05 && !sides.some((s) => samples(s).some(([u, v]) => dAt(u, v) < -0.05))) adelante = W(ax === 'u' ? sg * gap : 0, ax === 'v' ? sg * gap : 0);
+    move(front.s, -gap);
+    move(opp, gap);
+  }
   const [cx, cz] = W((u0 + u1) / 2, (v0 + v1) / 2);
   const nx = ax === 'u' ? ux * sg : -uz * sg;
   const nz = ax === 'u' ? uz * sg : ux * sg;
   const along = ax === 'u' ? v1 - v0 : u1 - u0;
   const depth = ax === 'u' ? u1 - u0 : v1 - v0;
-  return [r2(cx), r2(cz), r4(nx), r4(nz), r2(along / 2 - 0.02), r2(depth / 2), interior];
+  const out = [r2(cx), r2(cz), r4(nx), r4(nz), r2(along / 2 - 0.02), r2(depth / 2), interior];
+  if (adelante) out.adelante = adelante;
+  return out;
+}
+
+/** ¿El punto (px, pz) cae dentro del rectángulo [.., x, z, nx, nz, hu, hv] (desde el índice k)? */
+const enRect = (e, k, px, pz) => {
+  const [x, z, nx, nz, hu, hv] = e.slice(k, k + 6);
+  const dx = px - x;
+  const dz = pz - z;
+  return Math.abs(dx * nz - dz * nx) <= hu && Math.abs(dx * nx + dz * nz) <= hv;
+};
+
+/**
+ * Adelanta hasta el paramento las construcciones marcadas por fitRect
+ * (`adelante`) si en la franja entre su frente y el paramento no hay ninguna
+ * otra construcción de la manzana: entonces son casas de frente y no de
+ * fondo. `todas` = [edificio, manzana] de todos los lotes.
+ */
+function adelantar(todas) {
+  const porManzana = new Map();
+  for (const [e, blk] of todas) (porManzana.get(blk) ?? porManzana.set(blk, []).get(blk)).push(e);
+  let n = 0;
+  for (const lista of porManzana.values()) {
+    for (const e of lista) {
+      if (!e.adelante) continue;
+      const [x, z, nx, nz, hu, hv] = e.slice(3, 9);
+      const [dx, dz] = e.adelante;
+      const gap = Math.hypot(dx, dz);
+      const fx = x + nx * hv;
+      const fz = z + nz * hv;
+      let libre = true;
+      for (let a = -hu + 0.3; a <= hu - 0.3 && libre; a += 0.5) {
+        for (let d = 0.3; d < gap && libre; d += 0.5) {
+          const px = fx + nz * a + nx * d;
+          const pz = fz - nx * a + nz * d;
+          if (lista.some((o) => o !== e && enRect(o, 3, px, pz))) libre = false;
+        }
+      }
+      if (!libre) continue;
+      e[3] = r2(x + dx);
+      e[4] = r2(z + dz);
+      e[9] = 0;
+      n++;
+    }
+  }
+  return n;
 }
 const r2 = (v) => Math.round(v * 100) / 100;
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -296,8 +356,10 @@ function build(raw) {
 
   const lotes = [];
   const cov = new Map();
+  const ajustados = [];
   for (const L of [...byLot.values()].sort((a, b) => (a.cbml < b.cbml ? -1 : 1))) {
     const edif = [];
+    ajustados.push([L, edif]);
     for (const p of L.parts) {
       const [cx, cz] = polyCentroid(p.ring);
       const lot = lotAt(p.blk, cx, cz);
@@ -309,10 +371,17 @@ function build(raw) {
       for (const r of rects) {
         const fr = fitRect(lot, r);
         if (!fr) continue;
-        edif.push([p.t, p.pisos, p.sot, ...fr]);
+        const e = [p.t, p.pisos, p.sot, ...fr];
+        if (fr.adelante) e.adelante = fr.adelante;
+        edif.push(e);
         cov.set(L.block, (cov.get(L.block) ?? 0) + 4 * fr[4] * fr[5]);
       }
     }
+  }
+  // Casas de frente detrás de un andén ancho o un separador: al paramento.
+  for (const [, edif] of ajustados) for (const e of edif) e.orig = [e[3], e[4]];
+  stats.adelantados = adelantar(ajustados.flatMap(([L, edif]) => edif.map((e) => [e, L.block])));
+  for (const [L, edif] of ajustados) {
     if (!edif.length) continue;
     // Balcones: tramo sobre el frente de la construcción del lote más cercana.
     const balc = [];
@@ -322,7 +391,8 @@ function build(raw) {
       let hostD = Infinity;
       edif.forEach((e, i) => {
         if (e[9]) return; // interiores
-        const [, , , x, z, nx, nz, hu, hv] = e;
+        const [, , , , , nx, nz, hu, hv] = e;
+        const [x, z] = e.orig;
         const fx = x + nx * hv;
         const fz = z + nz * hv;
         const ux = -nz;
@@ -336,7 +406,8 @@ function build(raw) {
         }
       });
       if (host < 0 || hostD > 3) continue;
-      const [, , , x, z, nx, nz, hu, hv] = edif[host];
+      const [, , , , , nx, nz, hu, hv] = edif[host];
+      const [x, z] = edif[host].orig;
       const fx = x + nx * hv;
       const fz = z + nz * hv;
       // Eje a lo largo del frente: el mismo de makeFrame (src/sim/geom2d.js): u = (nz, -nx).
