@@ -110,7 +110,7 @@ export class Tumbables {
       this._n.x = c.x + (Math.random() - 0.5) * 2 * r;
       this._n.y = c.y + (Math.random() - 0.5) * r;
       this._n.z = c.z + (Math.random() - 0.5) * 2 * r;
-      this.game.effects.puff(this._n, TAMANO_HOJA, COLOR_HOJAS, 0.95, -0.6 - Math.random() * 0.8, VIDA_HOJA);
+      this.game.effects.puff(this._n, TAMANO_HOJA, COLOR_HOJAS, 0.95, -0.6 - Math.random() * 0.8, VIDA_HOJA, { liso: true, grow: TAMANO_HOJA * 1.5 });
     }
   }
 
