@@ -1,7 +1,7 @@
 # Fachadas y calle fieles al barrio: plan
 
-Estado: **propuesta, pendiente de aprobación**. Nada de esto toca todavía el
-código ni los modelos. El levantamiento de la zona piloto está en
+Estado: **aprobado el 29 nov. 2026; partes 1 a 3 y 6 hechas, la 4 empezada**
+(ver "Avance" al final). El levantamiento de la zona piloto está en
 [`src/data/levantamiento/parque-aranjuez.json`](../src/data/levantamiento/parque-aranjuez.json).
 
 ## Lo que encontré
@@ -129,3 +129,77 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   Google en el repositorio.
 - **Las capturas de trabajo** quedan fuera del proyecto y no se usan como
   textura ni como fondo para calcar.
+
+## Avance
+
+### Hecho
+
+- **Parte 1, importador del catastro** (`scripts/mapa/catastro.mjs` →
+  `src/data/catastro.json`, 1,6 MB, 479 KB con gzip). Ajusta 24 682
+  construcciones a rectángulos sobre el paramento y cuelga 6 539 balcones
+  (tipo B del catastro) del frente de su lote. Ya cubre todo el mapa.
+- **Parte 2, predios reales en la zona piloto** (`CATASTRO_ZONAS` en
+  `sim/cityLayout.js`). Las construcciones del catastro se arman con su
+  propia semilla después de colocar los locales. Las casas que había se
+  tumban como las que tumba un local, y las nuevas se asientan al final de
+  la lista. Resultado: **fuera de la zona la ciudad es idéntica**, comprobado
+  objeto por objeto (utilería, carros, edificios). Se respetan los locales
+  con nombre (La Varaka, Arepas de Chócolo) y la estación del Metroplús.
+- **Parte 3, fachadas desde el levantamiento** (`sim/levantamiento.js`).
+  Cada fachada toma:
+  - el material y el tinte real del ladrillo;
+  - el primer piso de otro color o el zócalo, y el alero;
+  - el primer piso en el orden observado (locales, puertas, garajes,
+    ventanas con reja), sin partirse en tramos;
+  - avisos genéricos con los colores reales y toldos lisos.
+
+  Se aplica a 16 de los 17 predios observados. En las esquinas, el
+  levantamiento va al frente que da a la calle de esa fachada.
+- **Parte 4, primeras piezas en Blender:** señal PARE (SR-01), velocidad 30
+  (SR-30), baranda peatonal amarilla y jardinera de concreto. Son 772
+  triángulos y 80 KB en total, con un material por pieza y el color en los
+  vértices.
+- **Parte 6, calle de la zona:** las señales, la baranda, la jardinera, la
+  palma, el árbol de copa ancha y la caneca van en su sitio observado, y en
+  los andenes levantados se quita la utilería inventada. Toda esa utilería
+  se funde en 2 llamadas de dibujo.
+
+### Rendimiento medido (calidad Alta, vista aérea de la zona)
+
+Promedio de tres corridas. Los peatones y carros cambian entre corridas: el
+ruido es de ±10 llamadas.
+
+| | Base (antes de la rama) | Ahora |
+|---|---|---|
+| Llamadas de dibujo, día / noche | ≈ 1018 / ≈ 877 | ≈ 1053 / ≈ 891 |
+| Triángulos, día / noche | 7,41 M / 5,68 M | 7,42 M / 5,69 M |
+| Render, día / noche | ≈ 15,9 / ≈ 12,6 ms | ≈ 16,6 / ≈ 11,6 ms |
+
+Mallas estáticas nuevas: solo 2 (la utilería fusionada); las fachadas
+quedan igual (560 contra 561). El resto de la diferencia en llamadas viene
+de contenido dinámico que ahora aparece en la zona, porque hay balcones y
+locales reales: ropa colgada en los balcones (6), mesas de dominó (3) y
+prendas en la mano (2).
+
+### Pendiente
+
+- **Ampliar el catastro a más zonas.** Hay que revisar en cada una los
+  locales, las discotecas y las misiones que dependen de sus casas. La
+  Calle 92 necesita su propio paso.
+- **Completar los 9 predios pendientes** del costado del parque y anotar de
+  noche qué avisos y locales se iluminan.
+- **Texturas:** adoquín gris del carril del Metroplús (Poly Haven CC0) y
+  enchape cerámico en ajedrez (canvas).
+- **Piezas de fachada en Blender:** barandas de balcón (vidrio, hierro con
+  voladizo, madera con materas), alero de teja con canes, alero metálico
+  sobre el andén y reja plegable. Los balcones del catastro (`b.balcones`:
+  tramo, vuelo y pisos reales) todavía se dibujan con el balcón centrado de
+  siempre.
+- **Araucaria** (no hay modelo de árbol parecido).
+- **Postes de redes en su posición real:** hace falta precisión de 1 m y
+  reorientar el brazo de la luminaria.
+- **Baranda con colisión:** primero hay que abrirle paso en las rutas de
+  los peatones.
+- **Paramento retrasado:** en el costado del parque el andén real es más
+  ancho que el del juego, y la franja entre la fachada y el andén queda
+  como lote.
