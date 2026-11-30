@@ -1,0 +1,131 @@
+# Fachadas y calle fieles al barrio: plan
+
+Estado: **propuesta, pendiente de aprobación**. Nada de esto toca todavía el
+código ni los modelos. El levantamiento de la zona piloto está en
+[`src/data/levantamiento/parque-aranjuez.json`](../src/data/levantamiento/parque-aranjuez.json).
+
+## Lo que encontré
+
+1. **El mapa ya está a escala real 1:1.** `scripts/mapa/region.mjs` proyecta
+   la región de OSM a metros (1958 × 1548 m) y el juego la usa tal cual: no
+   hay 9 × 9 manzanas comprimidas. Por eso la "ubicación exacta" ya se cumple
+   para calles y manzanas, y no hace falta una zona a otra escala.
+2. **OSM se queda corto en edificios.** En los 240 × 260 m alrededor del
+   parque hay 23 huellas, y ninguna tiene `building:levels`. En todo el mapa,
+   solo 23 de 6212 edificios traen pisos. El resto de casas las inventa
+   `cityLayout.js`.
+3. **El catastro de Medellín sí tiene los datos.** La capa «Construcción»
+   (Subsecretaría de Catastro, **CC BY-SA 4.0**) trae 827 polígonos en esa
+   misma caja, con número de pisos y código de lote. Encaja con las vías de
+   OSM sin corrimiento visible. Para todo el mapa son 42 909 polígonos.
+4. **Las fachadas son 100 % azar con semilla.** `sim/facades.js` decide
+   color, muro, huecos y balcones con `makeRng(idx)`, y `cityLayout.js`
+   comparte un `rng` para todo el mapa. Si un predio cambia cuánto azar
+   gasta, se mueve todo lo que viene después. Los datos reales deben entrar
+   sin gastar ese azar común.
+5. Fuentes descartadas o con límites:
+   - **Google Open Buildings 2.5D** (CC BY 4.0 / ODbL): alturas estimadas desde Sentinel-2, mucho menos precisas que el catastro.
+   - **Overture** (ODbL): mezcla OSM y huellas de aprendizaje automático, menos precisas. No revisé si tiene pisos en Medellín.
+   - **Modelo 3D de la Alcaldía**: es solo para uso interno.
+   - **Mapillary**: tiene buena cobertura en la Calle 94 y la 93, pero las imágenes son de 2021.
+
+## Zona piloto
+
+| Fachada | Tramo | Largo | Predios |
+|---|---|---|---|
+| Calle 94, costado norte | Carrera 49B → Carrera 49 (frente al parque entre la 49A y la 49) | 140 m | 12 + esquina pendiente |
+| Costado occidental del parque | Carrera 49A (carril del Metroplús), Calle 94 → Calle 93 | 123 m | 14 |
+
+Están completos la geometría y los pisos de los 26 predios. Color, material y
+elementos están observados en 17. Faltan 9 del costado occidental, que se ven
+de muy cerca y tapados por la estación. El catastro y la calle no coinciden
+en 3 predios: allí se ve un piso más (pisos nuevos después del avalúo). El
+archivo guarda los dos valores y manda lo observado.
+
+## Decisiones que necesito de ti
+
+1. **¿Uso el catastro (CC BY-SA 4.0)?** `ASSETS-CREDITS.md` dice que solo se
+   aceptan CC0, MIT y CC-BY. CC BY-SA obliga a compartir igual: los datos
+   derivados (pisos y huellas por predio) quedarían bajo CC BY-SA. Propongo
+   guardarlos en un archivo propio (`src/data/levantamiento/`), separado de
+   `mapa.json` (ODbL), con crédito en el menú. Mapillary también es CC BY-SA,
+   así que hay que tomar la misma decisión para sus fotos.
+2. **Avisos de negocios reales.** Se ven marcas y nombres reales (operador de
+   celular, restaurantes). Propongo avisos genéricos con el color y la forma
+   reales, siguiendo la regla actual: "los nombres de negocios son inventados".
+3. **Alcance del catastro.** Recomiendo darle pisos y huellas reales a todo el
+   mapa (42 909 polígonos, ~1–2 MB en un archivo aparte), no solo a la zona
+   piloto. Es la mejora de mayor alcance, y el levantamiento a mano queda
+   para los detalles de la zona piloto.
+
+## Plan priorizado
+
+Cada parte termina con `npm test`, capturas de antes y después (día y noche)
+desde la misma cámara, comparación con la referencia y revisión de
+rendimiento (`scripts/perf.mjs`).
+
+| # | Parte | Qué sale de datos / qué se modela | Tamaño |
+|---|---|---|---|
+| 1 | **Importador del catastro** `scripts/mapa/catastro.mjs` → `src/data/levantamiento/catastro.json` (lotes: huella simplificada, pisos de frente y máximos, cbml) | datos | S |
+| 2 | **Predios reales en `cityLayout`**: en la zona piloto (o en todo el mapa, según la decisión 3) los lotes del catastro reemplazan las huellas de OSM y las casas inventadas. Cada lote usa su propio `rng` sembrado con el cbml, para no mover el resto del mapa | código | M |
+| 3 | **Fachada desde el levantamiento**: `facadeLayout` acepta `b.survey` (color hex, muro, zócalo, enchape, orden de huecos del primer piso, tipo de balcón, techo, piso sin terminar) y solo sortea lo que falte | código | M |
+| 4 | **Piezas modulares en Blender** (lista abajo), en `assets-src/fachada/` y `assets-src/utileria/` → `public/models/...` | Blender | L |
+| 5 | **Texturas nuevas** (lista abajo) | Poly Haven CC0 + canvas | S |
+| 6 | **Calle de la zona**: adoquín en la Carrera 49A, postes en su posición observada con el cableado de `wires.js` entre ellos, semáforo, PARE, señal de 30, baranda amarilla, jardinera, araucaria y palmas | datos + código | M |
+| 7 | Completar los 9 predios pendientes y anotar de noche qué avisos y locales se iluminan | levantamiento | S |
+| 8 | Segunda zona (Calle 93 al sur del parque o la Calle 92), con el mismo flujo | — | — |
+
+### Piezas para Blender (por prioridad)
+
+Todas usan +Y arriba, 1 unidad = 1 m, una sola malla por pieza y dos LOD
+(cerca y lejos), con ficha en `manifest.json`. Se repiten por instancia o se
+funden por material en los trozos de 360 m que ya existen.
+
+| Pieza | Por qué (visto en la zona) | Triángulos cerca / lejos | Bytes .glb |
+|---|---|---|---|
+| Baranda de balcón: tubo y vidrio | Calle 94, predio 04010230003 | ≤ 400 / 40 | ≤ 40 KB |
+| Baranda de balcón: hierro negro con voladizo y losa | predios …36, …05 | ≤ 900 / 60 | ≤ 60 KB |
+| Baranda de madera con materas | esquina 49A, predio 04010220006 | ≤ 1 200 / 80 | ≤ 80 KB |
+| Alero de teja de barro con canes de madera (por metro) | 6 predios | ≤ 300 / 24 por m | ≤ 40 KB |
+| Alero de teja metálica sobre el andén, con tubos | Carrera 49A sur | ≤ 500 / 40 | ≤ 40 KB |
+| Reja plegable de acordeón (vano de local) | restaurante de la 49A | ≤ 600 / plano | ≤ 50 KB |
+| Portón metálico de garaje de dos hojas (teñible) | 3 portones verdes y otros | ≤ 300 / plano | ≤ 30 KB |
+| Poste de concreto de 12 m con transformador, crucetas y aisladores | 4 en la Calle 94 (revisar la forma y la escala de `poste_a` / `poste_b`) | ≤ 3 500 / 250 | ≤ 300 KB |
+| Señales: PARE, velocidad 30 y poste de nomenclatura | esquinas | ≤ 300 / 20 | ≤ 40 KB |
+| Baranda peatonal amarilla (módulo de 2,5 m) | 49A sur, frutería | ≤ 250 / 20 | ≤ 25 KB |
+| Jardinera de concreto con plantas | Calle 94 | ≤ 1 500 / 120 | ≤ 120 KB |
+| Exhibición de frutería en el andén (canastas y huacales) | 04010220005 | ≤ 2 000 / 150 | ≤ 150 KB |
+| Farol de brazo curvo del parque (revisar `farol_parque`) | costado del parque | ≤ 1 500 / 60 | ≤ 120 KB |
+
+### Texturas
+
+- **Adoquín de concreto gris** (Carrera 49A): Poly Haven CC0, 1K y 2K en `hd/`.
+- **Enchape cerámico en ajedrez rojo y blanco, y tableta naranja**: canvas
+  procedural en `facadeTextures.js`. No pesa.
+- **Ladrillo oscuro**: tinte del `brick_wall_07` que ya existe.
+- **Avisos genéricos con colores reales**: amplían el atlas de avisos que ya
+  existe.
+
+## Presupuesto de rendimiento (zona piloto, calidad Alta)
+
+| Medida | Límite |
+|---|---|
+| Triángulos extra visibles desde la zona | ≤ 60 000 (≈ 2 300 por predio) |
+| Llamadas de dibujo extra | ≤ 12 (las piezas nuevas entran en materiales existentes o en un atlas común) |
+| Texturas nuevas | ≤ 1,5 MB en total (1K), ≤ 4 MB con `hd/` |
+| Modelos nuevos (`.glb`) | ≤ 1,2 MB en total |
+| Catastro de todo el mapa | ≤ 2 MB en `src/data/` (comprimido con gzip ≤ 600 KB) |
+| FPS en `scripts/perf.mjs` | no más de 3 % por debajo de la base, de día y de noche |
+
+Los detalles nuevos siguen la regla de distancia actual: se ocultan más allá
+de `quality.detailDraw` (80 / 120 / 170 m según la calidad) y el relieve
+medio, a media distancia.
+
+## Fuentes y licencias
+
+Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
+
+- **Street View** se usó solo para mirar y anotar a mano. No hay imágenes de
+  Google en el repositorio.
+- **Las capturas de trabajo** quedan fuera del proyecto y no se usan como
+  textura ni como fondo para calcar.
