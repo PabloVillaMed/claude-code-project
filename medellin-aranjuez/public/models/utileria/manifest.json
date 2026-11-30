@@ -513,5 +513,29 @@
         5.5
       ]
     }
+  },
+  "monumento_parque": {
+    "file": "models/utileria/monumento_parque.glb",
+    "use": "Monumento del Parque de Aranjuez (estilizado): pedestal de piedra y dos figuras con palomas",
+    "name": "Monumento Parque de Aranjuez (estilizado)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/parque/monumento_parque.blend",
+      "Observación en Street View (sep. 2025); versión estilizada, no copia la obra"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 816
+    },
+    "bytes": 18088,
+    "extras": {
+      "size": [
+        2.2,
+        5.2,
+        2.2
+      ]
+    }
   }
 }

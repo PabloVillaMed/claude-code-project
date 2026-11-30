@@ -104,6 +104,7 @@ export class CityRenderer {
           pavers: P('herringbone_brick', { uvMeters: 4 }),
           // Losas de concreto de las calzadas del levantamiento (carril del Metroplús en el Parque de Aranjuez).
           losas: P('concrete_floor_02', { uvMeters: 9, color: 0xb4b2ad, ...roadOpts }),
+          plazaLosas: P('concrete_floor_02', { uvMeters: 4, color: 0xc4c2bc }),
           grass: P('leafy_grass', { uvMeters: 10, color: 0xa9d98a }),
           dryGrass: P('leafy_grass', { uvMeters: 10, color: 0xc9d08e }),
           terrain: P('leafy_grass', { uvMeters: 8, vertexColors: true }),
@@ -494,8 +495,12 @@ export class CityRenderer {
   _areas(byType) {
     const hf = (lift) => (x, z) => terrainHeight(x, z) + GRID.curb + lift;
     const plaza = new GeoBuilder();
-    for (const p of byType.plazaPoly ?? []) drapePolygon(plaza, p.poly, hf(0.02), { step: 4, uv: (x, z) => [x / 4, -z / 4] });
+    const plazaLosas = new GeoBuilder();
+    // (Plazas del levantamiento con piso de losas de concreto: el Parque de Aranjuez.)
+    for (const p of byType.plazaPoly ?? []) drapePolygon(p.piso === 'losas' && this.materials.plazaLosas ? plazaLosas : plaza, p.poly, hf(0.02), { step: 4, uv: (x, z) => [x / 4, -z / 4] });
     this._mesh(plaza.build(), this.materials.pavers, { cast: false, name: 'plaza' });
+    if (this.materials.plazaLosas) this._mesh(plazaLosas.build(), this.materials.plazaLosas, { cast: false, name: 'plaza-losas' });
+    this._jardineras(byType.jardineras ?? [], hf);
     const garden = new GeoBuilder();
     for (const p of byType.garden ?? []) if (p.poly) drapePolygon(garden, p.poly, hf(0.03), { step: 4, uv: (x, z) => [x / 10, -z / 10] });
     this._mesh(garden.build(), this.materials.grass, { cast: false, name: 'jardines' });
@@ -923,6 +928,41 @@ export class CityRenderer {
     im.castShadow = true;
     im.receiveShadow = true;
     this.root.add(im);
+  }
+
+  /**
+   * Jardineras del levantamiento (cityLayout placeParqueLevantamiento): en la
+   * rejilla de 1 m, murete pintado en cada borde de jardinera que da a un
+   * sendero, y tierra con pasto arriba. Dos mallas para todo el parque.
+   */
+  _jardineras(list, hf) {
+    if (!list.length) return;
+    const muros = new GeoBuilder();
+    const tierra = new GeoBuilder();
+    const rgb = (h) => {
+      const n = parseInt(h.slice(1), 16);
+      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    };
+    for (const J of list) {
+      const { x0, z0, nx, nz, es, celdas, alto, grueso, colores, cx, cz } = J;
+      const cols = colores.map(rgb);
+      const colorDe = (x, z) => cols[(x > cx ? 0 : 1) + (z > cz ? 1 : 0)] ?? cols[0];
+      const isJ = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && es[j * nx + i] === 1;
+      for (const [i, j] of celdas) {
+        const x = x0 + i;
+        const z = z0 + j;
+        const y = hf(0)(x + 0.5, z + 0.5);
+        const c = colorDe(x + 0.5, z + 0.5);
+        const yt = y + alto - 0.06;
+        tierra.quad([x, yt, z + 1], [x + 1, yt, z + 1], [x + 1, yt, z], [x, yt, z], [0, 1, 0], [[x / 4, -(z + 1) / 4], [(x + 1) / 4, -(z + 1) / 4], [(x + 1) / 4, -z / 4], [x / 4, -z / 4]], [0.42, 0.52, 0.3]);
+        if (!isJ(i - 1, j)) muros.box(x, y - 0.1, z, x + grueso, y + alto, z + 1, 1, c);
+        if (!isJ(i + 1, j)) muros.box(x + 1 - grueso, y - 0.1, z, x + 1, y + alto, z + 1, 1, c);
+        if (!isJ(i, j - 1)) muros.box(x, y - 0.1, z, x + 1, y + alto, z + grueso, 1, c);
+        if (!isJ(i, j + 1)) muros.box(x, y - 0.1, z + 1 - grueso, x + 1, y + alto, z + 1, 1, c);
+      }
+    }
+    this._mesh(muros.build(), this.materials.plain, { cast: true, name: 'jardineras-muros' });
+    this._mesh(tierra.build(), this.materials.terrain, { cast: false, name: 'jardineras-tierra' });
   }
 
   _fountain(p) {

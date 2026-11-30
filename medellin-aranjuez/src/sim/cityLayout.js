@@ -131,6 +131,8 @@ export function generateCity(seed = 4) {
   placeCalleLevantamiento(city);
   // Estaciones modeladas (Metroplús del Parque de Aranjuez): reemplazan su caja.
   placeEstaciones(city);
+  // Parques levantados (Parque de Aranjuez): losas, jardineras, mangos y monumento.
+  placeParqueLevantamiento(city);
 
   // Interiores accesibles (sim/interiors.js): el local queda hueco, con su
   // propia colisión y su piso caminable (una sola estructura para todos).
@@ -879,6 +881,81 @@ function placeEstaciones(city) {
     // El modelo mira a +Z (lado del bus) y su largo va en X: giro según la normal del frente.
     const rot = Math.atan2(f.nx, f.nz);
     city.props.push({ type: e.type, x: f.x, z: f.z, rot, collider: { obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv], minY: b.baseY, maxY: b.groundY + e.alto }, survey: true });
+  }
+}
+
+/**
+ * Parque del levantamiento (zona.parque): piso de losas, jardineras de
+ * muretes pintados entre los senderos observados (perimetral, ejes y
+ * plazoleta), los árboles del parque como mangos dentro de las jardineras y
+ * el monumento en lugar de la fuente. Va después de generar la ciudad (no
+ * gasta azar). Las jardineras se arman en una rejilla de 1 m alineada a los
+ * ejes del mundo: cada celda que no es sendero es jardinera.
+ */
+function placeParqueLevantamiento(city) {
+  for (const zona of LEVANTAMIENTO_ZONAS) {
+    const P = zona.parque;
+    if (!P) continue;
+    const a = city.areas.find((q) => q.kind === 'parque' && q.name === P.area);
+    if (!a) continue;
+    const [cx, cz] = a.c;
+    const S = P.senderos ?? {};
+    for (const p of city.props) if (p.type === 'plazaPoly' && p.poly === a.poly) p.piso = 'losas';
+    const fu = city.props.find((p) => p.type === 'fountain' && Math.hypot(p.x - cx, p.z - cz) < 1);
+    if (fu) Object.assign(fu, { type: 'monumentoParque', rot: Math.PI / 2, collider: { hx: 1.15, hz: 1.15, maxY: terrainHeight(cx, cz) + GRID.curb + 5 } });
+    // Rejilla de jardineras.
+    const bb = polyBounds(a.poly);
+    const sendero = (x, z) => distToPolyEdge(x, z, a.poly) < (S.perimetral_m ?? 3) || Math.abs(z - cz) < (S.eje_oriente_occidente_m ?? 6) / 2 || Math.abs(x - cx) < (S.eje_norte_sur_m ?? 4) / 2 || Math.hypot(x - cx, z - cz) < (S.plazoleta_radio_m ?? 12);
+    const x0 = Math.floor(bb.minX);
+    const z0 = Math.floor(bb.minZ);
+    const nx = Math.ceil(bb.maxX) - x0;
+    const nz = Math.ceil(bb.maxZ) - z0;
+    const es = new Uint8Array(nx * nz);
+    const celdas = [];
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const x = x0 + i + 0.5;
+        const z = z0 + j + 0.5;
+        if (!pointInPoly(x, z, a.poly) || sendero(x, z)) continue;
+        es[j * nx + i] = 1;
+        celdas.push([i, j]);
+      }
+    }
+    if (!celdas.length) continue;
+    const J = P.jardineras ?? {};
+    const colores = J.colores ?? ['#E8C21E', '#D9562B', '#3BAA8C'];
+    // (El color va por cuadrante, como se ve desde la Carrera 49: render/cityRenderer.js _jardineras.)
+    city.props.push({ type: 'jardineras', x: cx, z: cz, x0, z0, nx, nz, es, celdas, alto: J.alto_m ?? 0.45, grueso: J.grueso_m ?? 0.2, colores, cx, cz, survey: true });
+    // Árboles del parque: mangos, cada uno en la celda de jardinera más cercana (sin repetir).
+    const libres = new Set(celdas.map(([i, j]) => j * nx + i));
+    for (const t of city.props) {
+      if (t.type !== 'tree' || !pointInPoly(t.x, t.z, a.poly)) continue;
+      let best = -1;
+      let bd = Infinity;
+      for (const k of libres) {
+        const i = k % nx;
+        const j = (k - i) / nx;
+        const d = (x0 + i + 0.5 - t.x) ** 2 + (z0 + j + 0.5 - t.z) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = k;
+        }
+      }
+      if (best < 0) continue;
+      const i = best % nx;
+      const j = (best - i) / nx;
+      // Que no queden pegados: se reserva la vecindad (radio 2 celdas).
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) libres.delete((j + dj) * nx + (i + di));
+      Object.assign(t, { x: x0 + i + 0.5, z: z0 + j + 0.5, kind: P.arboles?.especie ?? 'mango', scale: Math.max(t.scale ?? 1, 1.15) });
+    }
+    // Matas de las jardineras (una cada ~14 celdas, en orden fijo).
+    const plantas = J.plantas ?? ['helecho', 'heliconia', 'monstera'];
+    celdas.forEach(([i, j], k) => {
+      if ((i * 7 + j * 13) % 14 !== 0) return;
+      const x = x0 + i + 0.5;
+      const z = z0 + j + 0.5;
+      city.props.push({ type: 'shrub', kind: plantas[k % plantas.length], x, z, y: terrainHeight(x, z) + GRID.curb + (J.alto_m ?? 0.45) - 0.05, rot: (k * 2.39) % 6.28, scale: 0.9 + ((k * 37) % 5) / 10, survey: true });
+    });
   }
 }
 

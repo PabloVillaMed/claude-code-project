@@ -1266,5 +1266,50 @@
         ]
       }
     ]
+  },
+  "parque": {
+    "area": "Parque Aranjuez",
+    "osm": "w362477591",
+    "piso": {
+      "material": "losas de concreto gris con juntas",
+      "color": "#b9b7b1",
+      "textura": "concrete_floor_02"
+    },
+    "senderos": {
+      "perimetral_m": 3,
+      "eje_oriente_occidente_m": 6,
+      "eje_norte_sur_m": 4,
+      "plazoleta_radio_m": 12,
+      "nota": "eje principal desde la Carrera 49 peatonal hasta el monumento; aproximado de la observación"
+    },
+    "jardineras": {
+      "alto_m": 0.45,
+      "grueso_m": 0.2,
+      "colores": [
+        "#E8C21E",
+        "#D9562B",
+        "#3BAA8C"
+      ],
+      "plantas": [
+        "helecho",
+        "heliconia",
+        "monstera"
+      ],
+      "nota": "muretes bajos pintados (amarillo, rojo terracota, verde agua) con plantas tropicales"
+    },
+    "arboles": {
+      "especie": "mango",
+      "nota": "mangos grandes de copa tupida que sombrean casi todo el parque"
+    },
+    "monumento": {
+      "nota": "escultura metálica de dos figuras con los brazos en alto soltando palomas, sobre pedestal de piedra rosada con placa; se modela estilizada (sin copiar la obra)",
+      "pedestal": "#B98C7A",
+      "escultura": "#6B5A48"
+    },
+    "faroles": "postes blancos de brazo curvo en el perímetro y en los senderos",
+    "fuente": [
+      "sv"
+    ],
+    "fecha": "2026-11-30"
   }
 }

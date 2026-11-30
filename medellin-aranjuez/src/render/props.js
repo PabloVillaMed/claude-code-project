@@ -39,6 +39,7 @@ export const PROP_MODELS = [
   'baranda_peatonal',
   'jardinera',
   'estacion_metroplus',
+  'monumento_parque',
 ];
 
 registerAssets(PROP_MODELS.map((k) => ({ key: `utileria/${k}`, type: 'gltf', url: `models/utileria/${k}.glb` })));
@@ -668,6 +669,8 @@ const SMALL = {
   senalVelocidad: { model: 'senal_velocidad', fb: [0.75, 2.7, 0.07, 0xf4f4f0], fixed: true },
   barandaPeatonal: { model: 'baranda_peatonal', fb: [2.5, 0.9, 0.06, 0xf2c318], fixed: true },
   jardinera: { model: 'jardinera', fb: [1.4, 0.55, 0.6, 0x9c9a94], fixed: true },
+  // Monumento del Parque de Aranjuez (estilizado), en lugar de la fuente.
+  monumentoParque: { model: 'monumento_parque', fb: [2.2, 5.2, 2.2, 0xb98c7a], fixed: true },
   // La estación del Metroplús del Parque de Aranjuez (una sola; con textura de panel perforado).
   estacionMetroplus: { model: 'estacion_metroplus', fb: [48, 4.4, 4.2, 0x9a9a96], far: 900, rot: 0 },
   manhole: { model: 'alcantarilla', fb: [0.7, 0.02, 0.7, 0x2a2a2a, true], far: 90, rot: 0, shadow: false },
