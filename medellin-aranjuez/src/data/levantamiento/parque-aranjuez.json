@@ -302,18 +302,18 @@
           "techo": "dos aguas, teja de barro con alero y canes de madera",
           "primer_piso": [
             {
-              "tipo": "garaje",
-              "cantidad": 3,
-              "color": "#1F5E4E",
-              "nota": "tres portones metálicos verdes"
-            },
-            {
               "tipo": "local",
               "uso": "cafetería",
               "aviso": {
                 "fondo": "#C8322B",
                 "texto": "#FFFFFF"
-              }
+              },
+              "cortina": "puertas metálicas verdes (#1F5E4E)"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#1F5E4E",
+              "nota": "puerta metálica verde de la escalera"
             }
           ],
           "pisos_altos": "balcón corrido con baranda de madera y materas, ventana de madera con reja",
@@ -325,7 +325,8 @@
             "catastro",
             "sv"
           ],
-          "confianza": "alta"
+          "confianza": "alta",
+          "nota": "tres puertas metálicas verdes de 1,2 m bajo un aviso rojo: se modela como local con cortina verde y la puerta de la escalera"
         },
         {
           "cbml": "04010220005",

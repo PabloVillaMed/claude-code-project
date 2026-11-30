@@ -224,7 +224,8 @@ export class FacadeBuilder {
     // Muro de la fachada principal y su color.
     const wallKey = L.wall === 'brick' ? `brick${L.variant}` : L.wall === 'plaster' ? `plaster${L.variant % 2}` : L.wall === 'tower' ? 'plaster0' : L.wall;
     const tint = rng.range(0.92, 1.05);
-    const wallColor = L.wall === 'brick' ? [tint, tint * rng.range(0.95, 1), tint * rng.range(0.92, 1)] : b.color;
+    // (el levantamiento trae el tinte del ladrillo real: L.brickTint)
+    const wallColor = L.wall === 'brick' ? (L.brickTint ?? [tint, tint * rng.range(0.95, 1), tint * rng.range(0.92, 1)]) : b.color;
     const trimColor = L.wall === 'brick' || L.wall === 'tower' ? [0.74, 0.73, 0.7] : lighten(b.color, 1.02, 0.06);
     // Tinte del vidrio de la casa: gris oscuro, bronce, azul reflectivo o verdoso.
     const glassTint = rng.pick([[0.3, 0.34, 0.37], [0.42, 0.33, 0.24], [0.28, 0.38, 0.48], [0.3, 0.42, 0.38], [0.36, 0.38, 0.4]]);
@@ -327,7 +328,7 @@ export class FacadeBuilder {
           fq(G('detail'), (o.u0 + o.u1) / 2 - 0.03, (o.u0 + o.u1) / 2 + 0.03, o.v0, o.v1, -D + 0.04, null, fc);
         } else {
           const s = o.kind === 'garage' ? 5 : o.design % (DOOR_SLOTS - 1);
-          fq(G('door'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, atlasUv(slot(s, DOOR_SLOTS, 1)), METAL_COLORS[o.color]);
+          fq(G('door'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, atlasUv(slot(s, DOOR_SLOTS, 1)), o.rgb ?? METAL_COLORS[o.color]);
         }
         // Escalón de la puerta.
         if (o.kind === 'door') fbox(G('trim'), o.u0 - 0.05, o.u1 + 0.05, -0.02, 0.08, -D, 0.22, [0.62, 0.6, 0.57]);
@@ -341,7 +342,7 @@ export class FacadeBuilder {
       const holes = L.openings.filter((o) => o.floor === 0 && o.v0 < L.zocalo.h);
       if (L.zocalo.kind === 'pintado') {
         const key = L.wall === 'brick' ? 'paintedBrick' : wallKey;
-        wallWithHoles(G(key), holes, 0, L.zocalo.h, 0.008, ZOCALO_COLORS[L.zocalo.color]);
+        wallWithHoles(G(key), holes, 0, L.zocalo.h, 0.008, L.zocalo.rgb ?? ZOCALO_COLORS[L.zocalo.color]);
       } else {
         wallWithHoles(G(L.zocalo.kind === 'gres' ? 'gres' : 'granito'), holes, 0, L.zocalo.h, 0.014, null);
         fbox(G('trim'), 0, len, L.zocalo.h - 0.01, L.zocalo.h + 0.02, 0, 0.03, trimColor);
@@ -451,7 +452,7 @@ export class FacadeBuilder {
       // render/interiorBuilder.js) y el aviso de neón es grande, centrado
       // donde irían las ventanas del segundo piso.
       reveal(o, D, trimColor, false);
-      const si = Math.max(0, SIGN_NAMES.findIndex(([n]) => n === shop.name));
+      const si = shop.sign >= 0 ? shop.sign : Math.max(0, SIGN_NAMES.findIndex(([n]) => n === shop.name));
       const uvS = slot(si, SIGN_COLS, SIGN_ROWS);
       const big = shop.access === 'grande';
       const sBot = o.v1 + 0.82;
@@ -535,7 +536,7 @@ export class FacadeBuilder {
     fbox(G('detail'), o.u0, o.u0 + 0.06, 0, o.v1, -0.09, -0.02, [0.3, 0.31, 0.33]);
     fbox(G('detail'), o.u1 - 0.06, o.u1, 0, o.v1, -0.09, -0.02, [0.3, 0.31, 0.33]);
     // Aviso con el nombre del negocio.
-    const si = Math.max(0, SIGN_NAMES.findIndex(([n]) => n === shop.name));
+    const si = shop.sign >= 0 ? shop.sign : Math.max(0, SIGN_NAMES.findIndex(([n]) => n === shop.name));
     const uvS = slot(si, SIGN_COLS, SIGN_ROWS);
     const s0 = Math.max(0.1, o.u0 - 0.25);
     const s1 = Math.min(L.face.len - 0.1, o.u1 + 0.25);

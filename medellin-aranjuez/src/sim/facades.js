@@ -9,6 +9,7 @@
 import { makeRng } from './rng.js';
 import { clamp } from './math.js';
 import { INTERIOR } from './interiors.js';
+import { AVISOS_LEVANTAMIENTO, avisoKey, hexRgb, usoLocal } from './levantamiento.js';
 
 /** Estilos de casa que se dibujan con fachada modelada. */
 export const MODELED_STYLES = new Set(['ladrillo', 'pintada', 'tienda', 'torre']);
@@ -106,8 +107,124 @@ export const LOCALES = [
   ['Discoteca Bajo Cero', 'discoteca', 'Reguetón · Dembow · Hasta las 3'],
 ];
 
-/** Todos los avisos pintados, en el orden del atlas de letreros. */
-export const SIGN_NAMES = [...SHOPS.map(([n, k]) => [n, k, null]), ...LOCALES];
+/**
+ * Todos los avisos pintados, en el orden del atlas de letreros. Los del
+ * levantamiento (sim/levantamiento.js) traen sus colores reales: [nombre,
+ * interior, letrero chico, {bg, fg, key}].
+ */
+export const SIGN_NAMES = [...SHOPS.map(([n, k]) => [n, k, null]), ...LOCALES, ...AVISOS_LEVANTAMIENTO];
+
+/**
+ * Toldos: los cuatro de rayas de siempre y, después, los lisos que se ven en
+ * el levantamiento (lila, azul, fucsia, rojo). [color, color de la raya].
+ */
+export const AWNING_SCHEMES = [
+  ['#c1121f', '#f8f9fa'],
+  ['#1d4e89', '#f8f9fa'],
+  ['#2d6a4f', '#f8f9fa'],
+  ['#f4a300', '#2d6a4f'],
+  ['#5b3c8c', '#5b3c8c'],
+  ['#2b4f8e', '#2b4f8e'],
+  ['#d9508a', '#d9508a'],
+  ['#c8302e', '#c8302e'],
+];
+
+/** Toldo liso más parecido a un color del levantamiento. */
+function nearestAwning(hex) {
+  const c = hexRgb(hex);
+  if (!c) return -1;
+  let best = -1;
+  let bestD = Infinity;
+  AWNING_SCHEMES.forEach(([a, b], i) => {
+    if (a !== b) return;
+    const d = hexRgb(a).reduce((s, v, k) => s + (v - c[k]) ** 2, 0);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+// Color promedio de las texturas de ladrillo farol (para teñirlas al color real).
+const BRICK_REF = [0.62, 0.36, 0.26];
+
+/**
+ * Lo que el levantamiento dice de la fachada (sim/levantamiento.js): muro,
+ * vigas, zócalo o primer piso de otro color, alero, parabólica.
+ */
+function applySurvey(layout, S, floorH) {
+  const mat = S.muro?.material ?? '';
+  layout.wall = /ladrillo/i.test(mat) && !/pintad/i.test(mat) ? 'brick' : /pintad/i.test(mat) || /repello/i.test(mat) ? 'plaster' : layout.wall;
+  if (layout.wall === 'brick') {
+    const c = hexRgb(S.muro?.color);
+    if (c) layout.brickTint = c.map((v, k) => clamp(v / BRICK_REF[k], 0.45, 1.3));
+  }
+  layout.frame = layout.wall === 'brick' || !!S.vigas_columnas;
+  const primer = hexRgb(S.color_primer_piso?.color ?? S.muro?.primer_piso);
+  const zc = hexRgb(S.zocalo?.color);
+  layout.zocalo = primer ? { h: Math.min(floorH - 0.05, 2.9), kind: 'pintado', color: 0, rgb: primer } : zc ? { h: S.zocalo.alto_m ?? 1, kind: 'pintado', color: 0, rgb: zc } : null;
+  layout.eave = /alero/i.test(S.techo ?? '') && !/plancha|terraza/i.test(S.techo ?? '');
+  layout.laundry = false;
+}
+
+/** Primer piso del levantamiento, de izquierda a derecha visto desde la calle. */
+function surveyGround(S, usable, rng) {
+  const items = [...S.primer_piso];
+  // Si no cabe todo, ceden primero los garajes (el local se queda).
+  const need = () => items.reduce((s, it) => s + (it.tipo === 'local' ? 2.4 + 0.45 : it.tipo === 'garaje' ? (it.cantidad ?? 1) * (FACADE.garage[0] + 0.25) : it.tipo === 'puerta' ? FACADE.door[0] + 0.45 : 0), 0);
+  for (let k = items.length - 1; k >= 0 && need() > usable; k--) {
+    const it = items[k];
+    if (it.tipo !== 'garaje') continue;
+    if ((it.cantidad ?? 1) > 1) items[k] = { ...it, cantidad: it.cantidad - 1 };
+    else items.splice(k, 1);
+    k = Math.min(k + 1, items.length);
+  }
+  const fixedW = { garaje: FACADE.garage[0] - 0.2, puerta: FACADE.door[0], ventana: 1.3 };
+  let fixed = 0;
+  let n = 0;
+  let shops = 0;
+  for (const it of items) {
+    if (it.tipo === 'local') {
+      shops++;
+      n++;
+    } else if (fixedW[it.tipo]) {
+      const k = it.tipo === 'garaje' ? (it.cantidad ?? 1) : 1;
+      fixed += fixedW[it.tipo] * k;
+      n += k;
+    }
+  }
+  const shopW = shops ? clamp((usable - fixed - 0.45 * Math.max(0, n - 1)) / shops, 2.2, 6) : 0;
+  const out = [];
+  for (const it of items) {
+    if (it.tipo === 'local') {
+      const { kind, name } = usoLocal(it.uso);
+      const key = avisoKey(name, it.aviso?.fondo ?? '#F2F0EC', it.aviso?.texto ?? '#1B1B1B');
+      const cortina = it.cortina ?? '';
+      out.push({
+        kind: 'shop',
+        w: shopW,
+        h: FACADE.shopH,
+        name,
+        interior: kind,
+        sign: SIGN_NAMES.findIndex((e) => e[3]?.key === key),
+        awning: it.toldo ? nearestAwning(it.toldo.color) : -1,
+        shutter: /plegable|acorde/i.test(cortina) ? 0.05 : /enrollable/i.test(cortina) ? 0.14 : /puertas/i.test(cortina) ? 0.3 : rng.range(0.08, 0.3),
+        shutterColor: /blanc/i.test(cortina) ? 1 : /verde/i.test(cortina) ? 2 : /negr/i.test(cortina) ? 0 : 4,
+        counter: false,
+      });
+    } else if (it.tipo === 'garaje') {
+      for (let k = 0; k < (it.cantidad ?? 1); k++) out.push({ kind: 'garage', w: fixedW.garaje, h: FACADE.garage[1], rgb: hexRgb(it.color) });
+    } else if (it.tipo === 'puerta') {
+      out.push({ kind: 'door', w: FACADE.door[0], h: FACADE.door[1], rgb: hexRgb(it.color) });
+    } else if (it.tipo === 'ventana') {
+      out.push({ kind: 'window', w: fixedW.ventana, h: 1.2, grille: it.reja ? (/blanc/i.test(it.reja) ? 1 : 0) : -1 });
+    }
+  }
+  // Toda casa tiene por dónde entrar: si no se anotó la puerta, va una junto a lo demás.
+  if (!out.some((o) => o.kind !== 'window')) out.push({ kind: 'door', w: FACADE.door[0], h: FACADE.door[1] });
+  return out;
+}
 
 /** Color de la carpintería de aluminio: natural, bronce, blanco, negro. */
 export const FRAME_COLORS = [
@@ -250,6 +367,9 @@ export function facadeLayout(b, idx) {
     eave: !tower && rng.chance(informal ? 0.45 : 0.15), // alero de teja de zinc
     laundry: rng.chance(informal ? 0.6 : 0.35), // ropa colgada en el balcón
   };
+  // Predio del levantamiento (sim/levantamiento.js): sus datos mandan sobre el azar.
+  const S = b.survey ?? null;
+  if (S) applySurvey(layout, S, floorH);
   const M = FACADE.margin;
   const usable = len - 2 * M;
   if (usable < 1.2) return layout;
@@ -294,7 +414,9 @@ export function facadeLayout(b, idx) {
   // ---- primer piso
   const ground = [];
   const upstairsDoor = floors >= 2 && !tower && rng.chance(0.55); // puerta aparte para subir
-  if (access) {
+  if (S && Array.isArray(S.primer_piso) && !access && !b.local) {
+    ground.push(...surveyGround(S, usable, rng));
+  } else if (access) {
     const [name, kind] = [b.local.name, b.local.kind];
     ground.push({ kind: 'shop', w: INTERIOR.PUERTA_ANCHO, h: INTERIOR.PUERTA_ALTO, name, interior: kind, awning: -1, shutter: 1, shutterColor: rng.int(0, 4), counter: false, access: b.local.access, id: b.local.id });
   } else if (b.style === 'tienda') {
@@ -324,7 +446,7 @@ export function facadeLayout(b, idx) {
   }
   // Acomodar de izquierda a derecha (orden al azar para variar), quitando
   // ventanas si no caben.
-  if (rng.chance(0.5)) ground.reverse();
+  if (!S && rng.chance(0.5)) ground.reverse();
   const minGap = 0.45;
   while (ground.length > 1 && ground.reduce((s, o) => s + o.w, 0) + minGap * (ground.length - 1) > usable) {
     const iWin = ground.map((o) => o.kind).lastIndexOf('window');
@@ -341,13 +463,13 @@ export function facadeLayout(b, idx) {
     u = u1 + gapG;
     if (u1 - u0 < 0.6) continue;
     if (o.kind === 'window') {
-      layout.openings.push({ kind: 'window', floor: 0, u0, u1, v0: 1.0, v1: 1.0 + o.h, ...windowAttrs(rng, true, informal, layout.frameColor) });
+      layout.openings.push({ kind: 'window', floor: 0, u0, u1, v0: 1.0, v1: 1.0 + o.h, ...windowAttrs(rng, true, informal, layout.frameColor), ...(o.grille !== undefined ? { grille: o.grille } : {}) });
     } else if (o.kind === 'shop') {
       layout.openings.push({ kind: 'shop', floor: 0, u0, u1, v0: 0, v1: o.h, lit: true });
       // depth: fondo del cuarto que se ve por la vitrina (en la loma se acorta, ver buildingBases.js).
       layout.shop = { ...o, u0, u1, depth: b.shopDepth ?? 3.2 };
     } else {
-      layout.openings.push({ kind: o.kind, floor: 0, u0, u1, v0: 0, v1: o.h, design: rng.int(0, 5), color: rng.int(0, METAL_COLORS.length - 1), glass: !!o.glass });
+      layout.openings.push({ kind: o.kind, floor: 0, u0, u1, v0: 0, v1: o.h, design: rng.int(0, 5), color: rng.int(0, METAL_COLORS.length - 1), glass: !!o.glass, ...(o.rgb ? { rgb: o.rgb } : {}) });
     }
   }
   // Contador de energía junto a la primera puerta.
@@ -364,7 +486,7 @@ export function facadeLayout(b, idx) {
   // Tubería del gas: sube del andén al contador y corre a lo largo de la fachada.
   if (layout.meter && rng.chance(0.6)) layout.gas = { v: rng.range(2.45, 2.7), u: layout.meter.u + 0.25 };
   // Parabólica (roja o gris) en el último piso, cerca de una esquina.
-  if (!tower && floors >= 2 && rng.chance(informal ? 0.35 : 0.2)) {
+  if (S ? /parab/i.test(S.techo ?? '') : !tower && floors >= 2 && rng.chance(informal ? 0.35 : 0.2)) {
     const left = rng.chance(0.5);
     layout.dish = { u: left ? 0.65 : len - 0.65, v: (floors - 1) * floorH + 2.3, red: rng.chance(0.6) };
   }
