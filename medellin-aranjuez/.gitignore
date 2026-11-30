@@ -8,3 +8,6 @@ scripts/assets/.cache/
 release-ci/
 .cache/
 dist-*/
+# Copias de respaldo automáticas de Blender
+*.blend1
+*.blend2

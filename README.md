@@ -10,6 +10,8 @@ Juego de mundo abierto en tercera persona inspirado en el barrio Aranjuez
   activado Pages en el repositorio) y también se empaqueta como **app de
   Windows** (Electron). Guía técnica de la versión web:
   [`medellin-aranjuez/docs/WEB.md`](medellin-aranjuez/docs/WEB.md).
+- [`medellin-aranjuez/docs/BLENDER.md`](medellin-aranjuez/docs/BLENDER.md):
+  cómo editar los modelos 3D con Blender desde Claude Code (blender-mcp).
 - [`medellin-unreal/`](medellin-unreal/LEEME.md): el proyecto de Unreal
   Engine 5 para seguirlo en ese motor, **en pausa**. El estado y el plan del
   traspaso están en [`medellin-unreal/TRASPASO.md`](medellin-unreal/TRASPASO.md).
