@@ -192,6 +192,23 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   - catastro en los dos costados;
   - levantamiento de 14 predios en `src/data/levantamiento/calle-92.json`, con confianza media;
   - las discotecas y locales del juego se respetan.
+- **Calle 92 entre la Carrera 51 y la Carrera 50** (zona `calle-92-oeste`):
+  - catastro en los dos costados (62 predios con frente a la 92);
+  - levantamiento de 32 predios en `src/data/levantamiento/calle-92-oeste.json`, con confianza media;
+  - la Calle 92 tiene separador central (pasto, árboles y paraderos) que el
+    juego no modela, y por eso los frentes del costado sur quedaban 5–6 m
+    detrás del paramento y salían como casas de fondo. `scripts/mapa/catastro.mjs`
+    (`adelantar`) traslada hasta el paramento, sin estirarla, toda
+    construcción que quedó entre 5 y 9 m atrás sin otra delante. Lo mismo
+    pasaba en la Calle 93 junto al parque y en la Carrera 49 (Metroplús);
+  - casas de esquina: el costado que da a la otra calle lleva ventanas en
+    cada piso (`lateralesDe` en `src/sim/facades.js`) en vez de culata;
+  - los pedazos sueltos de una torre (6 pisos o más y menos de 25 m² de
+    planta) no se levantan: eran láminas de 15 pisos pegadas a la calle;
+  - Flow 92, Bar Los Compadres, La Clave, Moda Paisa, El Arriero, la
+    veterinaria y los demás locales del juego se respetan.
+  - Rendimiento en la vista aérea, contra la base: 858 contra 872 llamadas
+    de día y el mismo tiempo de render.
 
 ### Rendimiento medido (calidad Alta, vista aérea de la zona)
 
@@ -212,7 +229,7 @@ prendas en la mano (2).
 
 ### Pendiente
 
-- **Calle 92:** algunos lotes de esquina dan una culata sin vanos a la calle (su frente mira a la carrera). Falta levantar los predios pendientes y el resto de la calle hasta la Carrera 51.
+- **Calle 92:** faltan 30 predios por observar entre la Carrera 51 y la 50 (los tapados por árboles o por el separador) y el tramo al oriente de la Carrera 49.
 - **Peatones:** la red de andenes no tiene el cruce de la Calle 93 con la Carrera 49A (OSM sí tiene la cebra). Por eso muchas casas de la 49A quedan a más de 220 m de ruta desde el parque. La prueba de destinos pide ahora que llegue al menos la mitad.
 
 - **Ampliar el catastro a más zonas.** Hay que revisar en cada una los
