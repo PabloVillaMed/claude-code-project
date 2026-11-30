@@ -175,7 +175,7 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
 - **Alero de teja de barro con canes de madera**, **enchape en ajedrez** (la
   franja bajo el balcón y las columnas del asadero) y **adoquín de concreto
   gris** en el carril del Metroplús frente al parque (Poly Haven CC0,
-  , 618 KB). Todo es geometría de fachada
+  `interlocking_concrete_pavers`, 618 KB). Todo es geometría de fachada
   fundida por material; el adoquín agrega una malla por trozo.
 
 ### Rendimiento medido (calidad Alta, vista aérea de la zona)
