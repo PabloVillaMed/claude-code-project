@@ -97,27 +97,29 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // semilla 4, 3341 en la 7; los que quedan dicen su tipo de vía y apuntan
 // perpendiculares al eje). Cambian utilería y colisión (sus cajas); edificios,
 // carros parqueados, manzanas, lugares y metro siguen iguales.
+// (Zona piloto del catastro, docs/FACHADAS.md: cambian solo los edificios, la
+// utilería y las colisiones de esa zona; el resto del mapa es idéntico.)
 const EXPECTED = {
   4: {
-    all: '5af4759311f2e90f',
-    counts: [15681, 20788, 261],
-    buildings: '861ea3b884fda1b6',
-    props: '456d419da2bc96b6',
+    all: '57245108294ec978',
+    counts: [15782, 21029, 261],
+    buildings: '57fba7f381ec7656',
+    props: '491c50b98ce89a7b',
     parkedVehicles: '8f0b3d83691b3738',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: '0a07f346d61d8be9',
+    collision: '0bc10e8e3b754921',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '1e1101bf29fa0ae2',
-    counts: [15717, 21191, 256],
-    buildings: 'a164e7e0a5b5be68',
-    props: '32289081764d4531',
+    all: 'deb172f64e8f5676',
+    counts: [15814, 21423, 256],
+    buildings: '27560912744c75e7',
+    props: '1926b56838dafc20',
     parkedVehicles: '0f48bb75fb91742c',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: '39c40c8b49f52c84',
+    collision: 'e20342c974c6a0f7',
     metro: '8ef5eeef08119bb0',
   },
 };

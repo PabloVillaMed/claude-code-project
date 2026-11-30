@@ -33,6 +33,13 @@ export const PROP_MODELS = [
   'poste_b',
   'arbol_copa_ancha',
   'arbol_copa_redonda',
+  // Modeladas en Blender para la zona piloto (assets-src/utileria, docs/FACHADAS.md).
+  'senal_pare',
+  'senal_velocidad',
+  'baranda_peatonal',
+  'jardinera',
+  'estacion_metroplus',
+  'monumento_parque',
 ];
 
 registerAssets(PROP_MODELS.map((k) => ({ key: `utileria/${k}`, type: 'gltf', url: `models/utileria/${k}.glb` })));
@@ -656,13 +663,76 @@ const SMALL = {
   planter: { model: 'matera', fb: [0.5, 0.6, 0.5, 0xa0522d, true], far: 120, rot: 0 },
   barrier: { model: 'barrera', fb: [1.5, 0.8, 0.6, 0xb8b4ab], far: 200, rot: 0 },
   hydrant: { model: 'hidrante', fb: [0.25, 0.8, 0.25, 0xc0302a, true], far: 150, rot: 0 },
+  // Elementos del levantamiento (sim/levantamiento.js: calle). Las señales miran a +Z.
+  // (fijo: pocas piezas; se funden en una malla estática con color por vértice, ver buildFixedProps)
+  senalPare: { model: 'senal_pare', fb: [0.75, 2.7, 0.07, 0xc1121f], fixed: true },
+  senalVelocidad: { model: 'senal_velocidad', fb: [0.75, 2.7, 0.07, 0xf4f4f0], fixed: true },
+  barandaPeatonal: { model: 'baranda_peatonal', fb: [2.5, 0.9, 0.06, 0xf2c318], fixed: true },
+  jardinera: { model: 'jardinera', fb: [1.4, 0.55, 0.6, 0x9c9a94], fixed: true },
+  // Monumento del Parque de Aranjuez (estilizado), en lugar de la fuente.
+  monumentoParque: { model: 'monumento_parque', fb: [2.2, 5.2, 2.2, 0xb98c7a], fixed: true },
+  // La estación del Metroplús del Parque de Aranjuez (una sola; con textura de panel perforado).
+  estacionMetroplus: { model: 'estacion_metroplus', fb: [48, 4.4, 4.2, 0x9a9a96], far: 900, rot: 0 },
   manhole: { model: 'alcantarilla', fb: [0.7, 0.02, 0.7, 0x2a2a2a, true], far: 90, rot: 0, shadow: false },
 };
 
+/**
+ * Utilería fija del levantamiento (señales, barandas, jardineras: decenas de
+ * piezas, no miles): todas en UNA malla por clase de material (pieza y
+ * hojas de doble cara), con el color de cada parte en los vértices. Dos
+ * llamadas de dibujo para toda la zona en vez de una por tipo y por trozo.
+ */
+function buildFixedProps(r, byType) {
+  const groups = new Map();
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const col = new THREE.Color();
+  for (const [type, cfg] of Object.entries(SMALL)) {
+    if (!cfg.fixed || !byType[type]?.length) continue;
+    const tpl = propTemplate(cfg.model) ?? boxTemplate(cfg.model, cfg.fb[0], cfg.fb[1], cfg.fb[2], cfg.fb[3]);
+    for (const p of byType[type]) {
+      const s = p.s ?? 1;
+      m4.compose(new THREE.Vector3(p.x, groundY(p.x, p.z), p.z), q.setFromAxisAngle(up, p.rot ?? 0), new THREE.Vector3(s, 1, 1));
+      for (const { geometry, material } of tpl.cerca) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', geometry.getAttribute('position').clone());
+        g.setAttribute('normal', geometry.getAttribute('normal').clone());
+        const n = g.getAttribute('position').count;
+        const src = geometry.getAttribute('color');
+        const c = new Float32Array(n * 3);
+        col.copy(material.color ?? col.set(0xffffff));
+        for (let i = 0; i < n; i++) {
+          c[i * 3] = src ? src.getX(i) * col.r : col.r;
+          c[i * 3 + 1] = src ? src.getY(i) * col.g : col.g;
+          c[i * 3 + 2] = src ? src.getZ(i) * col.b : col.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        if (geometry.index) g.setIndex(geometry.index.clone());
+        g.applyMatrix4(m4);
+        const key = material.side === THREE.DoubleSide ? 'hojas' : 'pieza';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(g);
+      }
+    }
+  }
+  for (const [key, geos] of groups) {
+    const g = mergeGeometries(geos, false);
+    if (!g) continue;
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: key === 'hojas' ? 0.75 : 0.55, metalness: key === 'hojas' ? 0 : 0.2, side: key === 'hojas' ? THREE.DoubleSide : THREE.FrontSide });
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.name = `utileria-levantamiento-${key}`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    r.root.add(mesh);
+  }
+}
+
 function buildSmallProps(r, byType) {
+  buildFixedProps(r, byType);
   for (const [type, cfg] of Object.entries(SMALL)) {
     const list = byType[type];
-    if (!list?.length) continue;
+    if (!list?.length || cfg.fixed) continue;
     const tpl = propTemplate(cfg.model) ?? boxTemplate(cfg.model, cfg.fb[0], cfg.fb[1], cfg.fb[2], cfg.fb[3], { cylinder: !!cfg.fb[4] });
     const set = new ChunkedInstances(tpl, {
       near: cfg.far,

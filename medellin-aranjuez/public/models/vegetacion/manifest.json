@@ -500,5 +500,29 @@
         "radio": 1.35
       }
     }
+  },
+  "araucaria": {
+    "file": "models/vegetacion/araucaria.glb",
+    "use": "Araucaria (\"pino\" de parques y antejardines de Medellín), 14 m",
+    "sources": [
+      {
+        "title": "Modelada para este juego en Blender: assets-src/vegetacion/araucaria.blend",
+        "author": "Proyecto Medellín: Aranjuez",
+        "url": "",
+        "license": "Igual que el juego"
+      }
+    ],
+    "triangles": {
+      "cerca": 3550,
+      "lejos": 154
+    },
+    "bytes": 78756,
+    "extras": {
+      "size": [
+        7.3,
+        14.2,
+        7.3
+      ]
+    }
   }
 }

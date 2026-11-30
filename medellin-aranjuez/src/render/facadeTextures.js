@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { makeRng } from '../sim/rng.js';
-import { SIGN_NAMES } from '../sim/facades.js';
+import { AWNING_SCHEMES, SIGN_NAMES } from '../sim/facades.js';
 import { canvas, noise, stains, toTexture } from './textures.js';
 
 /** Rectángulo UV [u0, v0, u1, v1] de la casilla i en un atlas de cols x rows. */
@@ -193,7 +193,8 @@ export function doorAtlas() {
 
 // ------------------------------------------------------------------ avisos
 export const SIGN_COLS = 4;
-export const SIGN_ROWS = 17; // 68 casillas: genéricos + locales con nombre propio (66 hoy)
+// 68 casillas o más: genéricos, locales con nombre propio y avisos del levantamiento.
+export const SIGN_ROWS = Math.max(17, Math.ceil(SIGN_NAMES.length / SIGN_COLS));
 
 // Avisos de neón de las discotecas y bares de la 92: fondo casi negro y letra
 // de tubo de color con su resplandor pintado. El material de avisos ya es
@@ -218,11 +219,12 @@ export function signAtlas() {
   const c = canvas(W * SIGN_COLS, H * SIGN_ROWS);
   const ctx = c.getContext('2d');
   const rng = makeRng(99);
-  SIGN_NAMES.forEach(([name, kind, own], i) => {
+  SIGN_NAMES.forEach(([name, kind, own, real], i) => {
     const ox = (i % SIGN_COLS) * W;
     const oy = Math.floor(i / SIGN_COLS) * H;
     if (kind === 'discoteca') return neonSign(ctx, ox, oy, W, H, name, own, NEON[i % NEON.length], NEON[(i + 2) % NEON.length]);
-    const [bg, fg] = SIGN_STYLES[i % SIGN_STYLES.length];
+    // Avisos del levantamiento: con los colores reales del aviso.
+    const [bg, fg] = real ? [real.bg, real.fg] : SIGN_STYLES[i % SIGN_STYLES.length];
     ctx.fillStyle = bg;
     ctx.fillRect(ox, oy, W, H);
     ctx.strokeStyle = fg;
@@ -287,19 +289,13 @@ function neonSign(ctx, ox, oy, W, H, name, sub, tube, tube2) {
 }
 
 // ------------------------------------------------------------------ toldos
-export const AWNING_SLOTS = 4;
+export const AWNING_SLOTS = AWNING_SCHEMES.length;
 
 export function awningAtlas() {
   const S = 256;
   const c = canvas(S * AWNING_SLOTS, S);
   const ctx = c.getContext('2d');
-  const schemes = [
-    ['#c1121f', '#f8f9fa'],
-    ['#1d4e89', '#f8f9fa'],
-    ['#2d6a4f', '#f8f9fa'],
-    ['#f4a300', '#2d6a4f'],
-  ];
-  schemes.forEach(([a, b], i) => {
+  AWNING_SCHEMES.forEach(([a, b], i) => {
     for (let x = 0; x < S; x += 32) {
       ctx.fillStyle = (x / 32) % 2 ? b : a;
       ctx.fillRect(i * S + x, 0, 32, S);

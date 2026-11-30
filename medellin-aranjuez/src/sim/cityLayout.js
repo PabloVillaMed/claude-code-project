@@ -6,6 +6,9 @@
 // incluidas), lugares especiales, andenes con su utilería y la vida de barrio.
 
 import { makeRng } from './rng.js';
+import CATASTRO from '../data/catastro.json';
+import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
+import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight } from './terrain.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
 import { buildMetroStation } from './metroStation.js';
@@ -111,9 +114,25 @@ export function generateCity(seed = 4) {
   addPowerLines(ctx);
   placeServices(ctx);
   placeLocales(ctx);
+  // Zonas con catastro (docs/FACHADAS.md): las construcciones reales reemplazan
+  // las casas de la zona sin tocar el azar del resto del mapa.
+  const catastro = placeCatastro(ctx);
   // Cada edificación con su entrada al nivel del andén (fachadas escalonadas
   // y escalas donde la loma lo pide): ver buildingBases.js.
   seatBuildings(city);
+  // Las del catastro se asientan aparte y van al final de la lista: los índices
+  // de las demás (y con ellos sus fachadas) no cambian.
+  if (catastro.length) {
+    const n0 = city.buildings.length;
+    city.buildings.push(...catastro);
+    seatBuildings(city, n0);
+  }
+  // La calle de las zonas levantadas: señales, barandas, árboles y postes en su sitio.
+  placeCalleLevantamiento(city);
+  // Estaciones modeladas (Metroplús del Parque de Aranjuez): reemplazan su caja.
+  placeEstaciones(city);
+  // Parques levantados (Parque de Aranjuez): losas, jardineras, mangos y monumento.
+  placeParqueLevantamiento(city);
 
   // Interiores accesibles (sim/interiors.js): el local queda hueco, con su
   // propia colisión y su piso caminable (una sola estructura para todos).
@@ -143,7 +162,11 @@ export function generateCity(seed = 4) {
   const parque = city.pois.find((p) => p.id === 'parque');
   city.spawn = { ...sidewalkNear(city, parque.x, parque.z + 18), yaw: 0 };
   city.hospital = city.pois.find((p) => p.id === 'hospital');
+  // (Con la lista de antes del catastro: la utilería del resto del mapa gasta el mismo azar.)
+  const todos = city.buildings;
+  city.buildings = todos.slice(0, todos.length - (catastro.length ? todos.filter((b) => b.cbml).length : 0));
   addStreetLife(city, makeRng(seed + 777));
+  city.buildings = todos;
   // Nada de motos parqueadas sobre la estación del metro ni metidas en un edificio.
   city.parkedVehicles = city.parkedVehicles.filter((v) => !city.inStation(v.x, v.z) && !city.collision.pointBlocked(v.x, v.z));
   quitarTumbados(city);
@@ -255,6 +278,11 @@ function blockFinder(city) {
 function addPropCollider(city, p) {
   if (!p.collider) return;
   const c = p.collider;
+  // Caja orientada (estaciones): la misma huella que el edificio que reemplazan.
+  if (c.obb) {
+    city.collision.add({ obb: obbFromAxis(...c.obb), minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
+    return;
+  }
   city.collision.add({ minX: p.x - c.hx, maxX: p.x + c.hx, minZ: p.z - c.hz, maxZ: p.z + c.hz, minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
 }
 
@@ -507,7 +535,8 @@ function addBuilding(ctx, frame, b) {
     style: 'ladrillo',
     color: [1, 1, 1],
     roof: 'terraza',
-    uvOffset: ctx.rng.next(),
+    // (Los del catastro traen el suyo: no gastan el azar de la ciudad.)
+    uvOffset: b.uvOffset !== undefined ? b.uvOffset : ctx.rng.next(),
     front: 'S',
     ...b,
     frame,
@@ -674,22 +703,285 @@ function realAttrs(rng, rec, informal, area) {
   };
 }
 
+// ------------------------------------------------------------------ catastro
+// Construcciones del catastro de Medellín (src/data/catastro.json, CC BY-SA
+// 4.0; ver scripts/mapa/catastro.mjs): pisos reales, balcones y código de
+// lote. En las manzanas que cubre bien reemplazan las huellas de OSM.
+const CAT_MIN_COV = 0.2;
+/** Manzanas (id de mapa.json) donde mandan los edificios del catastro. */
+export const CATASTRO_BLOCKS = new Set(
+  Object.entries(CATASTRO.cobertura ?? {})
+    .filter(([, c]) => c >= CAT_MIN_COV)
+    .map(([k]) => +k),
+);
+/**
+ * Zonas donde ya se usa el catastro (se amplían por etapas: los locales, las
+ * discotecas y las misiones dependen de las casas de cada cuadra). Por ahora,
+ * la zona piloto del levantamiento: Calle 94 y costado occidental del Parque
+ * de Aranjuez (docs/FACHADAS.md).
+ */
+export const CATASTRO_ZONAS = ZONAS_CATASTRO;
+const enZonaCatastro = (x, z) => CATASTRO_ZONAS.some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
+/** Tipo de construcción del catastro → tipo de edificio de realAttrs. */
+const CAT_KIND = { E: 'apto', TO: 'apto', BQ: 'apto', PQ: 'bodega', C: 'bodega', T: 'bodega' };
+
+/** Semilla propia de cada construcción (por lote): no gasta el azar común de la ciudad. */
+function cbmlSeed(cbml, i) {
+  let h = 2166136261;
+  const s = `${cbml}:${i}`;
+  for (let k = 0; k < s.length; k++) {
+    h ^= s.charCodeAt(k);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** ¿El punto cae dentro del rectángulo [x, z, nx, nz, hu, hv]? */
+function inRect(px, pz, [x, z, nx, nz, hu, hv]) {
+  const dx = px - x;
+  const dz = pz - z;
+  return Math.abs(dx * -nz + dz * nx) <= hu && Math.abs(dx * nx + dz * nz) <= hv;
+}
+
+/**
+ * Pone un rectángulo real [x, z, nx, nz, hu, hv, interior] si cabe (no cae en
+ * parques, vías, la estación…). `attrsFor(zone, inst)` da estilo, pisos y
+ * techo. Devuelve el edificio o null.
+ */
+function placeRealRect(ctx, block, areas, r, attrsFor, extra) {
+  const [x, z, nx, nz, hu, hv, inner] = r;
+  const frame = makeFrame(x, z, nx, nz, hu, hv);
+  const pts = [...frameCorners(frame).map(([px, pz]) => [px + (x - px) * 0.04, pz + (z - pz) * 0.04]), [x, z]];
+  // Zona especial: colegios y salud usan sus bloques reales; lo demás se respeta.
+  const zone = areas.find((a) => pointInPoly(x, z, a.poly));
+  if (zone && REAL_SKIP_KINDS.has(zone.kind)) return null;
+  if (areas.some((a) => REAL_SKIP_KINDS.has(a.kind) && pts.some(([px, pz]) => pointInPoly(px, pz, a.poly)))) return null;
+  if (pts.some(([px, pz]) => onRoadCheck(px, pz))) return null;
+  if (ctx.excl.hits(frame, 0, true)) return null;
+  if ((ctx.station ?? []).some((f) => framesOverlap(frame, f, 0))) return null;
+  const inst = zone && (zone.kind === 'colegio' || zone.kind === 'salud');
+  const a = attrsFor(zone, inst);
+  const interiorHouse = inner && ['ladrillo', 'pintada', 'tienda'].includes(a.style);
+  // Un local no cabe en un frente de menos de 3.4 m.
+  const narrowShop = a.style === 'tienda' && hu < 1.7;
+  const b = addBuilding(ctx, frame, {
+    ...a,
+    ...(narrowShop ? { style: 'pintada' } : {}),
+    ...(interiorHouse ? { style: 'ladrillo', interior: true, balcony: false } : {}),
+    informal: block.informal,
+    block: block.id,
+    osm: true,
+    ...extra,
+  });
+  if (inner) b.interior = true;
+  if (inst) zone.real = (zone.real ?? []).concat(b);
+  const near = { front: makeFrame(x, z, nx, nz, hu + REAL_NEAR_FRONT, hv + REAL_NEAR_FRONT), back: makeFrame(x, z, nx, nz, hu + REAL_NEAR_BACK, hv + REAL_NEAR_BACK) };
+  const bb = frameBounds(near.back);
+  for (let i = Math.floor(bb.minX / REAL_CELL); i <= Math.floor(bb.maxX / REAL_CELL); i++) {
+    for (let j = Math.floor(bb.minZ / REAL_CELL); j <= Math.floor(bb.maxZ / REAL_CELL); j++) {
+      const k = `${i},${j}`;
+      if (!ctx.realGrid.has(k)) ctx.realGrid.set(k, []);
+      ctx.realGrid.get(k).push(near);
+    }
+  }
+  return b;
+}
+
+// Utilería inventada que se quita de los andenes levantados (lo demás, como
+// hidrantes y alcantarillas, se deja mientras no se haya observado).
+const CALLE_INVENTADA = new Set(['tree', 'shrub', 'planter', 'trashcan', 'trashbag']);
+const PALMAS = { palma: 'palma', 'copa ancha': 'mango', araucaria: 'araucaria' };
+
+/**
+ * Elementos de la calle del levantamiento (src/data/levantamiento: calle):
+ * señales, barandas, jardineras y árboles en su sitio observado. Va después de
+ * generar la ciudad y no gasta azar. En los andenes levantados se quita la
+ * utilería inventada (árboles, materas, canecas, bolsas).
+ */
+function placeCalleLevantamiento(city) {
+  for (const zona of LEVANTAMIENTO_ZONAS) {
+    const els = zona.calle?.elementos ?? [];
+    // Andenes levantados: franja entre el paramento y el sardinel de cada fachada.
+    const franjas = [];
+    for (const f of zona.fachadas) {
+      const pr = f.predios.filter((p) => p.x0 !== undefined || p.z0 !== undefined);
+      if (!pr.length) continue;
+      if (f.normal_calle[1]) {
+        const z = f.paramento?.a?.[1] ?? -521;
+        franjas.push({ minX: Math.min(...pr.map((p) => p.x0)) - 4, maxX: Math.max(...pr.map((p) => p.x1)) + 4, minZ: Math.min(z, z + 8 * f.normal_calle[1]), maxZ: Math.max(z, z + 8 * f.normal_calle[1]) });
+      } else {
+        franjas.push({ minX: 615, maxX: 627, minZ: Math.min(...pr.map((p) => p.z0)) - 2, maxZ: Math.max(...pr.map((p) => p.z1)) + 2 });
+      }
+    }
+    const enFranja = (x, z) => franjas.some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
+    let w = 0;
+    for (const p of city.props) if (!(CALLE_INVENTADA.has(p.type) && enFranja(p.x, p.z))) city.props[w++] = p;
+    city.props.length = w;
+    const ground = (x, z) => terrainHeight(x, z) + GRID.curb;
+    const libre = (x, z) => !onRoadCheck(x, z) && !city.inStation?.(x, z);
+    for (const e of els) {
+      if (e.x === undefined && e.x0 === undefined) continue;
+      switch (e.tipo) {
+        case 'senal': {
+          if (!libre(e.x, e.z)) break;
+          // De frente al tráfico que llega al cruce (PARE) o que baja por la calle (velocidad).
+          const type = /pare/i.test(e.variante) ? 'senalPare' : 'senalVelocidad';
+          city.props.push({ type, x: e.x, z: e.z, rot: e.rot ?? (type === 'senalPare' ? 0 : Math.PI / 2), collider: { hx: 0.06, hz: 0.06 }, survey: true });
+          break;
+        }
+        case 'baranda': {
+          const dx = e.x1 - e.x0;
+          const dz = e.z1 - e.z0;
+          const L = Math.hypot(dx, dz);
+          const n = Math.max(1, Math.round(L / 2.5));
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n;
+            const x = e.x0 + dx * t;
+            const z = e.z0 + dz * t;
+            // (Sin colisión por ahora: las rutas de los peatones, world.nav, no la conocen
+            // y se quedarían atascados contra ella. Pendiente: abrirle paso en la red.)
+            if (libre(x, z)) city.props.push({ type: 'barandaPeatonal', x, z, rot: Math.atan2(-dz, dx), s: L / n / 2.5, survey: true });
+          }
+          break;
+        }
+        case 'jardinera':
+          if (libre(e.x, e.z)) city.props.push({ type: 'jardinera', x: e.x, z: e.z, rot: e.rot ?? 0, collider: { hx: 0.7, hz: 0.3, maxY: ground(e.x, e.z) + 0.6 }, survey: true });
+          break;
+        case 'caneca':
+          if (libre(e.x, e.z)) city.props.push({ type: 'trashcan', x: e.x, z: e.z, rot: 0, collider: { hx: 0.3, hz: 0.3, maxY: ground(e.x, e.z) + 0.95 }, survey: true });
+          break;
+        case 'arbol': {
+          const kind = PALMAS[e.variante];
+          if (kind && libre(e.x, e.z)) city.props.push({ type: 'tree', kind, x: e.x, z: e.z, scale: 1, collider: { hx: 0.3, hz: 0.3 }, survey: true });
+          break;
+        }
+        // (Los postes de redes se quedan donde los pone la red: sus posiciones
+        // observadas tienen 3 a 5 m de error y el brazo de la luminaria se
+        // orienta con la red. Pendiente con posiciones precisas.)
+        default:
+          break;
+      }
+    }
+  }
+}
+
+// Estaciones modeladas en Blender (public/models/utileria): lugar de OSM y
+// prop. El edificio que las representaba (huella de OSM como 'terminal')
+// se quita y queda el modelo con su colisión.
+const ESTACIONES = [{ osm: 'w935436260', type: 'estacionMetroplus', largo: 48, ancho: 4.2, alto: 3.2 }];
+
+function placeEstaciones(city) {
+  for (const e of ESTACIONES) {
+    const pl = (MAPA.places ?? []).find((q) => q.osm === e.osm);
+    if (!pl) continue;
+    const b = city.buildings.find((o) => !o.gone && Math.hypot(o.frame.x - pl.x, o.frame.z - pl.z) < 4 && o.frame.hu > e.largo / 2 - 6);
+    if (!b) continue;
+    b.gone = true;
+    const f = b.frame;
+    // El modelo mira a +Z (lado del bus) y su largo va en X: giro según la normal del frente.
+    const rot = Math.atan2(f.nx, f.nz);
+    city.props.push({ type: e.type, x: f.x, z: f.z, rot, collider: { obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv], minY: b.baseY, maxY: b.groundY + e.alto }, survey: true });
+  }
+}
+
+/**
+ * Parque del levantamiento (zona.parque): piso de losas, jardineras de
+ * muretes pintados entre los senderos observados (perimetral, ejes y
+ * plazoleta), los árboles del parque como mangos dentro de las jardineras y
+ * el monumento en lugar de la fuente. Va después de generar la ciudad (no
+ * gasta azar). Las jardineras se arman en una rejilla de 1 m alineada a los
+ * ejes del mundo: cada celda que no es sendero es jardinera.
+ */
+function placeParqueLevantamiento(city) {
+  for (const zona of LEVANTAMIENTO_ZONAS) {
+    const P = zona.parque;
+    if (!P) continue;
+    const a = city.areas.find((q) => q.kind === 'parque' && q.name === P.area);
+    if (!a) continue;
+    const [cx, cz] = a.c;
+    const S = P.senderos ?? {};
+    for (const p of city.props) if (p.type === 'plazaPoly' && p.poly === a.poly) p.piso = 'losas';
+    const fu = city.props.find((p) => p.type === 'fountain' && Math.hypot(p.x - cx, p.z - cz) < 1);
+    if (fu) Object.assign(fu, { type: 'monumentoParque', rot: Math.PI / 2, collider: { hx: 1.15, hz: 1.15, maxY: terrainHeight(cx, cz) + GRID.curb + 5 } });
+    // Rejilla de jardineras.
+    const bb = polyBounds(a.poly);
+    const sendero = (x, z) => distToPolyEdge(x, z, a.poly) < (S.perimetral_m ?? 3) || Math.abs(z - cz) < (S.eje_oriente_occidente_m ?? 6) / 2 || Math.abs(x - cx) < (S.eje_norte_sur_m ?? 4) / 2 || Math.hypot(x - cx, z - cz) < (S.plazoleta_radio_m ?? 12);
+    const x0 = Math.floor(bb.minX);
+    const z0 = Math.floor(bb.minZ);
+    const nx = Math.ceil(bb.maxX) - x0;
+    const nz = Math.ceil(bb.maxZ) - z0;
+    const es = new Uint8Array(nx * nz);
+    const celdas = [];
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const x = x0 + i + 0.5;
+        const z = z0 + j + 0.5;
+        if (!pointInPoly(x, z, a.poly) || sendero(x, z)) continue;
+        es[j * nx + i] = 1;
+        celdas.push([i, j]);
+      }
+    }
+    if (!celdas.length) continue;
+    const J = P.jardineras ?? {};
+    const colores = J.colores ?? ['#E8C21E', '#D9562B', '#3BAA8C'];
+    // (El color va por cuadrante, como se ve desde la Carrera 49: render/cityRenderer.js _jardineras.)
+    city.props.push({ type: 'jardineras', x: cx, z: cz, x0, z0, nx, nz, es, celdas, alto: J.alto_m ?? 0.45, grueso: J.grueso_m ?? 0.2, colores, cx, cz, survey: true });
+    // Árboles del parque: mangos, cada uno en la celda de jardinera más cercana (sin repetir).
+    const libres = new Set(celdas.map(([i, j]) => j * nx + i));
+    for (const t of city.props) {
+      if (t.type !== 'tree' || !pointInPoly(t.x, t.z, a.poly)) continue;
+      let best = -1;
+      let bd = Infinity;
+      for (const k of libres) {
+        const i = k % nx;
+        const j = (k - i) / nx;
+        const d = (x0 + i + 0.5 - t.x) ** 2 + (z0 + j + 0.5 - t.z) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = k;
+        }
+      }
+      if (best < 0) continue;
+      const i = best % nx;
+      const j = (best - i) / nx;
+      // Que no queden pegados: se reserva la vecindad (radio 2 celdas).
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) libres.delete((j + dj) * nx + (i + di));
+      Object.assign(t, { x: x0 + i + 0.5, z: z0 + j + 0.5, kind: P.arboles?.especie ?? 'mango', scale: Math.max(t.scale ?? 1, 1.15) });
+    }
+    // Matas de las jardineras (una cada ~14 celdas, en orden fijo).
+    const plantas = J.plantas ?? ['helecho', 'heliconia', 'monstera'];
+    celdas.forEach(([i, j], k) => {
+      if ((i * 7 + j * 13) % 14 !== 0) return;
+      const x = x0 + i + 0.5;
+      const z = z0 + j + 0.5;
+      city.props.push({ type: 'shrub', kind: plantas[k % plantas.length], x, z, y: terrainHeight(x, z) + GRID.curb + (J.alto_m ?? 0.45) - 0.05, rot: (k * 2.39) % 6.28, scale: 0.9 + ((k * 37) % 5) / 10, survey: true });
+    });
+  }
+}
+
+/** Áreas de cada manzana (para no poner edificios reales en parques, canchas…). */
+function areasByBlockOf(city) {
+  const out = new Map();
+  for (const a of city.areas) {
+    if (!a.block) continue;
+    if (!out.has(a.block)) out.set(a.block, []);
+    out.get(a.block).push(a);
+  }
+  return out;
+}
+
 /**
  * Edificios reales: cada huella de OpenStreetMap (ya ajustada a rectángulos
  * en scripts/mapa/construir.mjs) se pone donde está, con su frente hacia la
  * calle. Deja en ctx.realGrid los marcos inflados que frenan el relleno
- * procedural en lo ya mapeado (de esta manzana o de la vecina).
+ * procedural en lo ya mapeado (de esta manzana o de la vecina). (En las zonas
+ * del catastro, placeCatastro los reemplaza al final.)
  */
 function placeRealBuildings(ctx) {
   const { city, rng } = ctx;
   ctx.realGrid = new Map();
   const bySrc = new Map(city.blocks.map((b) => [b.src, b]));
-  const areasByBlock = new Map();
-  for (const a of city.areas) {
-    if (!a.block) continue;
-    if (!areasByBlock.has(a.block)) areasByBlock.set(a.block, []);
-    areasByBlock.get(a.block).push(a);
-  }
+  const areasByBlock = areasByBlockOf(city);
   for (const rec of MAPA.buildings ?? []) {
     const block = bySrc.get(rec.b);
     if (!block || block.type !== 'residencial') continue;
@@ -698,42 +990,73 @@ function placeRealBuildings(ctx) {
     let attrs = null;
     let attrsInst = null;
     for (const r of rec.r) {
-      const [x, z, nx, nz, hu, hv, inner] = r;
-      const frame = makeFrame(x, z, nx, nz, hu, hv);
-      const pts = [...frameCorners(frame).map(([px, pz]) => [px + (x - px) * 0.04, pz + (z - pz) * 0.04]), [x, z]];
-      // Zona especial: colegios y salud usan sus bloques reales; lo demás se respeta.
-      const zone = areas.find((a) => pointInPoly(x, z, a.poly));
-      if (zone && REAL_SKIP_KINDS.has(zone.kind)) continue;
-      if (areas.some((a) => REAL_SKIP_KINDS.has(a.kind) && pts.some(([px, pz]) => pointInPoly(px, pz, a.poly)))) continue;
-      if (pts.some(([px, pz]) => onRoadCheck(px, pz))) continue;
-      if (ctx.excl.hits(frame, 0, true)) continue;
-      if ((ctx.station ?? []).some((f) => framesOverlap(frame, f, 0))) continue;
-      const inst = zone && (zone.kind === 'colegio' || zone.kind === 'salud');
-      const a = inst ? (attrsInst ??= realAttrs(rng, { ...rec, k: zone.kind }, informal, rec.a ?? 0)) : (attrs ??= realAttrs(rng, rec, informal, rec.a ?? 4 * hu * hv));
-      const interiorHouse = inner && ['ladrillo', 'pintada', 'tienda'].includes(a.style);
-      // Un local no cabe en un frente de menos de 3.4 m.
-      const narrowShop = a.style === 'tienda' && hu < 1.7;
-      const b = addBuilding(ctx, frame, {
-        ...a,
-        ...(narrowShop ? { style: 'pintada' } : {}),
-        ...(interiorHouse ? { style: 'ladrillo', interior: true, balcony: false } : {}),
-        informal,
-        block: block.id,
-        osm: true,
-      });
-      if (inner) b.interior = true;
-      if (inst) zone.real = (zone.real ?? []).concat(b);
-      const near = { front: makeFrame(x, z, nx, nz, hu + REAL_NEAR_FRONT, hv + REAL_NEAR_FRONT), back: makeFrame(x, z, nx, nz, hu + REAL_NEAR_BACK, hv + REAL_NEAR_BACK) };
-      const bb = frameBounds(near.back);
-      for (let i = Math.floor(bb.minX / REAL_CELL); i <= Math.floor(bb.maxX / REAL_CELL); i++) {
-        for (let j = Math.floor(bb.minZ / REAL_CELL); j <= Math.floor(bb.maxZ / REAL_CELL); j++) {
-          const k = `${i},${j}`;
-          if (!ctx.realGrid.has(k)) ctx.realGrid.set(k, []);
-          ctx.realGrid.get(k).push(near);
-        }
-      }
+      const [, , , , hu, hv] = r;
+      placeRealRect(ctx, block, areas, r, (zone, inst) => (inst ? (attrsInst ??= realAttrs(rng, { ...rec, k: zone.kind }, informal, rec.a ?? 0)) : (attrs ??= realAttrs(rng, rec, informal, rec.a ?? 4 * hu * hv))));
     }
   }
+}
+
+/** Edificios que no se tumban para dar paso al catastro (locales, servicios, lo especial). */
+const protegido = (b) => !!(b.local || b.service || b.shop) || !['ladrillo', 'pintada', 'tienda', 'torre', 'taller'].includes(b.style);
+
+/**
+ * Construcciones del catastro en las zonas que ya lo usan (CATASTRO_ZONAS):
+ * se arman con su propia semilla (por código de lote), sin gastar el azar de
+ * la ciudad, y las casas que había en la zona (huellas de OSM o inventadas)
+ * se tumban (`gone`, como las que tumba un local). Así el resto del mapa queda
+ * idéntico. Devuelve los edificios nuevos (aún sin asentar: ver generateCity).
+ */
+function placeCatastro(ctx) {
+  const { city } = ctx;
+  const bySrc = new Map(city.blocks.map((b) => [b.src, b]));
+  const areasByBlock = areasByBlockOf(city);
+  // Huellas de OSM de la zona: solo prestan su tipo y su nombre.
+  const osmOf = new Map();
+  for (const rec of MAPA.buildings ?? []) if (rec.r.some(([x, z]) => enZonaCatastro(x, z))) (osmOf.get(rec.b) ?? osmOf.set(rec.b, []).get(rec.b)).push(rec);
+  const old = city.buildings;
+  const keptGrid = ctx.realGrid;
+  city.buildings = [];
+  ctx.realGrid = new Map();
+  for (const [cbml, src, edif, balc = []] of CATASTRO.lotes ?? []) {
+    if (!edif.some(([, , , x, z]) => enZonaCatastro(x, z))) continue;
+    const block = bySrc.get(src);
+    if (!block || block.type !== 'residencial') continue;
+    const informal = block.informal;
+    const areas = areasByBlock.get(block) ?? [];
+    const osm = osmOf.get(src) ?? [];
+    // Predio observado en el levantamiento: manda en el frente principal del lote (el más ancho).
+    const predio = atributosPredio(PREDIOS.get(cbml));
+    let main = -1;
+    // (En una esquina, el frente que da a la calle de esa fachada; si no, el más ancho.)
+    const nrm = predio?.survey.normal ?? [0, 0];
+    const score = (e) => (e[5] * nrm[0] + e[6] * nrm[1]) * 100 + e[7];
+    if (predio) edif.forEach((e, i) => !e[9] && (main < 0 || score(e) > score(edif[main])) && (main = i));
+    edif.forEach(([tipo, pisos, sotanos, ...r], i) => {
+      const [x, z, , , hu, hv, inner] = r;
+      if (!enZonaCatastro(x, z)) return;
+      // Tipo y nombre de la huella de OSM que la contiene (colegio, comercio, terminal…).
+      const o = osm.find((rec) => rec.r.some((q) => inRect(x, z, q)));
+      const rec = { k: o?.k || CAT_KIND[tipo] || '', n: o?.n, lv: pisos };
+      const crng = makeRng(cbmlSeed(cbml, i));
+      const balcones = inner ? [] : balc.filter((q) => q[0] === i).map(([, u0, u1, vuelo, p]) => ({ u0, u1, vuelo, pisos: p }));
+      const extra = { cbml, catastro: tipo, sotanos, uvOffset: crng.next(), ...(i === main ? predio : null) };
+      const b = placeRealRect(ctx, block, areas, r, (zone, inst) => realAttrs(crng, inst ? { ...rec, k: zone.kind } : rec, informal, 4 * hu * hv), extra);
+      if (!b || b.interior) return;
+      // El catastro dice si hay balcón y dónde: manda sobre el azar.
+      if (!['institucional', 'hospital', 'torre', 'iglesia', 'taller'].includes(b.style)) {
+        b.balcony = balcones.length > 0 && b.floors >= 2;
+        if (b.balcony) b.balcones = balcones;
+      }
+    });
+  }
+  const nuevos = city.buildings;
+  city.buildings = old;
+  ctx.realGrid = keptGrid;
+  // Las casas de la zona se tumban; si una protegida estorba, cede la construcción del catastro.
+  const viejos = old.filter((b) => !b.gone && (enZonaCatastro(b.frame.x, b.frame.z) || nuevos.some((n) => framesOverlap(n.frame, b.frame, -0.3))));
+  const quedan = nuevos.filter((n) => !viejos.some((b) => protegido(b) && framesOverlap(n.frame, b.frame, -0.3)));
+  for (const b of viejos) if (!protegido(b)) b.gone = true;
+  return quedan;
 }
 
 const REAL_CELL = 24;

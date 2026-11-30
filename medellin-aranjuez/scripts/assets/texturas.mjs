@@ -1,5 +1,6 @@
 // Descarga y optimiza las texturas PBR fotográficas y el HDRI del cielo desde
-// Poly Haven (todas CC0). Reproducible: `node scripts/assets/texturas.mjs`.
+// Poly Haven (todas CC0). Reproducible: `node scripts/assets/texturas.mjs`
+// (o `--only=id1,id2` para bajar solo esas, sin tocar las demás).
 //
 // Salida: public/textures/<id>/{color,normal,rough}.webp y public/hdri/*.hdr,
 // más public/textures/manifest.json con el tamaño real (m) de cada textura
@@ -8,8 +9,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+// (fileURLToPath: en Windows pathname da /C:/… y path.resolve lo duplica.)
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_TEX = path.join(ROOT, 'public/textures');
 const OUT_HDR = path.join(ROOT, 'public/hdri');
 
@@ -59,8 +62,12 @@ async function download(url) {
 async function main() {
   fs.mkdirSync(OUT_TEX, { recursive: true });
   fs.mkdirSync(OUT_HDR, { recursive: true });
-  const manifest = {};
+  // --only=id1,id2: solo esas texturas (sin HDRI), conservando el resto del manifest.
+  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+  const mf = path.join(OUT_TEX, 'manifest.json');
+  const manifest = only && fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : {};
   for (const t of TEXTURES) {
+    if (only && !only.includes(t.id)) continue;
     const [files, info] = await Promise.all([getJson(`https://api.polyhaven.com/files/${t.id}`), getJson(`https://api.polyhaven.com/info/${t.id}`)]);
     const dir = path.join(OUT_TEX, t.id);
     fs.mkdirSync(dir, { recursive: true });
@@ -96,7 +103,7 @@ async function main() {
     };
     console.log('textura', t.id, manifest[t.id].metersX.toFixed(2), 'm');
   }
-  for (const h of HDRIS) {
+  for (const h of only ? [] : HDRIS) {
     const [files, info] = await Promise.all([getJson(`https://api.polyhaven.com/files/${h.id}`), getJson(`https://api.polyhaven.com/info/${h.id}`)]);
     const buf = await download(files.hdri[h.res].hdr.url);
     fs.writeFileSync(path.join(OUT_HDR, `${h.file ?? h.id}.hdr`), buf);

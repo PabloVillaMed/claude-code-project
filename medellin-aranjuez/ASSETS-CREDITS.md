@@ -2,7 +2,9 @@
 
 Todo recurso en `public/` debe listarse aquí con su fuente, autor y licencia.
 Solo se aceptan licencias que permitan redistribución en un juego: CC0,
-MIT, CC-BY (con atribución aquí y en el menú de créditos).
+MIT, CC-BY (con atribución aquí y en el menú de créditos). Los datos del
+catastro y la referencia de Mapillary son CC BY-SA 4.0: van aparte, en
+`src/data/catastro.json` y `src/data/levantamiento/`, bajo esa misma licencia.
 
 | Recurso | Ruta en el proyecto | Fuente | Autor | Licencia |
 |---|---|---|---|---|
@@ -60,12 +62,16 @@ MIT, CC-BY (con atribución aquí y en el menú de créditos).
 | Utilería: Street Lamp 01 (Farol de parque, 2,597 triángulos) | `public/models/utileria/farol_parque.glb` | [https://polyhaven.com/a/street_lamp_01](https://polyhaven.com/a/street_lamp_01) | Josh Dean | CC0 |
 | Utilería: Modular Electricity Poles (Poste de energía con crucetas, 3,611 triángulos) | `public/models/utileria/poste_a.glb` | [https://polyhaven.com/a/modular_electricity_poles](https://polyhaven.com/a/modular_electricity_poles) | James Ray Cock | CC0 |
 | Utilería: Modular Electricity Poles (Poste de energía con transformador, 3,068 triángulos) | `public/models/utileria/poste_b.glb` | [https://polyhaven.com/a/modular_electricity_poles](https://polyhaven.com/a/modular_electricity_poles) | James Ray Cock | CC0 |
+| Utilería: Señal PARE (SR-01, 153 triángulos), Señal velocidad 30 (SR-30, 229), Baranda peatonal amarilla (208) y Jardinera de concreto (182), modeladas para la zona piloto con medidas y colores del levantamiento | `public/models/utileria/senal_pare.glb`, `senal_velocidad.glb`, `baranda_peatonal.glb`, `jardinera.glb` (fuentes en `assets-src/utileria/*.blend`) | Hecho para este juego en Blender | — | Igual que el juego |
+| Utilería: Estación del Metroplús Parque de Aranjuez (plataforma, paneles perforados, techo, taquilla, torniquetes y rampa; 2,216 triángulos) | `public/models/utileria/estacion_metroplus.glb` (fuente en `assets-src/estaciones/estacion_metroplus.blend`) | Hecho para este juego en Blender, con medidas de OpenStreetMap (w935436260) y observación en Street View | — | Igual que el juego |
+| Utilería: Monumento del Parque de Aranjuez, versión estilizada (pedestal de piedra rosada y dos figuras con palomas; 816 triángulos) | `public/models/utileria/monumento_parque.glb` (fuente en `assets-src/parque/monumento_parque.blend`) | Hecho para este juego en Blender a partir de la observación en Street View; no copia la escultura original | — | Igual que el juego |
 | Utilería: Modular Electricity Poles + Street Lamp 02 (Farol de calle (poste + lámpara de brazo), 1,443 triángulos) | `public/models/utileria/farol_calle.glb` | [https://polyhaven.com/a/modular_electricity_poles](https://polyhaven.com/a/modular_electricity_poles), [https://polyhaven.com/a/street_lamp_02](https://polyhaven.com/a/street_lamp_02) | James Ray Cock, Josh Dean | CC0 |
 | Utilería: Jacaranda Tree (Árbol de copa ancha (guayacanes, ceiba), 7,997 triángulos) | `public/models/utileria/arbol_copa_ancha.glb` | [https://polyhaven.com/a/jacaranda_tree](https://polyhaven.com/a/jacaranda_tree) | Rob Tuytel, Rico Cilliers | CC0 |
 | Utilería: Island Tree 01 (Árbol de copa redonda (mango, ficus), 5,670 triángulos) | `public/models/utileria/arbol_copa_redonda.glb` | [https://polyhaven.com/a/island_tree_01](https://polyhaven.com/a/island_tree_01) | Rob Tuytel, Rico Cilliers | CC0 |
 | Vegetación: Palma de coco ("Coconut Palm", 5,254 / 1,038 triángulos) | `public/models/vegetacion/palma_coco.glb` | [https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3](https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3) (GLB vía Objaverse) | evolveduk | CC BY 4.0 (ver `public/models/vegetacion/CREDITOS.txt`) |
 | Vegetación: Palma real (tronco en gris) ("Date Palm", 5,410 / 1,526 triángulos) | `public/models/vegetacion/palma_real.glb` | [https://sketchfab.com/3d-models/date-palm-11acf710e6c149daa8d6fb8cdc5d087f](https://sketchfab.com/3d-models/date-palm-11acf710e6c149daa8d6fb8cdc5d087f) (GLB vía Objaverse) | evolveduk | CC BY 4.0 (ver `public/models/vegetacion/CREDITOS.txt`) |
 | Vegetación: Palma areca ("Curly Palm", 4,300 / 952 triángulos) | `public/models/vegetacion/palma_areca.glb` | [https://sketchfab.com/3d-models/curly-palm-00f2b57dd0e844edbeb116034fa471ec](https://sketchfab.com/3d-models/curly-palm-00f2b57dd0e844edbeb116034fa471ec) (GLB vía Objaverse) | evolveduk | CC BY 4.0 (ver `public/models/vegetacion/CREDITOS.txt`) |
+| Vegetación: Araucaria ("pino" de los parques de Medellín, 3,550 / 154 triángulos) | `public/models/vegetacion/araucaria.glb` (fuente en `assets-src/vegetacion/araucaria.blend`) | Hecho para este juego en Blender | — | Igual que el juego |
 | Vegetación: Guadua ("bamboo", 2,180 / 600 triángulos) | `public/models/vegetacion/guadua.glb` | [https://sketchfab.com/3d-models/bamboo-a02bf0e3ffe44617ad49daf3cd94fe59](https://sketchfab.com/3d-models/bamboo-a02bf0e3ffe44617ad49daf3cd94fe59) (GLB vía Objaverse) | evolveduk | CC BY 4.0 (ver `public/models/vegetacion/CREDITOS.txt`) |
 | Vegetación: Samán ("Acacia tree", 4,210 / 617 triángulos) | `public/models/vegetacion/arbol_saman.glb` | [https://sketchfab.com/3d-models/acacia-tree-bb14c2bb679b4d0bb1c578a27e2ddabf](https://sketchfab.com/3d-models/acacia-tree-bb14c2bb679b4d0bb1c578a27e2ddabf) (GLB vía Objaverse) | evolveduk | CC BY 4.0 (ver `public/models/vegetacion/CREDITOS.txt`) |
 | Vegetación: Mango ("Oak tree", 4,930 / 822 triángulos) | `public/models/vegetacion/arbol_mango.glb` | [https://sketchfab.com/3d-models/oak-tree-6468dd4d3eb240ef902b9057d9913606](https://sketchfab.com/3d-models/oak-tree-6468dd4d3eb240ef902b9057d9913606) (GLB vía Objaverse) | evolveduk | CC BY 4.0 (ver `public/models/vegetacion/CREDITOS.txt`) |
@@ -268,6 +274,14 @@ derivados de ella.
 | OpenStreetMap (consulta Overpass de la Comuna 4 - Aranjuez) | Vías, nombres y sentidos, huellas de edificios (≈6 200, ajustadas a rectángulos), senderos y escalas, semáforos, paraderos, zonas verdes y lugares con nombre (colegios, iglesias, salud, comercios de barrio) | © colaboradores de OpenStreetMap, [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | SRTM 30 m (vía OpenTopoData) | Perfil de pendiente oeste-este del terreno | NASA / USGS, [opentopodata.org](https://www.opentopodata.org/datasets/srtm/) | Dominio público |
 | Nomenclatura tradicional de Medellín (Palacé, Bolívar, Carabobo, Venezuela) y dirección del Centro de Desarrollo Cultural de Moravia (Cl. 82A #52-25) | Solo verificación de nombres y ubicación, sin copiar geometría | Alcaldía de Medellín, [centroculturalmoravia.org](https://centroculturalmoravia.org/) | Hechos (no se copia contenido) |
+
+Datos del levantamiento de fachadas (`src/data/catastro.json` y `src/data/levantamiento/`; ver `docs/FACHADAS.md`):
+
+| Datos | Uso | Fuente | Autor | Licencia |
+|---|---|---|---|---|
+| Catastro de Medellín, capa «Construcción» | Huella por nivel, número de pisos, balcones y código de lote de cada predio (`src/data/catastro.json`, generado por `scripts/mapa/catastro.mjs`) | [Servicio VC_Catastro](https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2) · [metadatos](https://www.medellin.gov.co/giscatalogacion/srv/api/records/906606a8-227b-47d6-a145-95b0f0d279c1) | Alcaldía de Medellín, Subsecretaría de Catastro | CC BY-SA 4.0 |
+| Mapillary (imágenes de la Calle 94, 2021) | Referencia visual de fachadas de la zona piloto (no se incluye ninguna imagen en el juego) | [mapillary.com](https://www.mapillary.com/app/?lat=6.2859&lng=-75.5564&z=17) | kaart_4 (Kaart) | CC BY-SA 4.0 |
+| Observación visual en Google Street View (sep. 2025) | Solo para mirar y anotar a mano colores, materiales y elementos; no se copia, calca ni incluye ninguna imagen | Google Street View | — | Solo referencia (sin contenido copiado) |
 
 Las texturas con carpeta `hd/` son la misma foto en 2048 px (calidades Alta y
 Ultra). Las rejas, puertas, interiores de locales, avisos, toldos, placas de
