@@ -134,10 +134,13 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
 
 ### Hecho
 
-- **Parte 1, importador del catastro** (`scripts/mapa/catastro.mjs` →
-  `src/data/catastro.json`, 1,6 MB, 479 KB con gzip). Ajusta 24 682
-  construcciones a rectángulos sobre el paramento y cuelga 6 539 balcones
-  (tipo B del catastro) del frente de su lote. Ya cubre todo el mapa.
+- **Parte 1, importador del catastro** (`scripts/mapa/catastro.mjs`). Ajusta
+  24 682 construcciones de todo el mapa a rectángulos sobre el paramento y
+  cuelga 6 539 balcones (tipo B del catastro) del frente de su lote. Al
+  juego (`src/data/catastro.json`, 22 KB) solo van los lotes de las zonas de
+  `src/data/levantamiento/zonas.json`. El mapa completo (1,6 MB) queda en
+  `.cache/mapa/catastro-todo.json` para ampliar zonas: se agrega la zona y
+  se vuelve a correr el script.
 - **Parte 2, predios reales en la zona piloto** (`CATASTRO_ZONAS` en
   `sim/cityLayout.js`). Las construcciones del catastro se arman con su
   propia semilla después de colocar los locales. Las casas que había se
