@@ -37,7 +37,6 @@ export const MODELS = [
   { out: 'matera', id: 'potted_plant_02', use: 'Matera con planta (andenes y balcones)', maxTris: 1400, tex: 512, alpha: 'MASK' },
   { out: 'hidrante', id: 'fire_hydrant', use: 'Hidrante', maxTris: 800, tex: 512, nodes: /^fire_hydrant(_cap_0[123])?$/ },
   { out: 'banca', id: 'painted_wooden_bench', use: 'Banca del parque', maxTris: 700, tex: 512 },
-  { out: 'farol_parque', id: 'street_lamp_01', use: 'Farol de parque', maxTris: 2600, tex: 512, emissive: /glass|bulb/ },
   { out: 'poste_a', id: 'modular_electricity_poles', use: 'Poste de energía con crucetas', maxTris: 3500, tex: 512, nodes: /^preset_02_/, pivotNode: /_pole$/, concrete: /^modular_electricity_poles$/, cables: true, farTris: 220 },
   { out: 'poste_b', id: 'modular_electricity_poles', use: 'Poste de energía con transformador', maxTris: 4500, tex: 512, nodes: /^preset_01_/, pivotNode: /_pole$/, concrete: /^modular_electricity_poles$/, cables: true, farTris: 260 },
   { out: 'farol_calle', custom: 'streetLamp', use: 'Farol de calle (poste + lámpara de brazo)', ids: ['modular_electricity_poles', 'street_lamp_02'] },

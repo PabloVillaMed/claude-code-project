@@ -27,7 +27,6 @@ export const PROP_MODELS = [
   'matera',
   'hidrante',
   'banca',
-  'farol_parque',
   'farol_calle',
   'poste_a',
   'poste_b',
@@ -40,6 +39,7 @@ export const PROP_MODELS = [
   'jardinera',
   'estacion_metroplus',
   'monumento_parque',
+  'farol_parque_aranjuez',
 ];
 
 registerAssets(PROP_MODELS.map((k) => ({ key: `utileria/${k}`, type: 'gltf', url: `models/utileria/${k}.glb` })));
@@ -519,8 +519,12 @@ function apagable(m) {
 
 // ------------------------------------------------------------------ constructores por tipo
 
+// Medidas del farol del parque (las mismas de farol_parque_aranjuez.py).
+const BRAZO_FAROL = 0.72;
+const ALTO_LUZ_FAROL = 3.45;
+
 function buildLamps(r, lamps, parkLamps, poles) {
-  const ptpl = propTemplate('farol_parque');
+  const ptpl = propTemplate('farol_parque_aranjuez');
   // Alumbrado de calle típico de Medellín (render/streetLights.js con las
   // medidas de sim/alumbrado.js). Del modelo farol_calle solo se toma el
   // poste de concreto del kit de los postes de redes: su farol de hierro
@@ -557,14 +561,20 @@ function buildLamps(r, lamps, parkLamps, poles) {
   for (const p of poles) if (luminariaDe(p)) add(p, sets.poste, groundY(p.x, p.z) - 0.1);
   for (const s of Object.values(sets)) s.build(r.root, r.lodChunks);
   if (parkLamps.length) {
+    // Farol del Parque de Aranjuez (assets-src/utileria/farol_parque_aranjuez.py):
+    // poste blanco con brazo curvo hacia +X del modelo, lámpara a BRAZO_FAROL
+    // del eje y luz a ALTO_LUZ_FAROL. El brazo apunta hacia el centro de la
+    // plaza: el farol está en c + (cos a, sin a)·r con rot = a, y +X girado
+    // por π − a queda en (−cos a, −sin a).
     const t = ptpl ?? boxTemplate('farol_parque', 0.18, 4, 0.18, 0x1c1f22, { cylinder: true });
     if (ptpl) lampMaterials(ptpl, r.nightMaterials, 3);
-    const k = ptpl ? 4.4 / ptpl.height : 1;
     const set = new ChunkedInstances(t, { near: 400, far: 700, name: 'faroles-parque', tint: (m) => !!m.userData?.luz, refs: r.propInstances });
     r.lampHeads ??= [];
     for (const l of parkLamps) {
-      set.add(l.x, groundY(l.x, l.z), l.z, l.rot ?? 0, k, k, k, null, null, l);
-      const head = { x: l.x, y: groundY(l.x, l.z) + 4.1, z: l.z, park: true, off: false };
+      const a = l.rot ?? 0;
+      const brazo = ptpl ? BRAZO_FAROL : 0;
+      set.add(l.x, groundY(l.x, l.z), l.z, Math.PI - a, 1, 1, 1, null, null, l);
+      const head = { x: l.x - Math.cos(a) * brazo, y: groundY(l.x, l.z) + (ptpl ? ALTO_LUZ_FAROL : 4.1), z: l.z - Math.sin(a) * brazo, park: true, off: false };
       r.lampHeads.push(head);
       r.propLights?.set(l, head);
     }

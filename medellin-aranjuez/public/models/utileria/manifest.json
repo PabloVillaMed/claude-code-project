@@ -206,29 +206,6 @@
       ]
     }
   },
-  "farol_parque": {
-    "file": "models/utileria/farol_parque.glb",
-    "use": "Farol de parque",
-    "name": "Street Lamp 01",
-    "sources": [
-      "https://polyhaven.com/a/street_lamp_01"
-    ],
-    "authors": [
-      "Josh Dean"
-    ],
-    "license": "CC0",
-    "triangles": {
-      "farol_parque": 2597
-    },
-    "bytes": 74004,
-    "extras": {
-      "size": [
-        0.689,
-        3.869,
-        0.386
-      ]
-    }
-  },
   "poste_a": {
     "file": "models/utileria/poste_a.glb",
     "use": "Poste de energía con crucetas",
@@ -516,25 +493,50 @@
   },
   "monumento_parque": {
     "file": "models/utileria/monumento_parque.glb",
-    "use": "Monumento del Parque de Aranjuez (estilizado): pedestal de piedra y dos figuras con palomas",
+    "use": "Monumento del Parque de Aranjuez (estilizado): pedestal escalonado de piedra rosada con placa y dos figuras de bronce soltando palomas",
     "name": "Monumento Parque de Aranjuez (estilizado)",
     "sources": [
-      "Modelado para este juego en Blender: assets-src/parque/monumento_parque.blend",
-      "Observación en Street View (sep. 2025); versión estilizada, no copia la obra"
+      "Modelado para este juego en Blender: assets-src/parque/monumento_parque.blend (script monumento_parque.py)",
+      "Observación en Street View (sep. 2025) y levantamiento del parque (nov. 2026); versión estilizada, no copia la obra"
     ],
     "authors": [
       "Proyecto Medellín: Aranjuez"
     ],
     "license": "Igual que el juego",
     "triangles": {
-      "cerca": 816
+      "cerca": 7010,
+      "lejos": 1048
     },
-    "bytes": 18088,
+    "bytes": 157304,
     "extras": {
       "size": [
         2.2,
-        5.2,
+        5.41,
         2.2
+      ]
+    }
+  },
+  "farol_parque_aranjuez": {
+    "file": "models/utileria/farol_parque_aranjuez.glb",
+    "use": "Farol del Parque de Aranjuez: poste blanco de brazo curvo con lámpara colgante",
+    "name": "Farol de brazo curvo (Parque de Aranjuez)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/farol_parque_aranjuez.blend (script farol_parque_aranjuez.py)",
+      "Levantamiento del parque (nov. 2026): postes blancos de brazo curvo"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 1022
+    },
+    "bytes": 10564,
+    "extras": {
+      "size": [
+        1.1,
+        4.24,
+        0.42
       ]
     }
   }

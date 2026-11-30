@@ -95,7 +95,7 @@ funden por material en los trozos de 360 m que ya existen.
 | Baranda peatonal amarilla (módulo de 2,5 m) | 49A sur, frutería | ≤ 250 / 20 | ≤ 25 KB |
 | Jardinera de concreto con plantas | Calle 94 | ≤ 1 500 / 120 | ≤ 120 KB |
 | Exhibición de frutería en el andén (canastas y huacales) | 04010220005 | ≤ 2 000 / 150 | ≤ 150 KB |
-| Farol de brazo curvo del parque (revisar `farol_parque`) | costado del parque | ≤ 1 500 / 60 | ≤ 120 KB |
+| Farol de brazo curvo del parque (hecho: `farol_parque_aranjuez`, 1 022 triángulos, 10 KB) | costado del parque | ≤ 1 500 / 60 | ≤ 120 KB |
 
 ### Texturas
 
@@ -187,7 +187,9 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   - plaza de losas grises;
   - jardineras de muretes amarillos, rojo terracota y verde agua entre los senderos observados;
   - mangos dentro de las jardineras;
-  - monumento estilizado (pedestal y dos figuras con palomas, sin copiar la escultura).
+  - monumento estilizado (pedestal y dos figuras con palomas, sin copiar la escultura);
+  - segunda versión del monumento (`assets-src/parque/monumento_parque.py`): pedestal escalonado con zócalo, paneles rehundidos, cornisa y placa con renglones en relieve; dos figuras de bronce hechas con Skin (él y ella, con falda), inclinadas hacia atrás con las palmas abiertas, y seis palomas que alzan vuelo desde las manos. 7 010 triángulos cerca y 1 048 lejos (nivel 'lejos' nuevo), 154 KB;
+  - faroles blancos de brazo curvo con lámpara colgante (`assets-src/utileria/farol_parque_aranjuez.py`) en lugar del farol negro de Poly Haven; el brazo apunta a la plaza y la luz de noche sale de la lámpara.
 - **Calle 92 entre la Carrera 50 y la Carrera 49** (zona `calle-92`):
   - catastro en los dos costados;
   - levantamiento de 14 predios en `src/data/levantamiento/calle-92.json`, con confianza media;
