@@ -28,7 +28,6 @@ export const PHOTO_TEXTURES = {
   dirty_tiles: { m: 2.26 },
   granite_tile: { m: 2.3 },
   rusty_painted_metal: { m: 2.2 },
-  interlocking_concrete_pavers: { m: 1.8 },
 };
 
 registerAssets([

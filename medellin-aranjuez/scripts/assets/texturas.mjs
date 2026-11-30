@@ -40,7 +40,6 @@ export const TEXTURES = [
   { id: 'dirty_tiles', use: 'Zócalo enchapado en tableta de gres', res: '1k', size: 1024 },
   { id: 'granite_tile', use: 'Zócalo enchapado en granito', res: '1k', size: 1024 },
   { id: 'rusty_painted_metal', use: 'Tejas de zinc pintadas (Moravia)', res: '1k', size: 512 },
-  { id: 'interlocking_concrete_pavers', use: 'Adoquín de concreto gris (carril del Metroplús frente al Parque de Aranjuez; en gris para teñirlo)', res: '1k', size: 1024, gray: true },
 ];
 
 export const HDRIS = [

@@ -129,6 +129,8 @@ export function generateCity(seed = 4) {
   }
   // La calle de las zonas levantadas: señales, barandas, árboles y postes en su sitio.
   placeCalleLevantamiento(city);
+  // Estaciones modeladas (Metroplús del Parque de Aranjuez): reemplazan su caja.
+  placeEstaciones(city);
 
   // Interiores accesibles (sim/interiors.js): el local queda hueco, con su
   // propia colisión y su piso caminable (una sola estructura para todos).
@@ -274,6 +276,11 @@ function blockFinder(city) {
 function addPropCollider(city, p) {
   if (!p.collider) return;
   const c = p.collider;
+  // Caja orientada (estaciones): la misma huella que el edificio que reemplazan.
+  if (c.obb) {
+    city.collision.add({ obb: obbFromAxis(...c.obb), minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
+    return;
+  }
   city.collision.add({ minX: p.x - c.hx, maxX: p.x + c.hx, minZ: p.z - c.hz, maxZ: p.z + c.hz, minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
 }
 
@@ -853,6 +860,25 @@ function placeCalleLevantamiento(city) {
           break;
       }
     }
+  }
+}
+
+// Estaciones modeladas en Blender (public/models/utileria): lugar de OSM y
+// prop. El edificio que las representaba (huella de OSM como 'terminal')
+// se quita y queda el modelo con su colisión.
+const ESTACIONES = [{ osm: 'w935436260', type: 'estacionMetroplus', largo: 48, ancho: 4.2, alto: 3.2 }];
+
+function placeEstaciones(city) {
+  for (const e of ESTACIONES) {
+    const pl = (MAPA.places ?? []).find((q) => q.osm === e.osm);
+    if (!pl) continue;
+    const b = city.buildings.find((o) => !o.gone && Math.hypot(o.frame.x - pl.x, o.frame.z - pl.z) < 4 && o.frame.hu > e.largo / 2 - 6);
+    if (!b) continue;
+    b.gone = true;
+    const f = b.frame;
+    // El modelo mira a +Z (lado del bus) y su largo va en X: giro según la normal del frente.
+    const rot = Math.atan2(f.nx, f.nz);
+    city.props.push({ type: e.type, x: f.x, z: f.z, rot, collider: { obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv], minY: b.baseY, maxY: b.groundY + e.alto }, survey: true });
   }
 }
 

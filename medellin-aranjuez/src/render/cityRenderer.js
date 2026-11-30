@@ -41,7 +41,7 @@ export class CityRenderer {
     // Luz de faroles y faros calculada en el shader (render/groundLights.js).
     {
       const M = this.materials;
-      for (const k of ['asphalt', 'asphaltPlain', 'adoquin', 'sidewalk', 'pavers', 'grass', 'dryGrass', 'field', 'terrain', 'concrete']) if (M[k]) applyGroundLights(M[k]);
+      for (const k of ['asphalt', 'asphaltPlain', 'losas', 'sidewalk', 'pavers', 'grass', 'dryGrass', 'field', 'terrain', 'concrete']) if (M[k]) applyGroundLights(M[k]);
       for (const m of [...M.brick, ...M.stucco, ...M.mural, M.tower, M.plain, M.glossy, M.white, M.wood, M.stone]) if (m) applyGroundLights(m, { walls: true });
     }
     this.facades = new FacadeBuilder(this);
@@ -102,8 +102,8 @@ export class CityRenderer {
           asphaltPlain: P('asphalt_02', { uvMeters: 9, ...roadOpts }),
           sidewalk: P('grey_tiles', { uvMeters: 4 }),
           pavers: P('herringbone_brick', { uvMeters: 4 }),
-          // Adoquín de concreto de las calzadas del levantamiento (carril del Metroplús en el Parque de Aranjuez).
-          adoquin: P('interlocking_concrete_pavers', { uvMeters: 9, color: 0x9a9894, ...roadOpts }),
+          // Losas de concreto de las calzadas del levantamiento (carril del Metroplús en el Parque de Aranjuez).
+          losas: P('concrete_floor_02', { uvMeters: 9, color: 0xb4b2ad, ...roadOpts }),
           grass: P('leafy_grass', { uvMeters: 10, color: 0xa9d98a }),
           dryGrass: P('leafy_grass', { uvMeters: 10, color: 0xc9d08e }),
           terrain: P('leafy_grass', { uvMeters: 8, vertexColors: true }),
@@ -338,19 +338,19 @@ export class CityRenderer {
     // UV del mundo: los tramos que se traslapan en los cruces se ven iguales.
     const uv = (s, o, x, z) => [x / 9, -z / 9];
     const all = [...this.city.edges, ...this.city.paths.filter((p) => p.cls !== 'footway')];
-    // Calzadas de adoquín del levantamiento (vía y caja): su propio material.
-    const adoq = this._chunked();
-    const tramosAdoquin = ZONAS.flatMap((z) => z.calle?.pavimento ?? []).filter((p) => p.via && p.bbox && /adoqu/i.test(p.material));
-    const deAdoquin = (e, [x, z]) => tramosAdoquin.some((p) => e.name === p.via && x >= p.bbox[0] && x <= p.bbox[1] && z >= p.bbox[2] && z <= p.bbox[3]);
-    let hayAdoquin = false;
+    // Calzadas de losas de concreto del levantamiento (vía y caja; OSM: surface=concrete).
+    const losas = this._chunked();
+    const tramosLosas = ZONAS.flatMap((z) => z.calle?.pavimento ?? []).filter((p) => p.via && p.bbox && /concreto/i.test(p.material));
+    const deLosas = (e, [x, z]) => tramosLosas.some((p) => e.name === p.via && x >= p.bbox[0] && x <= p.bbox[1] && z >= p.bbox[2] && z <= p.bbox[3]);
+    let hayLosas = false;
     for (const e of all) {
       const hw = e.width / 2;
       const mid = e.pts[Math.floor(e.pts.length / 2)];
-      const ad = this.materials.adoquin && deAdoquin(e, mid);
-      hayAdoquin ||= ad;
-      ribbon((ad ? adoq : g)(mid[0], mid[1]), e.pts, -hw, hw, hf, { step: 4, across: Math.max(1, Math.ceil(e.width / 4)), uv });
+      const ls = this.materials.losas && deLosas(e, mid);
+      hayLosas ||= ls;
+      ribbon((ls ? losas : g)(mid[0], mid[1]), e.pts, -hw, hw, hf, { step: 4, across: Math.max(1, Math.ceil(e.width / 4)), uv });
     }
-    if (hayAdoquin) adoq.build(this.materials.adoquin, { cast: false, name: 'vias-adoquin' });
+    if (hayLosas) losas.build(this.materials.losas, { cast: false, name: 'vias-losas' });
     // Intersecciones: disco de asfalto que tapa las uniones.
     const gi = this._chunked();
     for (const n of this.city.nodes) {

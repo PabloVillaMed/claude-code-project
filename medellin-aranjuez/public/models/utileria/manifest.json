@@ -489,5 +489,29 @@
         0.6
       ]
     }
+  },
+  "estacion_metroplus": {
+    "file": "models/utileria/estacion_metroplus.glb",
+    "use": "Estación del Metroplús Parque de Aranjuez (48 x 4,2 m)",
+    "name": "Estación Metroplús Parque de Aranjuez",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/estaciones/estacion_metroplus.blend",
+      "Huella de OpenStreetMap (w935436260, ODbL) y observación en Street View (sep. 2025)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 2216
+    },
+    "bytes": 64872,
+    "extras": {
+      "size": [
+        58,
+        4.55,
+        5.5
+      ]
+    }
   }
 }

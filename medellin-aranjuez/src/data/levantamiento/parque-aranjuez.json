@@ -1017,10 +1017,11 @@
   "calle": {
     "pavimento": [
       {
-        "donde": "Carrera 49A frente al parque (carril del Metroplús y andén del parque)",
-        "material": "adoquín de concreto gris",
-        "color": "#8D8C88",
+        "donde": "Carril del Metroplús frente al parque (Carrera 49A)",
+        "material": "losas de concreto con juntas",
+        "color": "#9a9994",
         "fuente": [
+          "osm",
           "sv"
         ],
         "via": "Metroplús",
@@ -1030,7 +1031,8 @@
           -512,
           -360
         ],
-        "textura": "interlocking_concrete_pavers"
+        "textura": "concrete_floor_02",
+        "nota": "OSM: highway=busway surface=concrete; corregido el 30 nov. (antes anotado como adoquín)"
       },
       {
         "donde": "Calle 94",
@@ -1253,6 +1255,15 @@
         "tipo": "banca",
         "nota": "pendiente: las del parque",
         "fuente": []
+      },
+      {
+        "tipo": "estacion",
+        "variante": "Metroplús Parque de Aranjuez: plataforma de 0,9 m, paneles blancos perforados, techo plano, taquilla y rampa en la punta sur",
+        "osm": "w935436260",
+        "fuente": [
+          "osm",
+          "sv"
+        ]
       }
     ]
   }
