@@ -211,6 +211,55 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
     veterinaria y los demás locales del juego se respetan.
   - Rendimiento en la vista aérea, contra la base: 858 contra 872 llamadas
     de día y el mismo tiempo de render.
+- **Calle 92 completa** (30 nov.): zonas `calle-92-este` (Carrera 49 → 46) y
+  `calle-92-carabobo` (Carrera 52 → 51), con catastro en los dos costados.
+  - Levantamiento de 21 de 31 predios al oriente
+    (`src/data/levantamiento/calle-92-este.json`; casas de dos a cinco
+    pisos, ladrillo, enchape de piedra y repellos de colores). Al occidente
+    solo hay tres lotes con frente a la 92: el edificio institucional de
+    ladrillo del costado sur y dos lotes del colegio
+    (`calle-92-carabobo.json`).
+  - **Tandas** (`tanda` en `zonas.json`): `scripts/mapa/catastro.mjs` pone
+    los lotes de las zonas nuevas después de los que ya estaban. Así los
+    edificios de las zonas viejas conservan su lugar en la lista y la
+    semilla de su fachada. La tanda se mide con la caja estricta de la zona.
+    Seis edificios del final de la lista vieja se corrieron de todos modos
+    (los asienta otro paso después); al ampliar otra zona, usar `tanda: 3`.
+
+### Puente de la Madre Laura (30 nov.)
+
+El juego lo tenía como una calle a ras del suelo sobre un terraplén que
+tapaba el río. El real es un viaducto de concreto gris claro: viga cajón
+sobre columnas, barreras New Jersey pintadas con murales, malla verde
+encima, faroles galvanizados y orejas hacia la Regional. Lo vi en Street
+View (sep. 2025) y en fotos aéreas de prensa, solo como referencia.
+
+- `src/sim/viaducto.js`: las vías con `bridge` de OSM dentro de la caja del
+  puente (sin la Regional) se levantan. Arrancan a ras del suelo en los
+  estribos (Calle 94 cerca de la Carabobo y en Castilla) y bajan cada lado
+  al 6,5 % hasta encontrarse sobre el río, unos 23 m sobre las orillas. Las
+  orejas suben al 7 % desde la vía a la que llegan. Las calles que pasan
+  por debajo tienen al menos 5,2 m libres (`LIBRE_CRUCE`).
+- `src/sim/terrain.js`: donde el tablero va elevado, el río tiene su cauce
+  y la Regional pasa por debajo (`groundRoadAt`). El tablero es una
+  estructura caminable `over`: se sube manejando o a pie y se pasa por
+  debajo. Los carros pasan su altura a `groundHeight`
+  (`sim/vehiclePhysics.js`) y nacen arriba si aparecen sobre el tablero.
+  El tráfico no aparece sobre el viaducto; llega manejando.
+- `src/sim/viaductoLayout.js`: barreras y malla como colisión con su rango
+  de alturas, pilas donde va alto, relleno donde la rampa va baja, y se
+  tumban las tres casas que quedaban en el cauce. Va al final de la
+  generación para no cambiar el azar del resto de la utilería.
+- `src/render/viaducto.js`: la malla del puente. La calzada y las líneas
+  las dibuja `cityRenderer` a la altura del tablero, sin cebras.
+- Prueba de manejo: un taxi sube por la rampa oriental, cruza el río y
+  llega a la oreja occidental sin caerse. `tests/unit/viaducto.test.js`
+  cubre la altura sobre el río, los dos niveles, la pendiente y el espacio
+  libre sobre las calles de abajo.
+- Rendimiento en la vista aérea del puente: 514 llamadas contra 506–516 de
+  la base, con el mismo tiempo de render.
+- Pendiente: el aviso aéreo sobre la vía, los murales con letras y las
+  luces de colores de la iluminación nocturna del puente real.
 
 ### Rendimiento medido (calidad Alta, vista aérea de la zona)
 
@@ -231,7 +280,7 @@ prendas en la mano (2).
 
 ### Pendiente
 
-- **Calle 92:** faltan 30 predios por observar entre la Carrera 51 y la 50 (los tapados por árboles o por el separador) y el tramo al oriente de la Carrera 49.
+- **Calle 92:** faltan 30 predios por observar entre la Carrera 51 y la 50 (los tapados por árboles o por el separador) y 10 entre la 49 y la 46.
 - **Peatones:** la red de andenes no tiene el cruce de la Calle 93 con la Carrera 49A (OSM sí tiene la cebra). Por eso muchas casas de la 49A quedan a más de 220 m de ruta desde el parque. La prueba de destinos pide ahora que llegue al menos la mitad.
 
 - **Ampliar el catastro a más zonas.** Hay que revisar en cada una los

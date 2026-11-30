@@ -282,6 +282,7 @@ Datos del levantamiento de fachadas (`src/data/catastro.json` y `src/data/levant
 | Catastro de Medellín, capa «Construcción» | Huella por nivel, número de pisos, balcones y código de lote de cada predio (`src/data/catastro.json`, generado por `scripts/mapa/catastro.mjs`) | [Servicio VC_Catastro](https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2) · [metadatos](https://www.medellin.gov.co/giscatalogacion/srv/api/records/906606a8-227b-47d6-a145-95b0f0d279c1) | Alcaldía de Medellín, Subsecretaría de Catastro | CC BY-SA 4.0 |
 | Mapillary (imágenes de la Calle 94, 2021) | Referencia visual de fachadas de la zona piloto (no se incluye ninguna imagen en el juego) | [mapillary.com](https://www.mapillary.com/app/?lat=6.2859&lng=-75.5564&z=17) | kaart_4 (Kaart) | CC BY-SA 4.0 |
 | Observación visual en Google Street View (sep. 2025) | Solo para mirar y anotar a mano colores, materiales y elementos; no se copia, calca ni incluye ninguna imagen | Google Street View | — | Solo referencia (sin contenido copiado) |
+| Fotos aéreas de prensa del Puente de la Madre Laura | Solo para mirar la forma del viaducto (viga cajón, columnas, orejas). El puente del juego es geometría procedural (`src/render/viaducto.js`) y no incluye ni calca ninguna imagen | Resultados de búsqueda de imágenes | — | Solo referencia (sin contenido copiado) |
 
 Las texturas con carpeta `hd/` son la misma foto en 2048 px (calidades Alta y
 Ultra). Las rejas, puertas, interiores de locales, avisos, toldos, placas de
