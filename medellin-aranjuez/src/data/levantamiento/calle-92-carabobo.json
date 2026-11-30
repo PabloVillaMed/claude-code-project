@@ -1,0 +1,88 @@
+{
+  "zona": "calle-92-carabobo",
+  "nombre": "Calle 92 entre la Carrera 52 (Carabobo) y la Carrera 51 (Bolívar)",
+  "version": 1,
+  "fecha": "2026-11-30",
+  "estado": "borrador: pisos de los predios del catastro; color, material y primer piso observados en 1 (confianza media: la correspondencia con el lote es por la posición a lo largo de la calle).",
+  "coordenadas": "metros del juego (x = oriente, z = sur)",
+  "fuentes": {
+    "catastro": "Catastro de Medellín, capa Construcción (CC BY-SA 4.0)",
+    "sv": "Observación visual anotada a mano en Google Street View (sep. 2025); no se copia ninguna imagen"
+  },
+  "fachadas": [
+    {
+      "id": "calle92c-norte",
+      "calle": "Calle 92",
+      "lado": "norte",
+      "tramo": "Carrera 52 (Carabobo) → Carrera 51 (Bolívar)",
+      "normal_calle": [
+        0,
+        1
+      ],
+      "predios": [
+        {
+          "cbml": "04020090001",
+          "x0": -33.6,
+          "x1": -28.7,
+          "frente": 4.9,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04020070001",
+          "x0": 60.4,
+          "x1": 62.9,
+          "frente": 2.5,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        }
+      ]
+    },
+    {
+      "id": "calle92c-sur",
+      "calle": "Calle 92",
+      "lado": "sur",
+      "tramo": "Carrera 52 (Carabobo) → Carrera 51 (Bolívar)",
+      "normal_calle": [
+        0,
+        -1
+      ],
+      "predios": [
+        {
+          "cbml": "04130400001",
+          "x0": -15.5,
+          "x1": 42.9,
+          "frente": 58.4,
+          "pisos_catastro_max": 4,
+          "pisos_observados": 4,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#B4563A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
+          ],
+          "nota": "edificio institucional detrás de un cerco de pilares de ladrillo con reja y seto",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
+        }
+      ]
+    }
+  ]
+}

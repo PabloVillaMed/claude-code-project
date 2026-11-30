@@ -7,7 +7,7 @@
 
 import { clamp, damp, forwardX, forwardZ, rightX, rightZ, wrapAngle } from './math.js';
 import { aabbToObb, obbVsObb } from './collision.js';
-import { PLAY_BOUNDS } from './terrain.js';
+import { PLAY_BOUNDS, deckAt, groundRoadAt } from './terrain.js';
 import { VEHICLE_VARIANTS } from './vehicleVariants.js';
 
 // `health`: resistencia de cada tipo (v3.5: ~×1,7 de la de antes, que era
@@ -268,7 +268,8 @@ export function createVehicleState(type, x, z, heading, groundFn, variant = null
     spec,
     x,
     z,
-    y: groundFn(x, z),
+    // Sobre la calzada del viaducto (sin otra vía debajo): nace en el tablero, no en el suelo.
+    y: groundFn(x, z, deckAt(x, z, 0) && !groundRoadAt(x, z) ? Infinity : null),
     heading,
     vx: 0,
     vz: 0,
@@ -417,8 +418,8 @@ function substep(v, input, dt, env) {
   }
   // Pendiente: la gravedad empuja cuesta abajo.
   const half = sp.length / 2;
-  const hFront = env.groundHeight(v.x + fx * half, v.z + fz * half);
-  const hBack = env.groundHeight(v.x - fx * half, v.z - fz * half);
+  const hFront = env.groundHeight(v.x + fx * half, v.z + fz * half, v.y);
+  const hBack = env.groundHeight(v.x - fx * half, v.z - fz * half, v.y);
   const slope = (hFront - hBack) / sp.length;
   vf -= GRAVITY * slope * dt * 0.85;
   // Resistencia de rodadura y aerodinámica.
@@ -488,11 +489,11 @@ function substep(v, input, dt, env) {
   v.forwardSpeed = v.vx * fx + v.vz * fz;
 
   // --- Altura, cabeceo y alabeo según el terreno ---
-  const ground = env.groundHeight(v.x, v.z);
+  const ground = env.groundHeight(v.x, v.z, v.y);
   v.y = damp(v.y, ground, 20, dt);
   if (v.y < ground - 0.2) v.y = ground - 0.2;
-  const hL = env.groundHeight(v.x - rx * sp.width * 0.5, v.z - rz * sp.width * 0.5);
-  const hR = env.groundHeight(v.x + rx * sp.width * 0.5, v.z + rz * sp.width * 0.5);
+  const hL = env.groundHeight(v.x - rx * sp.width * 0.5, v.z - rz * sp.width * 0.5, v.y);
+  const hR = env.groundHeight(v.x + rx * sp.width * 0.5, v.z + rz * sp.width * 0.5, v.y);
   v.pitch = damp(v.pitch, Math.atan2(hFront - hBack, sp.length), 12, dt);
   v.roll = damp(v.roll, Math.atan2(hR - hL, sp.width), 12, dt);
   if (sp.twoWheels && v.fallen) stepFallLean(v, dt);

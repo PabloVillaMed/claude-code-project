@@ -5,7 +5,8 @@
     "minX": 560,
     "maxX": 712,
     "minZ": -562,
-    "maxZ": -378
+    "maxZ": -378,
+    "tanda": 1
   },
   {
     "id": "calle-92",
@@ -13,7 +14,8 @@
     "minX": 490,
     "maxX": 690,
     "minZ": -268,
-    "maxZ": -205
+    "maxZ": -205,
+    "tanda": 1
   },
   {
     "id": "calle-92-oeste",
@@ -21,6 +23,25 @@
     "minX": 125,
     "maxX": 490,
     "minZ": -285,
-    "maxZ": -222
+    "maxZ": -222,
+    "tanda": 1
+  },
+  {
+    "id": "calle-92-este",
+    "nombre": "Calle 92 entre la Carrera 49 (Venezuela) y la Carrera 46, ambos costados",
+    "minX": 690,
+    "maxX": 960,
+    "minZ": -262,
+    "maxZ": -195,
+    "tanda": 2
+  },
+  {
+    "id": "calle-92-carabobo",
+    "nombre": "Calle 92 entre la Carrera 52 (Carabobo) y la Carrera 51 (Bolívar), ambos costados",
+    "minX": -92,
+    "maxX": 125,
+    "minZ": -292,
+    "maxZ": -226,
+    "tanda": 2
   }
 ]

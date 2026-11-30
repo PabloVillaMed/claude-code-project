@@ -6,6 +6,7 @@
 
 import MAPA from '../data/mapa.json';
 import { GEO_REF, valleyHeight } from './geography.js';
+import { BARRERA, ELEVADO, buildViaducto, esDelViaducto, perfil, proyectar } from './viaducto.js';
 
 export { MAPA };
 
@@ -182,11 +183,14 @@ function naturalHeight(x, z) {
   return gridHeight(x, z) * w + valleyHeight(x, z) * (1 - w);
 }
 
-/** Altura del terreno en (x, z) (con el cauce del río; los puentes lo cruzan a nivel). */
+/**
+ * Altura del terreno en (x, z) (con el cauce del río; los puentes lo cruzan a
+ * nivel, menos el viaducto de la Madre Laura, que pasa por encima).
+ */
 export function terrainHeight(x, z) {
   const h = naturalHeight(x, z);
   const c = riverCarve(x, z);
-  if (c <= 0 || roadAt(x, z, 1.5)) return h;
+  if (c <= 0 || groundRoadAt(x, z, 1.5)) return h;
   return h - c;
 }
 
@@ -208,7 +212,7 @@ for (const [ei, e] of MAPA.edges.entries()) {
   for (let k = 1; k < e.pts.length; k++) {
     const [ax, az] = e.pts[k - 1];
     const [bx, bz] = e.pts[k];
-    const seg = { ax, az, bx, bz, hw, edge: ei, dx: bx - ax, dz: bz - az };
+    const seg = { ax, az, bx, bz, hw, edge: ei, dx: bx - ax, dz: bz - az, via: esDelViaducto(e) ? ei : -1 };
     seg.l2 = seg.dx * seg.dx + seg.dz * seg.dz || 1e-9;
     ROAD_SEGS.push(seg);
     const i0 = Math.floor((Math.min(ax, bx) - hw) / CS);
@@ -233,8 +237,9 @@ for (const [ei, e] of MAPA.edges.entries()) {
   for (const [ei, e] of MAPA.edges.entries()) {
     if (!e.car) continue;
     for (const n of [e.a, e.b]) {
-      const d = deg.get(n) ?? { k: 0, hw: 0, edge: ei };
+      const d = deg.get(n) ?? { k: 0, hw: 0, edge: ei, via: true };
       d.k++;
+      d.via &&= esDelViaducto(e);
       d.hw = Math.max(d.hw, e.w / 2);
       deg.set(n, d);
     }
@@ -243,7 +248,8 @@ for (const [ei, e] of MAPA.edges.entries()) {
     if (d.k < 2) continue;
     const { x, z } = MAPA.nodes[n];
     const hw = d.hw * NODE_DISC;
-    const seg = { ax: x, az: z, bx: x, bz: z, hw, edge: d.edge, dx: 0, dz: 0, l2: 1e-9 };
+    // Cruce sobre el tablero del viaducto (todas sus vías son del viaducto).
+    const seg = { ax: x, az: z, bx: x, bz: z, hw, edge: d.edge, dx: 0, dz: 0, l2: 1e-9, via: d.via ? d.edge : -1 };
     ROAD_SEGS.push(seg);
     for (let i = Math.floor((x - hw) / CS); i <= Math.floor((x + hw) / CS); i++) {
       for (let j = Math.floor((z - hw) / CS); j <= Math.floor((z + hw) / CS); j++) {
@@ -278,9 +284,86 @@ export function roadAt(x, z, margin = 0, keep = null) {
   return best;
 }
 
-/** ¿El punto está sobre la calzada (asfalto) de alguna vía? */
+/** ¿El punto está sobre la calzada (asfalto) de alguna vía? (también el tablero del viaducto) */
 export function onRoad(x, z) {
   return roadAt(x, z) !== null;
+}
+
+// ------------------------------------------------------------------ viaducto de la Madre Laura
+// (sim/viaducto.js) Se arma la primera vez que se pide: necesita el terreno natural.
+let VIA = null;
+/** El viaducto: {tramos, edges (índice de mapa.edges → tramo), porPts (pts → tramo)}. */
+export function viaducto() {
+  return (VIA ??= buildViaducto(MAPA, naturalHeight));
+}
+
+/** ¿El tramo de calzada `seg` (de roadAt) va elevado en (x, z)? */
+function segElevado(seg, x, z) {
+  if (seg.via < 0) return false;
+  const t = viaducto().edges.get(seg.via);
+  return !!t && perfil(t, proyectar(t, x, z).s).clear > ELEVADO;
+}
+
+/** Como roadAt, pero el tablero elevado del viaducto no es calzada del suelo (lo de abajo sí). */
+export function groundRoadAt(x, z, margin = 0) {
+  const r = roadAt(x, z, margin);
+  if (!r || r.seg.via < 0 || !segElevado(r.seg, x, z)) return r;
+  return roadAt(x, z, margin, (s) => !segElevado(s, x, z));
+}
+
+function bboxTramo(t, m) {
+  const r = t.hw + m;
+  const xs = t.pts.map((p) => p[0]);
+  const zs = t.pts.map((p) => p[1]);
+  return [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...zs) - r, Math.max(...zs) + r];
+}
+
+/**
+ * Tablero del viaducto en (x, z): {h (altura de la calzada), clear (sobre el
+ * suelo), tramo, s, off} del tramo más cercano cuya calzada más `margin`
+ * (la barrera) cubre el punto, o null.
+ */
+export function deckAt(x, z, margin = BARRERA) {
+  let best = null;
+  for (const t of viaducto().tramos) {
+    const bb = (t.bb ??= bboxTramo(t, BARRERA));
+    if (x < bb[0] || x > bb[1] || z < bb[2] || z > bb[3]) continue;
+    const p = proyectar(t, x, z);
+    if (p.off > t.hw + margin || (best && p.off >= best.off)) continue;
+    const q = perfil(t, p.s);
+    best = { h: q.h, clear: q.clear, tramo: t, s: p.s, off: p.off };
+  }
+  return best;
+}
+
+/** Altura de la calzada de la vía con estos `pts` (de mapa.json): la del tablero en el viaducto. */
+export function alturaVia(pts) {
+  const t = viaducto().porPts.get(pts);
+  if (!t) return terrainHeight;
+  return (x, z) => perfil(t, proyectar(t, x, z).s).h;
+}
+
+/** Estructura caminable (addWalkable) del tablero elevado: se sube por las rampas y se pasa por debajo. */
+export function viaductoCaminable() {
+  const bb = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const t of viaducto().tramos) {
+    const b = bboxTramo(t, BARRERA);
+    bb[0] = Math.min(bb[0], b[0]);
+    bb[1] = Math.max(bb[1], b[1]);
+    bb[2] = Math.min(bb[2], b[2]);
+    bb[3] = Math.max(bb[3], b[3]);
+  }
+  return {
+    minX: bb[0],
+    maxX: bb[1],
+    minZ: bb[2],
+    maxZ: bb[3],
+    over: true,
+    height(x, z) {
+      const d = deckAt(x, z);
+      return d && d.clear > 0.3 ? d.h : null;
+    },
+  };
 }
 
 /** ¿El punto está sobre andén, lote o zona verde (todo lo que no es calzada) dentro del mapa? */

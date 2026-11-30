@@ -12,7 +12,7 @@ import { registerAssets } from './assetManifest.js';
 import { assets } from './assets.js';
 import { vehicleSpec } from '../sim/vehiclePhysics.js';
 import { VEHICLE_VARIANTS, BOX_COLORS } from '../sim/vehicleVariants.js';
-import { groundHeight, terrainHeight } from '../sim/terrain.js';
+import { deckAt, groundHeight, terrainHeight } from '../sim/terrain.js';
 import { DoorRig, PUERTA, doorKit, doorMaterials } from './carDoors.js';
 
 // ------------------------------------------- moto de la Policía (ajustables)
@@ -35,10 +35,15 @@ export const POLICE_MOTO_FLASH = 7;
 // llantas se apoyan en lo que se ve: debe coincidir con ese `lift`.
 export const ROAD_LIFT = 0.03;
 
-/** Altura de la superficie dibujada (asfalto o andén) en (x, z). */
-export function surfaceHeight(x, z) {
-  const g = groundHeight(x, z);
-  return g - terrainHeight(x, z) > 0.05 ? g : g + ROAD_LIFT;
+/**
+ * Altura de la superficie dibujada (asfalto o andén) en (x, z); con `y` (la
+ * altura del vehículo) también el tablero del viaducto, que es asfalto.
+ */
+export function surfaceHeight(x, z, y = null) {
+  const g = groundHeight(x, z, y);
+  const sobre = g - terrainHeight(x, z);
+  if (sobre > 0.3 && y !== null && deckAt(x, z, 0)) return g + ROAD_LIFT;
+  return sobre > 0.05 ? g : g + ROAD_LIFT;
 }
 
 const PAINTS = [0xc0c4c8, 0xf2f2f2, 0x9b1c1c, 0x111316, 0x1e3a6b, 0x4a4f55, 0x6b8f71, 0xb87333];
@@ -1152,7 +1157,7 @@ export class VehicleView {
       const wx = v.x + b.x * c + b.z * sn;
       const wz = v.z - b.x * sn + b.z * c;
       // (+ lo que la sube un poste o árbol tumbado: VehicleView.bumpAt lo pone el juego.)
-      const h = surfaceHeight(wx, wz) + (VehicleView.bumpAt ? VehicleView.bumpAt(wx, wz) : 0);
+      const h = surfaceHeight(wx, wz, v.y) + (VehicleView.bumpAt ? VehicleView.bumpAt(wx, wz) : 0);
       F.h[i] = Math.abs(h - F.h[i]) > 1 ? h : F.h[i] + (h - F.h[i]) * k;
       mx += b.x;
       mz += b.z;

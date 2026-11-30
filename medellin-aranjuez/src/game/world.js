@@ -274,7 +274,8 @@ export class World {
     // Posición aleatoria sobre una arista, lejos del jugador.
     for (let tries = 0; tries < 20; tries++) {
       const e = this.graph.activeEdges[Math.floor(this.rng.next() * this.graph.activeEdges.length)];
-      if (e.cls === 'service' || !this.graph.core.has(e.a) || !this.graph.core.has(e.b)) continue;
+      // Ni sobre el tablero del viaducto (se nace a la altura del suelo): se llega manejando.
+      if (e.cls === 'service' || e.viaducto || !this.graph.core.has(e.a) || !this.graph.core.has(e.b)) continue;
       const forward = e.oneway ? e.oneway === 1 : this.rng.chance(0.5);
       const from = forward ? e.a : e.b;
       const to = forward ? e.b : e.a;
