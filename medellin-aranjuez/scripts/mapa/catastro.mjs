@@ -452,7 +452,16 @@ function build(raw) {
     lotes,
   };
   fs.writeFileSync(path.join(CACHE, 'catastro-todo.json'), JSON.stringify(out));
-  const sel = lotes.filter(([, , ed]) => ed.some(([, , , x, z]) => enZona(x, z)));
+  // Por tandas (zonas.json, `tanda`): los lotes de una zona nueva van después de los
+  // que ya estaban, así los edificios de las zonas viejas conservan su lugar en la
+  // lista (y la semilla de su fachada). La tanda se mide con la caja estricta de la
+  // zona, la misma con la que cityLayout.js decide qué se levanta.
+  const tanda = (ed) => Math.min(...ed.map(([, , , x, z]) => Math.min(...ZONAS.filter((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ).map((q) => q.tanda ?? 1))));
+  const sel = lotes
+    .filter(([, , ed]) => ed.some(([, , , x, z]) => enZona(x, z)))
+    .map((l, k) => [tanda(l[2]), k, l])
+    .sort((p, q) => p[0] - q[0] || p[1] - q[1])
+    .map((p) => p[2]);
   const bl = new Set(sel.map((l) => l[1]));
   const juego = { ...out, zonas: ZONAS.map((q) => q.id), cobertura: Object.fromEntries(Object.entries(cobertura).filter(([k]) => bl.has(+k))), lotes: sel };
   fs.writeFileSync(OUT, JSON.stringify(juego));
