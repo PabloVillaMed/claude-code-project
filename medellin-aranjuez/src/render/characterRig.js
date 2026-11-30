@@ -39,6 +39,9 @@ import { registerAssets } from './assetManifest.js';
 import { ProceduralRig, randomLook as proceduralLook, PLAYER_LOOK as PROCEDURAL_PLAYER, buildWeaponMesh } from './proceduralRig.js';
 import { weaponModel } from './weaponModels.js';
 import { skipWhenStill } from './staticScene.js';
+import { applyOutfit } from './outfit.js';
+import { pintaDiaria } from '../sim/ropa.js';
+import { makeRng } from '../sim/rng.js';
 
 export { ProceduralRig, buildWeaponMesh };
 // Utilidades de pose para las actividades (render/activityPoses.js).
@@ -205,6 +208,9 @@ export function randomLook(rng, outfit = 'civil') {
   const a = pickFrom[Math.floor(rng.next() * pickFrom.length) % pickFrom.length];
   look.avatar = a.id;
   look.female = a.gender === 'f';
+  // Ropa de diario (sim/ropa.js pintaDiaria): con un azar sacado del propio
+  // aspecto (estatura y contextura), sin gastar el del mundo.
+  if (outfit === 'civil') look.pinta = pintaDiaria(makeRng(Math.floor(look.height * 7919 * 1e4 + look.build * 104729 * 1e3) >>> 0), look.female);
   return look;
 }
 
@@ -1752,7 +1758,11 @@ export class CharacterRig {
   constructor(look) {
     const id = look.avatar ?? (look.outfit === 'player' ? 'jugador' : null);
     const tpl = id ? getTemplate(id) : null;
-    if (tpl && tplClip(tpl, 'idle') && tplClip(tpl, 'walk')) return new SkinnedRig(look, tpl);
+    if (tpl && tplClip(tpl, 'idle') && tplClip(tpl, 'walk')) {
+      const rig = new SkinnedRig(look, tpl);
+      if (look.pinta) applyOutfit(rig, look.pinta);
+      return rig;
+    }
     return new ProceduralRig(look);
   }
 }

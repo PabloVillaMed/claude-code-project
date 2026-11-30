@@ -58,7 +58,7 @@ export class StoryDirector {
     this.seat.yaw = chair?.rot != null ? chair.rot + Math.PI : yawTo(F.nx, F.nz);
     // Nadie más se sienta en su silla.
     if (g.world?.fixedSpots) g.world.fixedSpots = g.world.fixedSpots.filter((s) => dist2D(s.x, s.z, this.seat.x, this.seat.z) > 1.2);
-    const look = { ...randomLook(makeRng(1947), 'civil'), avatar: 'civil-f2', female: true, height: 0.95 };
+    const look = { ...randomLook(makeRng(1947), 'civil'), avatar: 'civil-f2', female: true, height: 0.95, pinta: null };
     this.abuela = new CharacterRig(look);
     g.scene.add(this.abuela.root);
   }
