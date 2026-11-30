@@ -2,7 +2,9 @@
 
 Todo recurso en `public/` debe listarse aquí con su fuente, autor y licencia.
 Solo se aceptan licencias que permitan redistribución en un juego: CC0,
-MIT, CC-BY (con atribución aquí y en el menú de créditos).
+MIT, CC-BY (con atribución aquí y en el menú de créditos). Los datos del
+catastro y la referencia de Mapillary son CC BY-SA 4.0: van aparte, en
+`src/data/catastro.json` y `src/data/levantamiento/`, bajo esa misma licencia.
 
 | Recurso | Ruta en el proyecto | Fuente | Autor | Licencia |
 |---|---|---|---|---|
@@ -267,10 +269,15 @@ derivados de ella.
 |---|---|---|---|
 | OpenStreetMap (consulta Overpass de la Comuna 4 - Aranjuez) | Vías, nombres y sentidos, huellas de edificios (≈6 200, ajustadas a rectángulos), senderos y escalas, semáforos, paraderos, zonas verdes y lugares con nombre (colegios, iglesias, salud, comercios de barrio) | © colaboradores de OpenStreetMap, [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | SRTM 30 m (vía OpenTopoData) | Perfil de pendiente oeste-este del terreno | NASA / USGS, [opentopodata.org](https://www.opentopodata.org/datasets/srtm/) | Dominio público |
-| Catastro de Medellín, capa «Construcción» ([servicio](https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2), [metadatos](https://www.medellin.gov.co/giscatalogacion/srv/api/records/906606a8-227b-47d6-a145-95b0f0d279c1)) | Levantamiento de la zona piloto (`src/data/levantamiento/`): huella por nivel, número de pisos y código de lote de cada predio | Alcaldía de Medellín, Subsecretaría de Catastro | CC BY-SA 4.0 |
-| Mapillary (imágenes de kaart_4 para Kaart, 2021) | Referencia visual de fachadas de la zona piloto (no se incluye ninguna imagen en el juego) | [mapillary.com](https://www.mapillary.com/) | CC BY-SA 4.0 |
-| Observación visual en Google Street View (sep. 2025) | Solo para mirar y anotar a mano colores, materiales y elementos del levantamiento; no se copia, calca ni incluye ninguna imagen | Google | Solo referencia (sin contenido copiado) |
 | Nomenclatura tradicional de Medellín (Palacé, Bolívar, Carabobo, Venezuela) y dirección del Centro de Desarrollo Cultural de Moravia (Cl. 82A #52-25) | Solo verificación de nombres y ubicación, sin copiar geometría | Alcaldía de Medellín, [centroculturalmoravia.org](https://centroculturalmoravia.org/) | Hechos (no se copia contenido) |
+
+Datos del levantamiento de fachadas (`src/data/catastro.json` y `src/data/levantamiento/`; ver `docs/FACHADAS.md`):
+
+| Datos | Uso | Fuente | Autor | Licencia |
+|---|---|---|---|---|
+| Catastro de Medellín, capa «Construcción» | Huella por nivel, número de pisos, balcones y código de lote de cada predio (`src/data/catastro.json`, generado por `scripts/mapa/catastro.mjs`) | [Servicio VC_Catastro](https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2) · [metadatos](https://www.medellin.gov.co/giscatalogacion/srv/api/records/906606a8-227b-47d6-a145-95b0f0d279c1) | Alcaldía de Medellín, Subsecretaría de Catastro | CC BY-SA 4.0 |
+| Mapillary (imágenes de la Calle 94, 2021) | Referencia visual de fachadas de la zona piloto (no se incluye ninguna imagen en el juego) | [mapillary.com](https://www.mapillary.com/app/?lat=6.2859&lng=-75.5564&z=17) | kaart_4 (Kaart) | CC BY-SA 4.0 |
+| Observación visual en Google Street View (sep. 2025) | Solo para mirar y anotar a mano colores, materiales y elementos; no se copia, calca ni incluye ninguna imagen | Google Street View | — | Solo referencia (sin contenido copiado) |
 
 Las texturas con carpeta `hd/` son la misma foto en 2048 px (calidades Alta y
 Ultra). Las rejas, puertas, interiores de locales, avisos, toldos, placas de
