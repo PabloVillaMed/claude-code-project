@@ -17,6 +17,8 @@ import { pointInPoly, polyArea } from '../sim/geom2d.js';
 export const VEG_MODELS = [
   'palma_coco', 'palma_real', 'palma_areca', 'guadua', 'arbol_saman', 'arbol_mango', 'arbol_aguacate', 'arbol_guayabo', 'platano',
   'croton', 'heliconia', 'helecho', 'monstera', 'seto', 'buganvilia', 'pasto', 'maleza', 'enredadera',
+  // Modelada en Blender (assets-src/vegetacion/araucaria.blend).
+  'araucaria',
 ];
 
 registerAssets(VEG_MODELS.map((k) => ({ key: `vegetacion/${k}`, type: 'gltf', url: `models/vegetacion/${k}.glb` })));
@@ -38,6 +40,8 @@ const SPECIES = {
   guayabo: { model: 'vegetacion/arbol_guayabo', h: 5, w: 1.05, color: '#6c9a45', jitter: 0.08 },
   almendro: { model: 'vegetacion/arbol_guayabo', h: 8, w: 1.35, color: '#4f8a3c', jitter: 0.12 },
   palma: { model: 'vegetacion/palma_coco', h: 9, w: 1.0, color: '#eef6e4', jitter: 0.06 },
+  // Araucaria (el "pino" de los parques de Medellín): pisos de ramas horizontales.
+  araucaria: { model: 'vegetacion/araucaria', h: 14, w: 1.0, color: '#3d6a34', jitter: 0.06 },
   palmaReal: { model: 'vegetacion/palma_real', h: 16, w: 0.9, color: '#d4e6c0', jitter: 0.05 },
   palmaAreca: { model: 'vegetacion/palma_areca', h: 3.5, w: 1.0, color: '#e6f2c8', jitter: 0.06 },
   platano: { model: 'vegetacion/platano', h: 4.5, w: 1.0, color: '#f2f8e6', jitter: 0.06 },

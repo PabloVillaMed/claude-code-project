@@ -69,6 +69,8 @@ señales, baranda, jardinera; ver `docs/FACHADAS.md`):
   `extras.size`), fila en `ASSETS-CREDITS.md`, nombre en `PROP_MODELS` y un
   tipo en `SMALL` (`render/props.js`). Si son pocas piezas fijas, con
   `fixed: true` se funden en una malla estática.
+- **Comprimir** después de exportar: `node scripts/assets/comprimir.mjs <archivos.glb>`
+  (suelda vértices y comprime con meshopt; la araucaria pasó de 285 a 77 KB).
 - `scripts/assets/utileria.mjs` regenera el manifest solo con los modelos de
   Poly Haven. Si se vuelve a correr, hay que conservar las fichas de las
   piezas hechas en Blender.

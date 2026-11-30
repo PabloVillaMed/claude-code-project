@@ -781,7 +781,7 @@ function placeRealRect(ctx, block, areas, r, attrsFor, extra) {
 // Utilería inventada que se quita de los andenes levantados (lo demás, como
 // hidrantes y alcantarillas, se deja mientras no se haya observado).
 const CALLE_INVENTADA = new Set(['tree', 'shrub', 'planter', 'trashcan', 'trashbag']);
-const PALMAS = { palma: 'palma', 'copa ancha': 'mango' };
+const PALMAS = { palma: 'palma', 'copa ancha': 'mango', araucaria: 'araucaria' };
 
 /**
  * Elementos de la calle del levantamiento (src/data/levantamiento: calle):
@@ -842,7 +842,6 @@ function placeCalleLevantamiento(city) {
           if (libre(e.x, e.z)) city.props.push({ type: 'trashcan', x: e.x, z: e.z, rot: 0, collider: { hx: 0.3, hz: 0.3, maxY: ground(e.x, e.z) + 0.95 }, survey: true });
           break;
         case 'arbol': {
-          // (La araucaria todavía no tiene modelo: queda pendiente.)
           const kind = PALMAS[e.variante];
           if (kind && libre(e.x, e.z)) city.props.push({ type: 'tree', kind, x: e.x, z: e.z, scale: 1, collider: { hx: 0.3, hz: 0.3 }, survey: true });
           break;
