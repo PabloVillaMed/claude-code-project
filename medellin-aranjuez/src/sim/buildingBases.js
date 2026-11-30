@@ -160,7 +160,8 @@ function roomLot(lots, rect) {
  * nuevos (el primero sigue siendo `b`, con su índice).
  */
 function splitPieces(b) {
-  if (b.interior || b.local || !SPLIT_STYLES.has(b.style) || b.collide === false) return [];
+  // (Un predio del levantamiento no se parte: su primer piso real ya trae sus huecos; las escalas salvan el desnivel.)
+  if (b.interior || b.local || b.survey || !SPLIT_STYLES.has(b.style) || b.collide === false) return [];
   const fr = b.frame;
   const len = 2 * fr.hu;
   if (len < 2 * BASES.SPLIT_MIN_W) return [];
@@ -353,17 +354,19 @@ export function stepsWalkable(steps) {
  * Asienta todas las edificaciones de la ciudad (después de escoger los
  * locales y antes de las colisiones). Agrega a city.props las escalas.
  */
-export function seatBuildings(city) {
+export function seatBuildings(city, desde = 0) {
+  // (`desde`: solo de ese índice en adelante: las del catastro, que se agregan
+  // después; ver cityLayout.js placeCatastro.)
   const list = city.buildings;
   const n0 = list.length;
-  for (let i = 0; i < n0; i++) for (const p of splitPieces(list[i])) list.push(p);
+  for (let i = desde; i < n0; i++) for (const p of splitPieces(list[i])) list.push(p);
   const steps = [];
   const blocks = new Map(city.blocks.map((bl) => [bl.id, bl]));
   const lotsOf = (id) => blocks.get(id)?.lots;
   // Los tumbados por un local que creció (`gone`) se asientan igual (sus
   // pisos gastan el azar de la utilería como antes) pero no llevan escalas:
   // cityLayout.js los quita al final.
-  for (let i = 0; i < list.length; i++) for (const s of seat(list[i], i, lotsOf)) if (!list[i].gone) steps.push(s);
+  for (let i = desde; i < list.length; i++) for (const s of seat(list[i], i, lotsOf)) if (!list[i].gone) steps.push(s);
   for (const s of steps) city.props.push(s);
   if (steps.length) addWalkable(stepsWalkable(steps));
   return steps;
