@@ -281,8 +281,9 @@ export class FacadeBuilder {
     wallWithHoles(G(wallKey), L.openings, 0, top, 0, wallColor);
     const sideKey = L.wall === 'tower' ? 'plaster0' : `brick${(L.variant + 1) % 3}`;
     const sideColor = L.wall === 'tower' ? b.color : [1, 1, 1];
-    for (const side of ['N', 'S', 'W', 'E']) {
-      if (side === L.side) continue;
+    // (Un costado lateral que da a la calle se arma aparte, con sus ventanas: ver abajo.)
+    for (const side of L.lateral ? [] : ['N', 'S', 'W', 'E']) {
+      if (side === L.side || L.laterales?.some((q) => q.side === side)) continue;
       const s = faceFrame(b, side);
       G(sideKey).wall(s.x0, s.z0, s.nx, s.nz, s.len, gy, b.topY + parapet, 1, sideColor, rng.range(0, 5), gy);
     }
@@ -478,6 +479,12 @@ export class FacadeBuilder {
     if (L.meter) {
       const { u, v } = L.meter;
       fbox(G('detail'), u - 0.16, u + 0.16, v - 0.21, v + 0.21, 0, 0.13, [0.62, 0.64, 0.66]);
+    }
+
+    // ---- costados de esquina que dan a la calle (facades.js lateralesDe):
+    // la misma fachada (muro, zócalo, vigas) con solo ventanas.
+    for (const q of L.laterales ?? []) {
+      this.add(b, { ...L, side: q.side, face: q.face, openings: q.openings, lateral: true, laterales: null, balconies: [], shop: null, meter: null, gas: null, dish: null, eave: false, aleroAnden: null, enchape: null, laundry: false }, parapet);
     }
   }
 
