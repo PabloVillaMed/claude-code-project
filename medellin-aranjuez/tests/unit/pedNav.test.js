@@ -436,7 +436,9 @@ describe('peatones con rutas (sim/pedAI.js + world.nav)', () => {
     const rng = makeRng(21);
     let arrived = 0;
     let tooFar = 0;
-    for (let t = 0; t < 8; t++) {
+    // (24 muestras: con 8, el resultado dependía de qué puertas tocaran en el sorteo.)
+    const N = 24;
+    for (let t = 0; t < N; t++) {
       const k = nav.pickDestination(C.spawn.x, C.spawn.z, rng.next, 40, 120, { tienda: 1, paradero: 1, casa: 1 });
       const from = Math.floor(rng.next() * 50);
       const near = [];
@@ -457,8 +459,8 @@ describe('peatones con rutas (sim/pedAI.js + world.nav)', () => {
       else if (p.mode === 'walk' && p.route.len > GOTO_MAX_ROUTE) tooFar++;
     }
     // Los que no llegan es porque la ruta daba demasiada vuelta (GOTO_MAX_ROUTE): siguen deambulando.
-    expect(arrived + tooFar).toBe(8);
-    expect(arrived).toBeGreaterThanOrEqual(5);
+    expect(arrived + tooFar).toBe(N);
+    expect(arrived).toBeGreaterThanOrEqual(Math.ceil(N * 0.625)); // la misma proporción de antes (5 de 8)
   });
 
   it('mucha gente: el costo por cuadro queda acotado por el presupuesto de búsquedas', () => {

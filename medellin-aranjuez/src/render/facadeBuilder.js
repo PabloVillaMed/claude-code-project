@@ -367,6 +367,25 @@ export class FacadeBuilder {
       if (L.eaveCanes) for (let u = 0.3; u < len - 0.2; u += 0.6) fbox(G('trim'), u - 0.04, u + 0.04, top - 0.3, top - 0.16, 0, 0.66, [0.4, 0.25, 0.14]);
     }
 
+    // ---- alero de lámina sobre el andén (levantamiento): teja metálica inclinada,
+    // frente de lámina, viga de tubo al borde y tirantes de tubo a la pared
+    if (L.aleroAnden) {
+      const { v, depth } = L.aleroAnden;
+      const gris = [0.66, 0.68, 0.7];
+      face(G('zinc'), [P(-0.05, v, 0), P(len + 0.05, v, 0), P(len + 0.05, v - 0.28, depth), P(-0.05, v - 0.28, depth)], [f.nx * 0.17, 0.98, f.nz * 0.17], [[0, 0], [len + 0.1, 0], [len + 0.1, depth], [0, depth]], gris);
+      fbox(G('trim'), -0.05, len + 0.05, v - 0.42, v - 0.26, depth - 0.03, depth, gris);
+      const tubo = [0.35, 0.36, 0.38];
+      fbox(G('detail'), -0.05, len + 0.05, v - 0.34, v - 0.28, depth - 0.1, depth - 0.04, tubo);
+      for (let u = 0.4; u < len - 0.2; u += Math.max(1.6, (len - 0.8) / Math.max(1, Math.round((len - 0.8) / 2.4)))) {
+        // Tirante: de la pared (0,9 m más abajo) a la viga del borde, en tramos.
+        for (let k = 0; k < 6; k++) {
+          const t0 = k / 6;
+          const t1 = (k + 1) / 6;
+          fbox(G('detail'), u - 0.025, u + 0.025, v - 1.2 + 0.9 * t0, v - 1.2 + 0.9 * t1, (depth - 0.1) * t0, (depth - 0.1) * t1 + 0.05, tubo);
+        }
+      }
+    }
+
     // ---- enchape cerámico (levantamiento): franja bajo la placa del segundo piso
     if (L.enchape && L.floors >= 2) {
       const v1 = L.floorH - FACADE.band / 2 - 0.02;
@@ -428,7 +447,7 @@ export class FacadeBuilder {
       fbox(G('trim'), bal.u0, bal.u1, bal.v - 0.14, bal.v + 0.03, 0, depth, trimColor);
       const hr = 1.0;
       // Barandas del levantamiento: vidrio, antepecho macizo o madera (con materas).
-      if (bal.rail === 'vidrio' || bal.rail === 'macizo' || bal.rail === 'madera') {
+      if (bal.rail === 'vidrio' || bal.rail === 'macizo' || bal.rail === 'madera' || bal.rail === 'balaustres') {
         this._railing(G, fbox, fq, bal, depth, hr, trimColor, wallColor, glassTint, rng);
         continue;
       }
@@ -487,6 +506,18 @@ export class FacadeBuilder {
       fbox(G('trim'), u0, u0 + 0.1, v + 0.03, v + hr, 0, depth, c);
       fbox(G('trim'), u1 - 0.1, u1, v + 0.03, v + hr, 0, depth, c);
       fbox(G('trim'), u0 - 0.02, u1 + 0.02, v + hr, v + hr + 0.05, depth - 0.12, depth + 0.02, trimColor);
+      return;
+    }
+    if (bal.rail === 'balaustres') {
+      // Balaustrada blanca: base, pasamanos y balaustres torneados (cuerpo y anillo) cada 0,2 m.
+      const w = [0.93, 0.92, 0.89];
+      fbox(G('trim'), u0, u1, v + 0.03, v + 0.18, depth - 0.14, depth, w);
+      fbox(G('trim'), u0 - 0.02, u1 + 0.02, v + hr - 0.09, v + hr, depth - 0.16, depth + 0.02, w);
+      for (let u = u0 + 0.08; u < u1 - 0.08; u += 0.2) {
+        fbox(G('trim'), u - 0.035, u + 0.035, v + 0.18, v + hr - 0.09, depth - 0.11, depth - 0.04, w);
+        fbox(G('trim'), u - 0.055, u + 0.055, v + 0.42, v + 0.52, depth - 0.13, depth - 0.02, w);
+      }
+      for (const u of [u0, u1 - 0.12]) fbox(G('trim'), u, u + 0.12, v + 0.03, v + hr, 0, depth, w);
       return;
     }
     // Madera: pasamanos, zócalo y balaustres cada 0,14 m.
@@ -603,7 +634,7 @@ export class FacadeBuilder {
     };
     shopProps(api, kind, w, depth, makeRng(Math.floor(Math.abs(inner[0] * 131 + inner[2] * 71))));
     // Cortina metálica: guías a los lados y la lámina enrollada a medio subir.
-    const sc = METAL_COLORS[shop.shutterColor] ?? METAL_COLORS[4];
+    const sc = shop.shutterRgb ?? METAL_COLORS[shop.shutterColor] ?? METAL_COLORS[4];
     const shutterTop = o.v1;
     const shutterBottom = o.v1 - Math.max(0.25, shop.shutter * h);
     fq(G('shutter'), o.u0, o.u1, shutterBottom, shutterTop, -0.05, null, lighten(sc, 1, 0.25));
@@ -613,6 +644,15 @@ export class FacadeBuilder {
   /** Guías de la cortina, aviso con el nombre y toldo de un local (también los de los comercios a los que se entra). */
   _shopFront(G, P, N, fq, fbox, o, L, shop) {
     fbox(G('detail'), o.u0, o.u0 + 0.06, 0, o.v1, -0.09, -0.02, [0.3, 0.31, 0.33]);
+    // Reja plegable de acordeón recogida a lado y lado (de día), con su riel arriba.
+    if (shop.reja) {
+      const c = shop.reja.color;
+      fbox(G('detail'), o.u0, o.u1, o.v1 - 0.06, o.v1, -0.12, -0.04, c);
+      for (const [a, b] of [[o.u0 + 0.06, o.u0 + 0.3], [o.u1 - 0.3, o.u1 - 0.06]]) {
+        for (let u = a; u < b - 0.01; u += 0.035) fbox(G('detail'), u, u + 0.018, 0.02, o.v1 - 0.06, -0.16 + ((u - a) / 0.035) % 2 * 0.03, -0.11 + ((u - a) / 0.035) % 2 * 0.03, c);
+        for (let v = 0.3; v < o.v1 - 0.2; v += 0.5) fbox(G('detail'), a, b, v, v + 0.03, -0.16, -0.08, c);
+      }
+    }
     fbox(G('detail'), o.u1 - 0.06, o.u1, 0, o.v1, -0.09, -0.02, [0.3, 0.31, 0.33]);
     // Aviso con el nombre del negocio.
     const si = shop.sign >= 0 ? shop.sign : Math.max(0, SIGN_NAMES.findIndex(([n]) => n === shop.name));

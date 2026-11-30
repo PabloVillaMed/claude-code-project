@@ -28,6 +28,8 @@ const USOS = [
   [/ropa|almac/i, 'ropa', 'Almacén'],
   [/piñat|fiesta/i, 'ferreteria', 'Piñatería · Fiestas'],
   [/minutos|celular/i, 'papeleria', 'Celulares · Minutos'],
+  [/licor/i, 'tienda', 'Licorera'],
+  [/casino|tragamonedas/i, 'billares', 'Casino · Tragamonedas'],
   [/distribuidora|tienda/i, 'tienda', 'Distribuidora'],
 ];
 const NOMBRE_COMIDA = (uso) => (/asadero/i.test(uso) ? 'Asadero' : /restaurante/i.test(uso) ? 'Restaurante' : /comidas/i.test(uso) ? 'Comidas Rápidas' : 'Cafetería');

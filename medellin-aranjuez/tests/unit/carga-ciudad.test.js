@@ -101,25 +101,25 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // utilería y las colisiones de esa zona; el resto del mapa es idéntico.)
 const EXPECTED = {
   4: {
-    all: '4b80e907ccb4c55d',
+    all: '280f368f836a72bf',
     counts: [15749, 20780, 261],
-    buildings: '795fedcd1f03334c',
+    buildings: 'c6a116507b68c234',
     props: 'f5c5345554378705',
     parkedVehicles: '8f0b3d83691b3738',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: 'fe3030ef3d6c21a1',
+    collision: '0975abf18bebbd88',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '660daa3e0f234780',
+    all: '163597fc750395ff',
     counts: [15778, 21173, 256],
-    buildings: '89c9e685a332f4ac',
+    buildings: '419edef55c577cf5',
     props: '8798a18a43b00551',
     parkedVehicles: '0f48bb75fb91742c',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: 'c0ca534bff6e0812',
+    collision: 'cee96351b2bc2005',
     metro: '8ef5eeef08119bb0',
   },
 };

@@ -165,8 +165,14 @@ function applySurvey(layout, S, floorH) {
   const zc = hexRgb(S.zocalo?.color);
   layout.zocalo = primer ? { h: Math.min(floorH - 0.05, 2.9), kind: 'pintado', color: 0, rgb: primer } : zc ? { h: S.zocalo.alto_m ?? 1, kind: 'pintado', color: 0, rgb: zc } : null;
   layout.eave = /alero/i.test(S.techo ?? '') && !/plancha|terraza/i.test(S.techo ?? '');
+  // Alero de lámina sobre el andén, a la altura del primer piso, con estructura de tubo.
+  if (/alero.*(metál|lámina)|teja metálica/i.test(`${S.techo ?? ''} ${S.pisos_altos ?? ''}`)) {
+    layout.aleroAnden = { v: Math.min(floorH - 0.1, FACADE.shopH + 0.35), depth: 1.6 };
+    layout.eave = false;
+  }
   // Alero de teja de barro (no de zinc) y, si se anotaron, los canes de madera que lo sostienen.
-  if (/teja/i.test(S.techo ?? '')) layout.eaveColor = [0.66, 0.31, 0.2];
+  if (/teja de barro|teja\b(?! metál)/i.test(S.techo ?? '') && !layout.aleroAnden) layout.eaveColor = [0.66, 0.31, 0.2];
+  else if (/zinc/i.test(S.techo ?? '')) layout.eaveColor = [0.6, 0.62, 0.64];
   layout.eaveCanes = /canes|madera/i.test(S.techo ?? '');
   // Enchape cerámico en una franja (bajo el balcón): en ajedrez o liso.
   if (S.enchape) layout.enchape = { colors: (S.enchape.colores ?? []).map(hexRgb).filter(Boolean), ajedrez: /ajedrez/i.test(S.enchape.patron ?? '') };
@@ -199,6 +205,7 @@ function realBalconies(list, len, floors) {
 /** Baranda que anota el levantamiento (texto de los pisos altos): tipo y color. */
 function railingOf(S) {
   const t = `${S.pisos_altos ?? ''}`;
+  if (/balaustr/i.test(t)) return { tipo: 'balaustres' };
   if (/vidrio/i.test(t)) return { tipo: 'vidrio' };
   if (/madera/i.test(t)) return { tipo: 'madera', materas: /matera/i.test(t) };
   if (/antepecho|maciz/i.test(t)) return { tipo: 'macizo' };
@@ -260,6 +267,10 @@ function surveyGround(S, usable, rng) {
         awning: it.toldo ? nearestAwning(it.toldo.color) : -1,
         shutter: /plegable|acorde/i.test(cortina) ? 0.05 : /enrollable/i.test(cortina) ? 0.14 : /puertas/i.test(cortina) ? 0.3 : rng.range(0.08, 0.3),
         shutterColor: /blanc/i.test(cortina) ? 1 : /verde/i.test(cortina) ? 2 : /negr/i.test(cortina) ? 0 : 4,
+        // Cortinas de colores que no están en METAL_COLORS (roja, azul o un hex).
+        shutterRgb: hexRgb(/#[0-9a-f]{6}/i.exec(cortina)?.[0]) ?? (/roj/i.test(cortina) ? [0.72, 0.13, 0.12] : /azul/i.test(cortina) ? [0.24, 0.52, 0.7] : null),
+        // Reja plegable de acordeón: recogida a lado y lado de la vitrina.
+        reja: /plegable|acorde/i.test(cortina) ? { color: /blanc/i.test(cortina) ? [0.88, 0.88, 0.86] : [0.45, 0.47, 0.5] } : null,
         counter: false,
         // Columnas del local enchapadas (en ajedrez o de tableta de un color).
         columnas: enchapeColumnas(it.columnas),

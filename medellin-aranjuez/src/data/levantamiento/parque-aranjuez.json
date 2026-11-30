@@ -2,8 +2,8 @@
   "zona": "parque-aranjuez",
   "nombre": "Parque de Aranjuez: Calle 94 (costado norte) y costado occidental del parque (Carrera 49A)",
   "version": 1,
-  "fecha": "2026-11-29",
-  "estado": "borrador: geometría y pisos de los 26 predios (catastro); color, material y elementos observados en 17 de ellos, el resto pendiente",
+  "fecha": "2026-11-30",
+  "estado": "borrador: geometría y pisos de los 26 predios (catastro); color, material y elementos observados en 25 de ellos (el 043 sigue pendiente)",
   "coordenadas": "metros del juego (x = oriente, z = sur; origen y proyección en scripts/mapa/region.mjs). El mapa está a escala 1:1: no hay compresión.",
   "fuentes": {
     "catastro": "Alcaldía de Medellín, Subsecretaría de Catastro: capa «Construcción» (VC_Catastro/MapServer/2), consultada el 2026-11-29. CC BY-SA 4.0. Da la huella por nivel, el número de pisos y el código del lote (cbml).",
@@ -569,23 +569,11 @@
           "z1": -478.9,
           "frente": 8.7,
           "pisos_catastro_max": 3,
-          "pisos_observados": null,
-          "fuente": [
-            "catastro"
-          ],
-          "confianza": "pendiente"
-        },
-        {
-          "cbml": "04010100034",
-          "z0": -479.5,
-          "z1": -471,
-          "frente": 8.5,
-          "pisos_catastro_max": 3,
           "pisos_observados": 3,
           "altura_m": 9,
           "muro": {
             "material": "repello pintado",
-            "color": "#D9D5CC"
+            "color": "#B9BFB3"
           },
           "primer_piso": [
             {
@@ -600,12 +588,56 @@
               "cortina": "enrollable gris"
             }
           ],
-          "pisos_altos": "escalera exterior con baranda metálica",
+          "pisos_altos": "ventanas con reja metálica blanca",
+          "confianza": "media",
+          "nota": "corregido el 30 nov.: el asadero está en este lote (antes anotado en el 034)",
           "fuente": [
             "catastro",
             "sv"
+          ]
+        },
+        {
+          "cbml": "04010100034",
+          "z0": -479.5,
+          "z1": -471,
+          "frente": 8.5,
+          "pisos_catastro_max": 3,
+          "pisos_observados": 3,
+          "altura_m": 9,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E6DED0"
+          },
+          "enchape": {
+            "donde": "franja bajo el balcón",
+            "material": "enchape de piedra",
+            "colores": [
+              "#8C8478"
+            ],
+            "patron": "liso"
+          },
+          "techo": "alero de madera",
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "restaurante / bar",
+              "aviso": {
+                "fondo": "#1E1E1E",
+                "texto": "#F2C94C"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A",
+              "nota": "reja de la escalera"
+            }
           ],
-          "confianza": "media"
+          "pisos_altos": "balcón con baranda metálica negra y escalera metálica exterior; matas colgantes",
+          "confianza": "media",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100035",
@@ -613,11 +645,35 @@
           "z1": -462.8,
           "frente": 9.3,
           "pisos_catastro_max": 3,
-          "pisos_observados": null,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "altura_m": 9,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#D9776E",
+            "primer_piso": "#EDEBE6"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A",
+              "nota": "reja de la escalera"
+            },
+            {
+              "tipo": "local",
+              "uso": "droguería",
+              "aviso": {
+                "fondo": "#F2F0EC",
+                "texto": "#1F4E9A"
+              },
+              "cortina": "enrollable blanca"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcones con baranda metálica blanca",
+          "confianza": "alta",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100036",
@@ -690,10 +746,36 @@
           "z1": -432.8,
           "frente": 9.3,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "altura_m": 6,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#A9573A",
+            "nota": "parte del segundo piso pintada de crema"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "miscelánea / minutos",
+              "aviso": {
+                "fondo": "#D8262B",
+                "texto": "#FFFFFF"
+              },
+              "cortina": "enrollable gris",
+              "exhibicion_andén": true
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2E6B3A",
+              "nota": "puerta con reja"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón corrido con baranda metálica blanca baja",
+          "confianza": "alta",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100039",
@@ -701,10 +783,27 @@
           "z1": -424.5,
           "frente": 9.2,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "altura_m": 9,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#EDEDE8",
+            "primer_piso": "#3B8DB5"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "cantidad": 2,
+              "color": "#3E8FB4",
+              "nota": "dos cortinas enrollables azules (locales cerrados)"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica blanca",
+          "confianza": "media",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100040",
@@ -712,10 +811,37 @@
           "z1": -419.5,
           "frente": 6.3,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "altura_m": 9,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E9E6DF"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "licorera",
+              "aviso": {
+                "fondo": "#6B4A2A",
+                "texto": "#F2E6C8"
+              },
+              "cortina": "enrollable roja",
+              "exhibicion_andén": true
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón en voladizo con frente de enchape gris y balaustres blancos; cielo raso de madera bajo el tercer piso",
+          "enchape": {
+            "donde": "frente del balcón",
+            "colores": [
+              "#9A9C98"
+            ],
+            "patron": "liso"
+          },
+          "confianza": "alta",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100041",
@@ -723,13 +849,33 @@
           "z1": -414.5,
           "frente": 6.1,
           "pisos_catastro_max": 4,
-          "pisos_observados": null,
-          "nota": "se ve de lejos: fachada roja de 3 a 4 pisos con aviso rojo",
+          "pisos_observados": 3,
+          "altura_m": 9,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E4E2DC"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "casino / tragamonedas",
+              "aviso": {
+                "fondo": "#1E1E1E",
+                "texto": "#8FE3A1"
+              },
+              "cortina": "enrollable gris"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#E8DFC2"
+            }
+          ],
+          "pisos_altos": "balaustrada blanca en el segundo piso",
+          "confianza": "media",
           "fuente": [
             "catastro",
             "sv"
-          ],
-          "confianza": "pendiente"
+          ]
         },
         {
           "cbml": "04010100042",
@@ -737,10 +883,39 @@
           "z1": -406.4,
           "frente": 9.2,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 4,
+          "altura_m": 12,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#A04A38"
+          },
+          "enchape": {
+            "donde": "frente del balcón del segundo piso",
+            "colores": [
+              "#2E7D5C"
+            ],
+            "patron": "liso"
+          },
+          "techo": "alero de zinc en el último piso",
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "cantidad": 2,
+              "color": "#6F7275",
+              "nota": "cortinas enrollables grises"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#48B84A",
+              "nota": "puerta de reja verde"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica negra",
+          "confianza": "media",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100043",
@@ -749,7 +924,7 @@
           "frente": 6.3,
           "pisos_catastro_max": 2,
           "pisos_observados": null,
-          "nota": "de lejos se ve un balcón con baranda verde en este tramo; falta confirmar a qué lote corresponde",
+          "nota": "entre el balcón de enchape verde (042) y el restaurante (046); no se distingue bien en Street View",
           "fuente": [
             "catastro",
             "sv"
@@ -762,11 +937,37 @@
           "z1": -395,
           "frente": 6.4,
           "pisos_catastro_max": 4,
-          "pisos_observados": null,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "altura_m": 6,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#7A4B3A"
+          },
+          "techo": "alero de teja metálica sobre el andén con estructura de tubo",
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "restaurante",
+              "aviso": {
+                "fondo": "#D42027",
+                "texto": "#FFFFFF"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#E07A9A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "blanca"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "segundo piso con reja metálica",
+          "confianza": "media",
+          "fuente": [
+            "catastro",
+            "sv"
+          ]
         },
         {
           "cbml": "04010100001",
@@ -807,7 +1008,8 @@
             "catastro",
             "sv"
           ],
-          "confianza": "media"
+          "confianza": "media",
+          "techo": "alero de teja metálica sobre el andén con estructura de tubo"
         }
       ]
     }
