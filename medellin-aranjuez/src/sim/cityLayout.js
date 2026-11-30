@@ -731,6 +731,18 @@ export const CATASTRO_BLOCKS = new Set(
  */
 export const CATASTRO_ZONAS = ZONAS_CATASTRO;
 const enZonaCatastro = (x, z) => CATASTRO_ZONAS.some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
+/**
+ * Pasada en la que se coloca una construcción del catastro: la tanda más vieja
+ * de las zonas que la contienen (Infinity si ninguna). Las tandas 1 y 2 se
+ * publicaron colocando lote por lote, y comparten la pasada 0 para no mover sus
+ * edificios; desde la tanda 3, cada una va en su propia pasada.
+ */
+const PRIMERA_TANDA_POR_PASADA = 3;
+function pasadaCatastro(x, z) {
+  const t = Math.min(...CATASTRO_ZONAS.filter((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ).map((q) => q.tanda ?? 1));
+  return t < PRIMERA_TANDA_POR_PASADA ? 0 : t;
+}
+const PASADAS = [...new Set(CATASTRO_ZONAS.map((q) => ((q.tanda ?? 1) < PRIMERA_TANDA_POR_PASADA ? 0 : q.tanda)))].sort((a, b) => a - b);
 /** Tipo de construcción del catastro → tipo de edificio de realAttrs. */
 const CAT_KIND = { E: 'apto', TO: 'apto', BQ: 'apto', PQ: 'bodega', C: 'bodega', T: 'bodega' };
 
@@ -818,7 +830,10 @@ function placeCalleLevantamiento(city) {
       if (f.normal_calle[1]) {
         const z = f.paramento?.a?.[1] ?? -521;
         franjas.push({ minX: Math.min(...pr.map((p) => p.x0)) - 4, maxX: Math.max(...pr.map((p) => p.x1)) + 4, minZ: Math.min(z, z + 8 * f.normal_calle[1]), maxZ: Math.max(z, z + 8 * f.normal_calle[1]) });
-      } else {
+      } else if (pr[0].x === undefined) {
+        // Costado occidental del parque (Carrera 49A). Las carreras levantadas
+        // después (predios con `x`) no tienen elementos de calle observados: su
+        // andén conserva la utilería.
         franjas.push({ minX: 615, maxX: 627, minZ: Math.min(...pr.map((p) => p.z0)) - 2, maxZ: Math.max(...pr.map((p) => p.z1)) + 2 });
       }
     }
@@ -1041,8 +1056,12 @@ function placeCatastro(ctx) {
   const keptGrid = ctx.realGrid;
   city.buildings = [];
   ctx.realGrid = new Map();
-  for (const [cbml, src, edif, balc = []] of CATASTRO.lotes ?? []) {
-    if (!edif.some(([, , , x, z]) => enZonaCatastro(x, z))) continue;
+  // Por pasadas (zonas.json, `tanda`): primero las construcciones de las zonas
+  // viejas, en el orden de siempre, y después las de las zonas nuevas. Así un
+  // lote que cae en una zona vieja y en una nueva no mete edificios en medio de
+  // la lista (los escalones, los vendedores y otros detalles dependen del orden).
+  for (const t of PASADAS) for (const [cbml, src, edif, balc = []] of CATASTRO.lotes ?? []) {
+    if (!edif.some(([, , , x, z]) => pasadaCatastro(x, z) === t)) continue;
     const block = bySrc.get(src);
     if (!block || block.type !== 'residencial') continue;
     const informal = block.informal;
@@ -1057,7 +1076,7 @@ function placeCatastro(ctx) {
     if (predio) edif.forEach((e, i) => !e[9] && (main < 0 || score(e) > score(edif[main])) && (main = i));
     edif.forEach(([tipo, pisos, sotanos, ...r], i) => {
       const [x, z, , , hu, hv, inner] = r;
-      if (!enZonaCatastro(x, z)) return;
+      if (pasadaCatastro(x, z) !== t) return;
       // Pedazos sueltos de una torre (la descomposición de su planta deja
       // trozos de menos de 25 m² con todos sus pisos): en el juego eran
       // láminas de 15 pisos pegadas a la calle. Queda el cuerpo de la torre.
