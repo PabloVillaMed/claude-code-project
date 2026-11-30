@@ -101,28 +101,31 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // utilería y las colisiones de esa zona; el resto del mapa es idéntico.)
 // El viaducto de la Madre Laura quita los postes de redes, las alcantarillas
 // y un paradero de sus vías, tumba las casas que quedaban en el cauce del río
-// y suma sus barreras y pilas a las colisiones.
+// y suma sus barreras y pilas a las colisiones. La Carrera 49 y la Carabobo
+// (tanda 3) cambian sus zonas (con dos filas de árboles en el lote arborizado
+// de la Carabobo), ocho edificios del final de la lista (su
+// fachada y sus escalones) y seis vendedores ambulantes de la Calle 92.
 const EXPECTED = {
   4: {
-    all: '177b5e5f583db860',
-    counts: [15932, 20945, 260],
-    buildings: 'ca5c9cea16566b71',
-    props: '345f0a4269152f22',
+    all: '2c38bd5c2a88ef89',
+    counts: [16066, 20879, 260],
+    buildings: '3ffb6c79cf349af4',
+    props: '5463688d8c29a74f',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: '015bb4210d78d2bc',
+    collision: '8c8f9105977c44df',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '59f1589996635b27',
-    counts: [15956, 21342, 255],
-    buildings: 'ddef125223b34094',
-    props: '5ab54ffc2b1be050',
+    all: '31f02eb23591bcb3',
+    counts: [16081, 21266, 255],
+    buildings: '78538ca64ada8232',
+    props: '36e3dd4e389da906',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: 'a82c1751a2330e51',
+    collision: '08b8405be1c170ea',
     metro: '8ef5eeef08119bb0',
   },
 };
