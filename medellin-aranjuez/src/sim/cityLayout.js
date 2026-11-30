@@ -7,7 +7,7 @@
 
 import { makeRng } from './rng.js';
 import CATASTRO from '../data/catastro.json';
-import { PREDIOS, atributosPredio } from './levantamiento.js';
+import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight } from './terrain.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
 import { buildMetroStation } from './metroStation.js';
@@ -126,6 +126,8 @@ export function generateCity(seed = 4) {
     city.buildings.push(...catastro);
     seatBuildings(city, n0);
   }
+  // La calle de las zonas levantadas: señales, barandas, árboles y postes en su sitio.
+  placeCalleLevantamiento(city);
 
   // Interiores accesibles (sim/interiors.js): el local queda hueco, con su
   // propia colisión y su piso caminable (una sola estructura para todos).
@@ -773,6 +775,85 @@ function placeRealRect(ctx, block, areas, r, attrsFor, extra) {
     }
   }
   return b;
+}
+
+// Utilería inventada que se quita de los andenes levantados (lo demás, como
+// hidrantes y alcantarillas, se deja mientras no se haya observado).
+const CALLE_INVENTADA = new Set(['tree', 'shrub', 'planter', 'trashcan', 'trashbag']);
+const PALMAS = { palma: 'palma', 'copa ancha': 'mango' };
+
+/**
+ * Elementos de la calle del levantamiento (src/data/levantamiento: calle):
+ * señales, barandas, jardineras y árboles en su sitio observado. Va después de
+ * generar la ciudad y no gasta azar. En los andenes levantados se quita la
+ * utilería inventada (árboles, materas, canecas, bolsas).
+ */
+function placeCalleLevantamiento(city) {
+  for (const zona of LEVANTAMIENTO_ZONAS) {
+    const els = zona.calle?.elementos ?? [];
+    // Andenes levantados: franja entre el paramento y el sardinel de cada fachada.
+    const franjas = [];
+    for (const f of zona.fachadas) {
+      const pr = f.predios.filter((p) => p.x0 !== undefined || p.z0 !== undefined);
+      if (!pr.length) continue;
+      if (f.normal_calle[1]) {
+        const z = f.paramento?.a?.[1] ?? -521;
+        franjas.push({ minX: Math.min(...pr.map((p) => p.x0)) - 4, maxX: Math.max(...pr.map((p) => p.x1)) + 4, minZ: Math.min(z, z + 8 * f.normal_calle[1]), maxZ: Math.max(z, z + 8 * f.normal_calle[1]) });
+      } else {
+        franjas.push({ minX: 615, maxX: 627, minZ: Math.min(...pr.map((p) => p.z0)) - 2, maxZ: Math.max(...pr.map((p) => p.z1)) + 2 });
+      }
+    }
+    const enFranja = (x, z) => franjas.some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
+    let w = 0;
+    for (const p of city.props) if (!(CALLE_INVENTADA.has(p.type) && enFranja(p.x, p.z))) city.props[w++] = p;
+    city.props.length = w;
+    const ground = (x, z) => terrainHeight(x, z) + GRID.curb;
+    const libre = (x, z) => !onRoadCheck(x, z) && !city.inStation?.(x, z);
+    for (const e of els) {
+      if (e.x === undefined && e.x0 === undefined) continue;
+      switch (e.tipo) {
+        case 'senal': {
+          if (!libre(e.x, e.z)) break;
+          // De frente al tráfico que llega al cruce (PARE) o que baja por la calle (velocidad).
+          const type = /pare/i.test(e.variante) ? 'senalPare' : 'senalVelocidad';
+          city.props.push({ type, x: e.x, z: e.z, rot: e.rot ?? (type === 'senalPare' ? 0 : Math.PI / 2), collider: { hx: 0.06, hz: 0.06 }, survey: true });
+          break;
+        }
+        case 'baranda': {
+          const dx = e.x1 - e.x0;
+          const dz = e.z1 - e.z0;
+          const L = Math.hypot(dx, dz);
+          const n = Math.max(1, Math.round(L / 2.5));
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n;
+            const x = e.x0 + dx * t;
+            const z = e.z0 + dz * t;
+            // (Sin colisión por ahora: las rutas de los peatones, world.nav, no la conocen
+            // y se quedarían atascados contra ella. Pendiente: abrirle paso en la red.)
+            if (libre(x, z)) city.props.push({ type: 'barandaPeatonal', x, z, rot: Math.atan2(-dz, dx), s: L / n / 2.5, survey: true });
+          }
+          break;
+        }
+        case 'jardinera':
+          if (libre(e.x, e.z)) city.props.push({ type: 'jardinera', x: e.x, z: e.z, rot: e.rot ?? 0, collider: { hx: 0.7, hz: 0.3, maxY: ground(e.x, e.z) + 0.6 }, survey: true });
+          break;
+        case 'caneca':
+          if (libre(e.x, e.z)) city.props.push({ type: 'trashcan', x: e.x, z: e.z, rot: 0, collider: { hx: 0.3, hz: 0.3, maxY: ground(e.x, e.z) + 0.95 }, survey: true });
+          break;
+        case 'arbol': {
+          // (La araucaria todavía no tiene modelo: queda pendiente.)
+          const kind = PALMAS[e.variante];
+          if (kind && libre(e.x, e.z)) city.props.push({ type: 'tree', kind, x: e.x, z: e.z, scale: 1, collider: { hx: 0.3, hz: 0.3 }, survey: true });
+          break;
+        }
+        // (Los postes de redes se quedan donde los pone la red: sus posiciones
+        // observadas tienen 3 a 5 m de error y el brazo de la luminaria se
+        // orienta con la red. Pendiente con posiciones precisas.)
+        default:
+          break;
+      }
+    }
+  }
 }
 
 /** Áreas de cada manzana (para no poner edificios reales en parques, canchas…). */

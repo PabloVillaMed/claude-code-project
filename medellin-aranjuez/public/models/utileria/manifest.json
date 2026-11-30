@@ -393,5 +393,101 @@
         "radio": 2.62
       }
     }
+  },
+  "senal_pare": {
+    "file": "models/utileria/senal_pare.glb",
+    "use": "Señal de PARE (SR-01, octágono de 75 cm) en su poste galvanizado",
+    "name": "Señal PARE",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/senal_pare.blend",
+      "Medidas y colores del levantamiento de la zona piloto (src/data/levantamiento/parque-aranjuez.json)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 153
+    },
+    "bytes": 17396,
+    "extras": {
+      "size": [
+        0.75,
+        2.7,
+        0.07
+      ]
+    }
+  },
+  "senal_velocidad": {
+    "file": "models/utileria/senal_velocidad.glb",
+    "use": "Señal de velocidad máxima 30 (SR-30, círculo de 75 cm) en su poste",
+    "name": "Señal velocidad 30",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/senal_velocidad.blend",
+      "Medidas y colores del levantamiento de la zona piloto (src/data/levantamiento/parque-aranjuez.json)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 229
+    },
+    "bytes": 22548,
+    "extras": {
+      "size": [
+        0.75,
+        2.7,
+        0.07
+      ]
+    }
+  },
+  "baranda_peatonal": {
+    "file": "models/utileria/baranda_peatonal.glb",
+    "use": "Baranda peatonal de tubo amarillo, módulo de 2,5 m",
+    "name": "Baranda peatonal",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/baranda_peatonal.blend",
+      "Medidas y colores del levantamiento de la zona piloto (src/data/levantamiento/parque-aranjuez.json)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 208
+    },
+    "bytes": 19524,
+    "extras": {
+      "size": [
+        2.5,
+        0.93,
+        0.06
+      ]
+    }
+  },
+  "jardinera": {
+    "file": "models/utileria/jardinera.glb",
+    "use": "Jardinera de concreto con matas de hoja larga",
+    "name": "Jardinera de concreto",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/jardinera.blend",
+      "Medidas y colores del levantamiento de la zona piloto (src/data/levantamiento/parque-aranjuez.json)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 182
+    },
+    "bytes": 20432,
+    "extras": {
+      "size": [
+        1.4,
+        0.55,
+        0.6
+      ]
+    }
   }
 }

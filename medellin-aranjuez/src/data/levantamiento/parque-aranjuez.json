@@ -857,7 +857,8 @@
         "fuente": [
           "sv"
         ],
-        "precision_m": 3
+        "precision_m": 3,
+        "nota": "posición aproximada: los postes del juego siguen la red (pendiente)"
       },
       {
         "tipo": "poste_energia",
@@ -868,7 +869,8 @@
         "fuente": [
           "sv"
         ],
-        "precision_m": 5
+        "precision_m": 5,
+        "nota": "posición aproximada: los postes del juego siguen la red (pendiente)"
       },
       {
         "tipo": "poste_energia",
@@ -879,7 +881,8 @@
         "fuente": [
           "sv"
         ],
-        "precision_m": 3
+        "precision_m": 3,
+        "nota": "posición aproximada: los postes del juego siguen la red (pendiente)"
       },
       {
         "tipo": "poste_energia",
@@ -890,7 +893,8 @@
         "fuente": [
           "sv"
         ],
-        "precision_m": 4
+        "precision_m": 4,
+        "nota": "posición aproximada: los postes del juego siguen la red (pendiente)"
       },
       {
         "tipo": "poste_energia",
@@ -901,7 +905,8 @@
         "fuente": [
           "sv"
         ],
-        "precision_m": 4
+        "precision_m": 4,
+        "nota": "posición aproximada: los postes del juego siguen la red (pendiente)"
       },
       {
         "tipo": "semaforo",
@@ -957,14 +962,15 @@
       {
         "tipo": "baranda",
         "variante": "tubo amarillo en el borde del andén",
-        "x0": 621,
+        "x0": 625,
         "z0": -400,
-        "x1": 621,
+        "x1": 625,
         "z1": -383,
         "fuente": [
           "sv"
         ],
-        "precision_m": 3
+        "precision_m": 3,
+        "nota": "en el borde del andén, junto al sardinel del carril del Metroplús"
       },
       {
         "tipo": "jardinera",
