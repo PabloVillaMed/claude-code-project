@@ -820,7 +820,15 @@
         "color": "#8D8C88",
         "fuente": [
           "sv"
-        ]
+        ],
+        "via": "Metroplús",
+        "bbox": [
+          620,
+          712,
+          -512,
+          -360
+        ],
+        "textura": "interlocking_concrete_pavers"
       },
       {
         "donde": "Calle 94",

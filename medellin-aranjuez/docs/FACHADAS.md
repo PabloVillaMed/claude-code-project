@@ -1,6 +1,6 @@
 # Fachadas y calle fieles al barrio: plan
 
-Estado: **aprobado el 29 nov. 2026; partes 1 a 3 y 6 hechas, la 4 empezada**
+Estado: **aprobado el 29 nov. 2026; partes 1 a 6 hechas en la zona piloto**
 (ver "Avance" al final). El levantamiento de la zona piloto está en
 [`src/data/levantamiento/parque-aranjuez.json`](../src/data/levantamiento/parque-aranjuez.json).
 
@@ -167,6 +167,17 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   los andenes levantados se quita la utilería inventada. Toda esa utilería
   se funde en 2 llamadas de dibujo.
 
+- **Balcones reales y barandas** (30 nov.): cada fachada usa el tramo, el
+  vuelo y los pisos de sus balcones del catastro (con el eje corregido). La
+  baranda sigue el levantamiento: barrotes negros o blancos, vidrio con
+  pasamanos de aluminio, antepecho macizo o madera con materas. Si hay un
+  balcón real sobre el local, el aviso se cuelga del frente del balcón.
+- **Alero de teja de barro con canes de madera**, **enchape en ajedrez** (la
+  franja bajo el balcón y las columnas del asadero) y **adoquín de concreto
+  gris** en el carril del Metroplús frente al parque (Poly Haven CC0,
+  , 618 KB). Todo es geometría de fachada
+  fundida por material; el adoquín agrega una malla por trozo.
+
 ### Rendimiento medido (calidad Alta, vista aérea de la zona)
 
 Promedio de tres corridas. Los peatones y carros cambian entre corridas: el
@@ -191,13 +202,8 @@ prendas en la mano (2).
   Calle 92 necesita su propio paso.
 - **Completar los 9 predios pendientes** del costado del parque y anotar de
   noche qué avisos y locales se iluminan.
-- **Texturas:** adoquín gris del carril del Metroplús (Poly Haven CC0) y
-  enchape cerámico en ajedrez (canvas).
-- **Piezas de fachada en Blender:** barandas de balcón (vidrio, hierro con
-  voladizo, madera con materas), alero de teja con canes, alero metálico
-  sobre el andén y reja plegable. Los balcones del catastro (`b.balcones`:
-  tramo, vuelo y pisos reales) todavía se dibujan con el balcón centrado de
-  siempre.
+- **Alero metálico sobre el andén y reja plegable de acordeón** (los
+  locales del costado sur del parque).
 - **Araucaria** (no hay modelo de árbol parecido).
 - **Postes de redes en su posición real:** hace falta precisión de 1 m y
   reorientar el brazo de la luminaria.

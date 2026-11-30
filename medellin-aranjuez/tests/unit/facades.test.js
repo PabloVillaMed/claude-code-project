@@ -72,7 +72,8 @@ describe('fachadas casa por casa', () => {
     expect(withBalcony.length).toBeGreaterThan(20);
     for (const L of withBalcony) {
       for (const bal of L.balconies) {
-        const door = L.openings.find((o) => o.kind === 'balconyDoor' && o.floor === bal.floor);
+        // (Puede haber varios balcones por piso: los reales del catastro.)
+        const door = L.openings.find((o) => o.kind === 'balconyDoor' && o.floor === bal.floor && o.u0 >= bal.u0 - 1e-6 && o.u1 <= bal.u1 + 1e-6);
         expect(door).toBeTruthy();
         expect(door.u0).toBeGreaterThanOrEqual(bal.u0);
         expect(door.u1).toBeLessThanOrEqual(bal.u1);
@@ -88,6 +89,7 @@ describe('fachadas casa por casa', () => {
   it('el aviso de la tienda no queda tapado por un balcón del segundo piso', () => {
     const shops = modeled().map(([b, i]) => facadeLayout(b, i)).filter((L) => L.shop);
     expect(shops.length).toBeGreaterThan(20);
-    for (const L of shops) expect(L.balconies.some((bal) => bal.floor === 1)).toBe(false);
+    // (Con un balcón real encima, del levantamiento, el aviso va colgado del frente del balcón.)
+    for (const L of shops) expect(L.balconies.some((bal) => bal.floor === 1 && bal.u1 > L.shop.u0 - 0.25 && bal.u0 < L.shop.u1 + 0.25) && !L.shop.signOnBalcony).toBe(false);
   });
 });

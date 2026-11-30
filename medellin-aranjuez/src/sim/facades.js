@@ -165,7 +165,56 @@ function applySurvey(layout, S, floorH) {
   const zc = hexRgb(S.zocalo?.color);
   layout.zocalo = primer ? { h: Math.min(floorH - 0.05, 2.9), kind: 'pintado', color: 0, rgb: primer } : zc ? { h: S.zocalo.alto_m ?? 1, kind: 'pintado', color: 0, rgb: zc } : null;
   layout.eave = /alero/i.test(S.techo ?? '') && !/plancha|terraza/i.test(S.techo ?? '');
+  // Alero de teja de barro (no de zinc) y, si se anotaron, los canes de madera que lo sostienen.
+  if (/teja/i.test(S.techo ?? '')) layout.eaveColor = [0.66, 0.31, 0.2];
+  layout.eaveCanes = /canes|madera/i.test(S.techo ?? '');
+  // Enchape cerámico en una franja (bajo el balcón): en ajedrez o liso.
+  if (S.enchape) layout.enchape = { colors: (S.enchape.colores ?? []).map(hexRgb).filter(Boolean), ajedrez: /ajedrez/i.test(S.enchape.patron ?? '') };
   layout.laundry = false;
+}
+
+/**
+ * Balcones del catastro en coordenadas de fachada: `u0`/`u1` vienen desde el
+ * centro del frente (eje de makeFrame) y la fachada mide desde su extremo
+ * izquierdo. Se recortan al frente y se juntan los que se montan.
+ */
+function realBalconies(list, len, floors) {
+  const out = [];
+  for (const r of list) {
+    const u0 = clamp(len / 2 + r.u0, 0.15, len - 0.15);
+    const u1 = clamp(len / 2 + r.u1, 0.15, len - 0.15);
+    if (u1 - u0 < 0.9) continue;
+    out.push({ u0, u1, vuelo: clamp(r.vuelo, 0.4, 1.3), pisos: Math.min(floors - 1, Math.max(1, r.pisos)) });
+  }
+  out.sort((a, c) => a.u0 - c.u0);
+  const merged = [];
+  for (const r of out) {
+    const last = merged[merged.length - 1];
+    if (last && r.u0 < last.u1 + 0.3) Object.assign(last, { u1: Math.max(last.u1, r.u1), vuelo: Math.max(last.vuelo, r.vuelo), pisos: Math.max(last.pisos, r.pisos) });
+    else merged.push({ ...r });
+  }
+  return merged;
+}
+
+/** Baranda que anota el levantamiento (texto de los pisos altos): tipo y color. */
+function railingOf(S) {
+  const t = `${S.pisos_altos ?? ''}`;
+  if (/vidrio/i.test(t)) return { tipo: 'vidrio' };
+  if (/madera/i.test(t)) return { tipo: 'madera', materas: /matera/i.test(t) };
+  if (/antepecho|maciz/i.test(t)) return { tipo: 'macizo' };
+  if (/blanc/i.test(t)) return { tipo: 'barras', color: [0.9, 0.9, 0.88] };
+  if (/hierro|metálic|negr/i.test(t)) return { tipo: 'barras' };
+  return null;
+}
+
+/** "enchape cerámico rojo y blanco en ajedrez" / "tableta naranja #C0562F" → {colors, ajedrez} (o null). */
+function enchapeColumnas(t) {
+  if (!t) return null;
+  const hex = [...t.matchAll(/#[0-9a-f]{6}/gi)].map((m) => hexRgb(m[0]));
+  const nombres = { rojo: [0.75, 0.14, 0.13], blanco: [0.94, 0.93, 0.9], naranja: [0.75, 0.34, 0.18], verde: [0.2, 0.45, 0.3], azul: [0.2, 0.32, 0.6], negro: [0.1, 0.1, 0.1] };
+  const colors = hex.length ? hex : Object.entries(nombres).filter(([n]) => new RegExp(n, 'i').test(t)).map(([, c]) => c);
+  if (!colors.length) return null;
+  return { colors, ajedrez: /ajedrez/i.test(t) };
 }
 
 /** Primer piso del levantamiento, de izquierda a derecha visto desde la calle. */
@@ -212,6 +261,8 @@ function surveyGround(S, usable, rng) {
         shutter: /plegable|acorde/i.test(cortina) ? 0.05 : /enrollable/i.test(cortina) ? 0.14 : /puertas/i.test(cortina) ? 0.3 : rng.range(0.08, 0.3),
         shutterColor: /blanc/i.test(cortina) ? 1 : /verde/i.test(cortina) ? 2 : /negr/i.test(cortina) ? 0 : 4,
         counter: false,
+        // Columnas del local enchapadas (en ajedrez o de tableta de un color).
+        columnas: enchapeColumnas(it.columnas),
       });
     } else if (it.tipo === 'garaje') {
       for (let k = 0; k < (it.cantidad ?? 1); k++) out.push({ kind: 'garage', w: fixedW.garaje, h: FACADE.garage[1], rgb: hexRgb(it.color) });
@@ -387,16 +438,31 @@ export function facadeLayout(b, idx) {
   const bw = Math.min(4.2, len * 0.6);
   const bc = len / 2;
   const doorW = Math.min(2.0, bw - 0.6);
+  // Balcones del catastro (cityLayout placeCatastro: b.balcones): tramo real a
+  // lo largo del frente (desde el centro), vuelo y cuántos pisos los tienen.
+  const reales = balcony && b.balcones?.length ? realBalconies(b.balcones, len, floors) : null;
+  const baranda = S ? railingOf(S) : null;
   for (let fl = 1; fl < floors; fl++) {
     if (access && fl === 1) continue;
     const base = fl * floorH;
     // Moravia: en algunos pisos las ventanas no quedan alineadas.
     const jitter = informal && rng.chance(0.4) ? rng.range(-0.4, 0.4) : 0;
-    // Sobre un local, el segundo piso deja libre el aviso del negocio.
-    const balc = balcony && !(b.style === 'tienda' && fl === 1);
+    // Sobre un local, el segundo piso deja libre el aviso del negocio (salvo que el balcón sea real).
+    const balc = !reales && balcony && !(b.style === 'tienda' && fl === 1);
+    // Tramos [u0, u1] de las puertas de balcón de este piso (las ventanas no se montan encima).
+    const puertas = [];
     if (balc) {
-      layout.balconies.push({ floor: fl, u0: bc - bw / 2, u1: bc + bw / 2, v: base });
+      layout.balconies.push({ floor: fl, u0: bc - bw / 2, u1: bc + bw / 2, v: base, rail: baranda?.tipo, railColor: baranda?.color, materas: !!baranda?.materas });
       layout.openings.push({ kind: 'balconyDoor', floor: fl, u0: bc - doorW / 2, u1: bc + doorW / 2, v0: base + 0.02, v1: base + 2.3, ...windowAttrs(rng, false, informal, layout.frameColor), grille: -1 });
+      puertas.push([bc - doorW / 2, bc + doorW / 2]);
+    }
+    for (const r of reales ?? []) {
+      if (fl > r.pisos) continue;
+      layout.balconies.push({ floor: fl, u0: r.u0, u1: r.u1, v: base, depth: r.vuelo, rail: baranda?.tipo, railColor: baranda?.color, materas: !!baranda?.materas });
+      const c = (r.u0 + r.u1) / 2;
+      const dw = Math.min(1.8, Math.max(0.7, r.u1 - r.u0 - 0.4));
+      layout.openings.push({ kind: 'balconyDoor', floor: fl, u0: c - dw / 2, u1: c + dw / 2, v0: base + 0.02, v1: base + 2.3, ...windowAttrs(rng, false, informal, layout.frameColor), grille: -1 });
+      puertas.push([c - dw / 2, c + dw / 2]);
     }
     for (const [a0, a1] of slots) {
       let u0 = a0 + jitter;
@@ -405,7 +471,7 @@ export function facadeLayout(b, idx) {
         u0 = a0;
         u1 = a1;
       }
-      if (balc && u1 > bc - doorW / 2 - 0.3 && u0 < bc + doorW / 2 + 0.3) continue; // la puerta del balcón ocupa ese sitio
+      if (puertas.some(([p0, p1]) => u1 > p0 - 0.3 && u0 < p1 + 0.3)) continue; // la puerta del balcón ocupa ese sitio
       const v0 = base + (tower ? 0.8 : FACADE.sillH);
       layout.openings.push({ kind: 'window', floor: fl, u0, u1, v0, v1: v0 + (tower ? 1.5 : FACADE.winH), ...windowAttrs(rng, false, informal, layout.frameColor) });
     }
@@ -471,6 +537,12 @@ export function facadeLayout(b, idx) {
     } else {
       layout.openings.push({ kind: o.kind, floor: 0, u0, u1, v0: 0, v1: o.h, design: rng.int(0, 5), color: rng.int(0, METAL_COLORS.length - 1), glass: !!o.glass, ...(o.rgb ? { rgb: o.rgb } : {}) });
     }
+  }
+  // Balcón real del segundo piso sobre el local: el aviso se cuelga del frente del balcón.
+  if (layout.shop) {
+    const sh = layout.shop;
+    const bal = layout.balconies.find((q) => q.floor === 1 && q.u1 > sh.u0 - 0.25 && q.u0 < sh.u1 + 0.25);
+    if (bal) sh.signOnBalcony = { u0: bal.u0, u1: bal.u1, depth: bal.depth ?? 0.95 };
   }
   // Contador de energía junto a la primera puerta.
   const door = layout.openings.find((o) => o.floor === 0 && (o.kind === 'door' || o.kind === 'shop'));

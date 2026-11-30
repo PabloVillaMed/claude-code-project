@@ -233,5 +233,16 @@
     ],
     "license": "CC0",
     "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+  },
+  "interlocking_concrete_pavers": {
+    "name": "Interlocking Concrete Pavers",
+    "use": "Adoquín de concreto gris (carril del Metroplús frente al Parque de Aranjuez; en gris para teñirlo)",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "metersX": 1.8000000715255737,
+    "metersY": 1.8000000715255737,
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/interlocking_concrete_pavers"
   }
 }

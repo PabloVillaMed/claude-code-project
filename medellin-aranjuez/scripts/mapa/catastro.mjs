@@ -339,8 +339,9 @@ function build(raw) {
       const [, , , x, z, nx, nz, hu, hv] = edif[host];
       const fx = x + nx * hv;
       const fz = z + nz * hv;
-      const ux = -nz;
-      const uz = nx;
+      // Eje a lo largo del frente: el mismo de makeFrame (src/sim/geom2d.js): u = (nz, -nx).
+      const ux = nz;
+      const uz = -nx;
       let u0 = Infinity;
       let u1 = -Infinity;
       let vout = 0;
