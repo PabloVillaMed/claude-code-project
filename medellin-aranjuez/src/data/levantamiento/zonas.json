@@ -14,5 +14,13 @@
     "maxX": 690,
     "minZ": -268,
     "maxZ": -205
+  },
+  {
+    "id": "calle-92-oeste",
+    "nombre": "Calle 92 entre la Carrera 51 (Bolívar) y la Carrera 50 (Palacé), ambos costados",
+    "minX": 125,
+    "maxX": 490,
+    "minZ": -285,
+    "maxZ": -222
   }
 ]

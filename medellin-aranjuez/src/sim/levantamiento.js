@@ -7,8 +7,9 @@
 
 import PARQUE_ARANJUEZ from '../data/levantamiento/parque-aranjuez.json';
 import CALLE_92 from '../data/levantamiento/calle-92.json';
+import CALLE_92_OESTE from '../data/levantamiento/calle-92-oeste.json';
 
-export const ZONAS = [PARQUE_ARANJUEZ, CALLE_92];
+export const ZONAS = [PARQUE_ARANJUEZ, CALLE_92, CALLE_92_OESTE];
 
 /** '#RRGGBB' → [r, g, b] en 0..1 (o null). */
 export function hexRgb(hex) {
