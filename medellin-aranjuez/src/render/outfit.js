@@ -23,9 +23,43 @@ const lens = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.0
 
 const col = (hex) => new THREE.Color().setHex(hex); // sRGB -> lineal
 
+/**
+ * Zonas de la ropa por vértice para los avatares que no son el del jugador
+ * (sus islas UV no son las de m019): cuatro pesos (torso, antebrazo,
+ * piernas, pies) según el hueso que más mueve cada vértice. Se calcula una
+ * vez por geometría (la comparten todos los clones de la plantilla).
+ */
+function zonasDe(mesh) {
+  const g = mesh.geometry;
+  if (g.attributes.zonas) return true;
+  const si = g.attributes.skinIndex;
+  const sw = g.attributes.skinWeight;
+  const bones = mesh.skeleton?.bones;
+  if (!si || !sw || !bones) return false;
+  const zona = bones.map((b) => (/Forearm/i.test(b.name) ? 1 : /Spine|Clavicle|UpperArm/i.test(b.name) ? 0 : /^Bip01$|Pelvis|Thigh|Calf/i.test(b.name) ? 2 : /Foot|Toe/i.test(b.name) ? 3 : -1));
+  const n = si.count;
+  const out = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    let best = -1;
+    let bw = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = sw.getComponent(i, k);
+      if (w > bw) {
+        bw = w;
+        best = si.getComponent(i, k);
+      }
+    }
+    const z = best >= 0 ? zona[best] : -1;
+    if (z >= 0) out[i * 4 + z] = 1;
+  }
+  g.setAttribute('zonas', new THREE.BufferAttribute(out, 4));
+  return true;
+}
+
 /** Recoloreado de la ropa en el shader del cuerpo (uniformes compartidos por la instancia). */
-function outfitMaterial(src) {
+function outfitMaterial(src, porZonas = false) {
   const m = src.clone();
+  if (porZonas) m.defines = { ...(m.defines ?? {}), PINTA_ZONAS: '' };
   const u = {
     uShirt: { value: new THREE.Color(1, 1, 1) },
     uShirt2: { value: new THREE.Color(1, 1, 1) },
@@ -41,6 +75,11 @@ function outfitMaterial(src) {
   m.userData.outfit = u;
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
+    if (porZonas) {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 zonas;\nvarying vec4 vZonas;\nvarying float vAlto;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZonas = zonas;\nvAlto = position.y;');
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -48,12 +87,42 @@ function outfitMaterial(src) {
 uniform vec3 uShirt; uniform vec3 uShirt2; uniform float uShirtMode; uniform float uLong;
 uniform vec3 uPants; uniform vec3 uPants2; uniform float uPantsMode;
 uniform vec3 uShoe; uniform vec3 uShoe2; uniform float uShoeMode;
-bool pintaPiel( vec3 c ) { return c.r > c.g * 1.12 && c.g > c.b * 1.05 && c.r > 0.12 && c.r - c.b > 0.08; }`,
+bool pintaPiel( vec3 c ) { return c.r > c.g * 1.12 && c.g > c.b * 1.05 && c.r > 0.12 && c.r - c.b > 0.08; }
+#ifdef PINTA_ZONAS
+varying vec4 vZonas;
+varying float vAlto;
+#endif`,
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-#ifdef USE_MAP
+#if defined( USE_MAP ) && defined( PINTA_ZONAS )
+  {
+    // Avatares civiles: la zona sale de los huesos (vZonas); el color de la
+    // prenda manda y la textura original solo deja el sombreado (pliegues).
+    vec3 c = diffuseColor.rgb;
+    float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float sh = sqrt( lum );
+    // Gana la zona con más peso (en la cintura y los hombros los vértices se reparten).
+    float zm = max( max( vZonas.x, vZonas.y ), max( vZonas.z, vZonas.w ) );
+    bool zTorso = zm > 0.2 && vZonas.x >= zm;
+    bool zBrazo = zm > 0.2 && !zTorso && vZonas.y >= zm;
+    bool zPierna = zm > 0.2 && !zTorso && !zBrazo && vZonas.z >= zm;
+    bool zPie = zm > 0.2 && !zTorso && !zBrazo && !zPierna;
+    if ( uShirtMode > 0.5 && ( zTorso || ( uLong > 0.5 && zBrazo ) ) ) {
+      vec3 t = uShirt;
+      if ( uShirtMode > 1.5 && uShirtMode < 2.5 ) t = mix( uShirt, uShirt2, step( 0.5, fract( vAlto * 16.0 ) ) );
+      if ( uShirtMode > 2.5 ) t = mix( uShirt, uShirt2, step( 1.2, vAlto ) * step( vAlto, 1.27 ) );
+      diffuseColor.rgb = t * ( 0.72 + 0.42 * sh );
+    } else if ( uPantsMode > 0.5 && zPierna ) {
+      vec3 p = uPants * ( 0.66 + 0.5 * sh );
+      if ( uPantsMode > 2.5 ) p = uPants * mix( 0.85, 1.12, clamp( lum * 2.5, 0.0, 1.0 ) );
+      diffuseColor.rgb = p;
+    } else if ( uShoeMode > 0.5 && zPie ) {
+      diffuseColor.rgb = ( uShoeMode < 1.5 ? uShoe : uShoe2 ) * ( 0.6 + 0.5 * sh );
+    }
+  }
+#elif defined( USE_MAP )
   {
     vec2 q = vMapUv;
     vec3 c = diffuseColor.rgb;
@@ -101,7 +170,7 @@ bool pintaPiel( vec3 c ) { return c.r > c.g * 1.12 && c.g > c.b * 1.05 && c.r > 
 #endif`,
       );
   };
-  m.customProgramCacheKey = () => 'pinta-jugador';
+  m.customProgramCacheKey = () => (porZonas ? 'pinta-zonas' : 'pinta-jugador');
   return m;
 }
 
@@ -598,7 +667,9 @@ export function applyOutfit(rig, outfit) {
   if (!st.mat) {
     rig.model.traverse((o) => {
       if (o.isSkinnedMesh && /body/i.test(o.material?.name ?? '')) {
-        st.mat = outfitMaterial(o.material);
+        // El avatar del jugador tiene sus islas UV medidas; los demás, por zonas de huesos.
+        const jugador = rig.look?.avatar === 'jugador' || rig.look?.outfit === 'player';
+        st.mat = outfitMaterial(o.material, !jugador && zonasDe(o));
         o.material = st.mat;
       }
     });

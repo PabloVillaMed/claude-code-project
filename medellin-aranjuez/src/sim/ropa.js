@@ -126,6 +126,20 @@ export const ROPA = [
   { id: 'blusa-esmeralda', slot: 'torso', type: 'blusa', name: 'Blusa esmeralda', desc: '', price: 0, color: 0x0c8f5a, hidden: true },
   { id: 'blusa-azul-rey', slot: 'torso', type: 'blusa', name: 'Blusa azul rey', desc: '', price: 0, color: 0x1f4fd8, hidden: true },
   { id: 'blusa-blanca', slot: 'torso', type: 'blusa', name: 'Blusa blanca', desc: '', price: 0, color: 0xf4f2ee, hidden: true },
+  // ---- ropa de diario de la gente de la calle (no se vende: pintaDiaria)
+  { id: 'blusa-rosa-palo', slot: 'torso', type: 'blusa', name: 'Blusa rosa palo', desc: '', price: 0, color: 0xe7b9b4, hidden: true },
+  { id: 'blusa-azul-cielo', slot: 'torso', type: 'blusa', name: 'Blusa azul cielo', desc: '', price: 0, color: 0x9cc7e6, hidden: true },
+  { id: 'blusa-lila', slot: 'torso', type: 'blusa', name: 'Blusa lila', desc: '', price: 0, color: 0xb39bd0, hidden: true },
+  { id: 'blusa-coral', slot: 'torso', type: 'blusa', name: 'Blusa coral', desc: '', price: 0, color: 0xee7a64, hidden: true },
+  { id: 'blusa-menta', slot: 'torso', type: 'blusa', name: 'Blusa menta', desc: '', price: 0, color: 0x9fd6bf, hidden: true },
+  { id: 'blusa-mostaza', slot: 'torso', type: 'blusa', name: 'Blusa mostaza', desc: '', price: 0, color: 0xd1a23a, hidden: true },
+  { id: 'blusa-rayas-marinera', slot: 'torso', type: 'blusa', name: 'Blusa de rayas', desc: '', price: 0, color: 0x1f2f5a, color2: 0xf2f2ee, pattern: 'rayas', hidden: true },
+  { id: 'camiseta-azul-oscuro', slot: 'torso', type: 'camiseta', name: 'Camiseta azul oscuro', desc: '', price: 0, color: 0x1e2a44, hidden: true },
+  { id: 'camiseta-celeste', slot: 'torso', type: 'camiseta', name: 'Camiseta celeste', desc: '', price: 0, color: 0x6fb2dc, hidden: true },
+  { id: 'camiseta-verde-oliva', slot: 'torso', type: 'camiseta', name: 'Camiseta verde oliva', desc: '', price: 0, color: 0x5b6b35, hidden: true },
+  { id: 'camiseta-naranja', slot: 'torso', type: 'camiseta', name: 'Camiseta naranja', desc: '', price: 0, color: 0xe2672a, hidden: true },
+  { id: 'polo-azul-rayas', slot: 'torso', type: 'camiseta', name: 'Polo de rayas', desc: '', price: 0, color: 0x2a4f8f, color2: 0xe9e6dc, pattern: 'rayas', hidden: true },
+  { id: 'camisa-azul-larga', slot: 'torso', type: 'camisa', name: 'Camisa azul de oficina', desc: '', price: 0, color: 0x8fb3d9, long: true, hidden: true },
   { id: 'vestido-rojo', slot: 'piernas', type: 'vestido', name: 'Vestido rojo', desc: '', price: 0, color: 0xd0102a, color2: 0x2a1c1c, hidden: true },
   { id: 'vestido-negro', slot: 'piernas', type: 'vestido', name: 'Vestido negro', desc: '', price: 0, color: 0x151416, color2: 0x1d1719, hidden: true },
   { id: 'vestido-dorado', slot: 'piernas', type: 'vestido', name: 'Vestido dorado', desc: '', price: 0, color: 0xd8a93a, color2: 0x3a2a22, hidden: true },
@@ -138,6 +152,46 @@ export const ROPA = [
 ];
 
 export const ROPA_BY_ID = Object.fromEntries(ROPA.map((r) => [r.id, r]));
+
+// ------------------------------------------------------------------ la calle
+const pick = (rng, list) => list[Math.floor(rng.next() * list.length) % list.length];
+/** Elige de [[id, peso], ...]. */
+const pesos = (rng, list) => {
+  let r = rng.next() * list.reduce((s, [, w]) => s + w, 0);
+  for (const [id, w] of list) if ((r -= w) <= 0) return id;
+  return list[list.length - 1][0];
+};
+
+/**
+ * Pinta de diario de la gente de la calle en Medellín (render/outfit.js la
+ * pone sobre el avatar): camisetas lisas o de fútbol (verdiblanca, roja con
+ * franja azul), camisas, busos, jean o sudadera, tenis o chanclas y, a veces,
+ * gorra, sombrero aguadeño o canguro. Cada accesorio es una malla más por
+ * persona: van con medida. Pura y determinista.
+ */
+export function pintaDiaria(rng, female) {
+  if (female) {
+    const o = {
+      torso: pesos(rng, [['blusa-blanca', 3], ['blusa-rosa-palo', 3], ['blusa-azul-cielo', 3], ['blusa-lila', 2], ['blusa-coral', 2], ['blusa-menta', 2], ['blusa-mostaza', 1], ['blusa-rayas-marinera', 2], ['blusa-negra', 2], ['camiseta-blanca', 2], ['camiseta-verdiblanca', 1], ['camisa-rosada', 1], ['buso-gris', 1]]),
+      piernas: pesos(rng, [['jean-azul', 5], ['jean-oscuro', 3], ['jean-claro', 2], ['jean-negro', 2], ['sudadera-negra', 3], ['sudadera-gris', 1]]),
+      pies: pesos(rng, [['tenis-blancos', 6], ['tenis-negros', 2], ['chanclas', 2]]),
+    };
+    if (rng.next() < 0.12) o.cuello = rng.next() < 0.5 ? 'cadena-dorada' : 'cadena-plateada';
+    if (rng.next() < 0.05) o.ojos = 'gafas-negras';
+    return o;
+  }
+  const o = {
+    torso: pesos(rng, [['camiseta-blanca', 4], ['camiseta-negra', 3], ['camiseta-gris', 3], ['camiseta-azul-oscuro', 3], ['camiseta-celeste', 1], ['camiseta-verde-oliva', 1], ['camiseta-naranja', 1], ['camiseta-amarilla', 1], ['camiseta-verdiblanca', 2], ['camiseta-roja', 1], ['polo-azul-rayas', 2], ['camisa-rosada', 1], ['camisa-cuadros', 2], ['camisa-azul-larga', 1], ['camisa-blanca-larga', 1], ['buso-gris', 1], ['buso-negro', 1]]),
+    piernas: pesos(rng, [['jean-azul', 6], ['jean-oscuro', 3], ['jean-claro', 2], ['jean-negro', 1], ['pantalon-dril', 2], ['sudadera-negra', 2], ['sudadera-gris', 1], ['sudadera-azul', 1]]),
+    pies: pesos(rng, [['tenis-negros', 4], ['tenis-blancos', 4], ['chanclas', 2], ['tenis-azules', 1]]),
+  };
+  const r = rng.next();
+  if (r < 0.1) o.cabeza = pick(rng, ['gorra-curva-azul', 'gorra-curva-negra', 'gorra-curva-beige', 'gorra-curva-verde', 'gorra-plana-negra']);
+  else if (r < 0.14) o.cabeza = 'sombrero-aguadeno';
+  if (rng.next() < 0.06) o.cintura = 'canguro-negro';
+  if (rng.next() < 0.08) o.cuello = rng.next() < 0.5 ? 'cadena-dorada' : 'cadena-plateada';
+  return o;
+}
 
 /**
  * La pinta con la que arranca el jugador: paisa de ciudad, con camisa blanca
