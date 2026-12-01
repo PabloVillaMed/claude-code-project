@@ -1,0 +1,638 @@
+{
+  "zona": "carrera-52-sur",
+  "nombre": "Carrera 52 (Carabobo) entre la Calle 89 y la Calle 82",
+  "version": 1,
+  "fecha": "2026-11-30",
+  "estado": "borrador: pisos de los predios del catastro; color, material y primer piso observados en 0 de 50 (confianza media: la correspondencia con el lote es por la posición a lo largo de la carrera).",
+  "coordenadas": "metros del juego (x = oriente, z = sur); en cada predio, z0–z1 es el frente sobre la carrera y x la línea de fachada",
+  "fuentes": {
+    "catastro": "Catastro de Medellín, capa Construcción (CC BY-SA 4.0)",
+    "sv": "Observación visual anotada a mano en Google Street View (sep. 2025); no se copia ninguna imagen"
+  },
+  "fachadas": [
+    {
+      "id": "cra52-sur-occidente",
+      "calle": "Carrera 52",
+      "lado": "occidente",
+      "tramo": "Calle 89 → Calle 82",
+      "normal_calle": [
+        1,
+        0
+      ],
+      "predios": [
+        {
+          "cbml": "04040150143",
+          "z0": -36.9,
+          "z1": -33.5,
+          "x": -147.7,
+          "frente": 3.4,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040150150",
+          "z0": -30.8,
+          "z1": -15.6,
+          "x": -147.8,
+          "frente": 15.2,
+          "pisos_catastro_max": 25,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070034",
+          "z0": 5.1,
+          "z1": 11.7,
+          "x": -147.8,
+          "frente": 6.6,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070026",
+          "z0": 22.7,
+          "z1": 27.2,
+          "x": -150.5,
+          "frente": 4.5,
+          "pisos_catastro_max": 5,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070036",
+          "z0": 32,
+          "z1": 40.7,
+          "x": -144.4,
+          "frente": 8.7,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070051",
+          "z0": 42.2,
+          "z1": 56.7,
+          "x": -143.1,
+          "frente": 14.5,
+          "pisos_catastro_max": 4,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070040",
+          "z0": 56.2,
+          "z1": 65.4,
+          "x": -140.1,
+          "frente": 9.2,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070041",
+          "z0": 65.2,
+          "z1": 70.3,
+          "x": -138.3,
+          "frente": 5.1,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070050",
+          "z0": 69.2,
+          "z1": 71.6,
+          "x": -137.3,
+          "frente": 2.4,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070042",
+          "z0": 72.2,
+          "z1": 79.3,
+          "x": -136.5,
+          "frente": 7.1,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070043",
+          "z0": 79.6,
+          "z1": 87.1,
+          "x": -134.9,
+          "frente": 7.5,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070046",
+          "z0": 92.3,
+          "z1": 101.2,
+          "x": -131.5,
+          "frente": 8.9,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070047",
+          "z0": 101.3,
+          "z1": 108.2,
+          "x": -129.7,
+          "frente": 6.9,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040070048",
+          "z0": 108.8,
+          "z1": 116.1,
+          "x": -129.3,
+          "frente": 7.3,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060014",
+          "z0": 172.6,
+          "z1": 180.5,
+          "x": -128,
+          "frente": 7.9,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060015",
+          "z0": 180.7,
+          "z1": 189,
+          "x": -127.7,
+          "frente": 8.3,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060016",
+          "z0": 189.3,
+          "z1": 197.3,
+          "x": -127.7,
+          "frente": 8,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060017",
+          "z0": 196.9,
+          "z1": 204.9,
+          "x": -127.5,
+          "frente": 8,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060018",
+          "z0": 205.3,
+          "z1": 213,
+          "x": -127.1,
+          "frente": 7.7,
+          "pisos_catastro_max": 4,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060019",
+          "z0": 212.8,
+          "z1": 220.3,
+          "x": -127.2,
+          "frente": 7.5,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060020",
+          "z0": 220.5,
+          "z1": 228.6,
+          "x": -127.1,
+          "frente": 8.1,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040060021",
+          "z0": 228.6,
+          "z1": 237.8,
+          "x": -128.6,
+          "frente": 9.2,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020034",
+          "z0": 272.9,
+          "z1": 275.7,
+          "x": -155.2,
+          "frente": 2.8,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020035",
+          "z0": 274.8,
+          "z1": 282.1,
+          "x": -153.7,
+          "frente": 7.3,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020036",
+          "z0": 280.2,
+          "z1": 286.4,
+          "x": -161,
+          "frente": 6.2,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020037",
+          "z0": 288.3,
+          "z1": 292.4,
+          "x": -164.7,
+          "frente": 4.1,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020038",
+          "z0": 291,
+          "z1": 298.4,
+          "x": -166,
+          "frente": 7.4,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020039",
+          "z0": 305.4,
+          "z1": 314,
+          "x": -165.8,
+          "frente": 8.6,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020040",
+          "z0": 311.6,
+          "z1": 319.3,
+          "x": -168.8,
+          "frente": 7.7,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020041",
+          "z0": 322.5,
+          "z1": 325.4,
+          "x": -170.1,
+          "frente": 2.9,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040020047",
+          "z0": 332,
+          "z1": 342.2,
+          "x": -174.5,
+          "frente": 10.2,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010025",
+          "z0": 360.3,
+          "z1": 363.8,
+          "x": -185.1,
+          "frente": 3.5,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010047",
+          "z0": 365.1,
+          "z1": 367.7,
+          "x": -180.6,
+          "frente": 2.6,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010028",
+          "z0": 374.8,
+          "z1": 380.9,
+          "x": -179.7,
+          "frente": 6.1,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010029",
+          "z0": 380.9,
+          "z1": 403.9,
+          "x": -177.4,
+          "frente": 23,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010030",
+          "z0": 401.4,
+          "z1": 405.4,
+          "x": -179.7,
+          "frente": 4,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010031",
+          "z0": 403.5,
+          "z1": 411.8,
+          "x": -183.4,
+          "frente": 8.3,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010032",
+          "z0": 405.3,
+          "z1": 420.7,
+          "x": -190.4,
+          "frente": 15.4,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010033",
+          "z0": 424.6,
+          "z1": 433.5,
+          "x": -195.4,
+          "frente": 8.9,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04040010044",
+          "z0": 433.9,
+          "z1": 446.5,
+          "x": -198,
+          "frente": 12.6,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        }
+      ]
+    },
+    {
+      "id": "cra52-sur-oriente",
+      "calle": "Carrera 52",
+      "lado": "oriente",
+      "tramo": "Calle 89 → Calle 82",
+      "normal_calle": [
+        -1,
+        0
+      ],
+      "predios": [
+        {
+          "cbml": "04130240002",
+          "z0": -44.8,
+          "z1": -21.1,
+          "x": -135.9,
+          "frente": 23.7,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130110036",
+          "z0": 142.2,
+          "z1": 156.2,
+          "x": -116.7,
+          "frente": 14,
+          "pisos_catastro_max": 4,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130110035",
+          "z0": 156.8,
+          "z1": 162.8,
+          "x": -116.7,
+          "frente": 6,
+          "pisos_catastro_max": 4,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130110034",
+          "z0": 163.6,
+          "z1": 167.4,
+          "x": -116.8,
+          "frente": 3.8,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130110033",
+          "z0": 166.8,
+          "z1": 174.1,
+          "x": -116.3,
+          "frente": 7.3,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130110027",
+          "z0": 176.9,
+          "z1": 181.8,
+          "x": -116.4,
+          "frente": 4.9,
+          "pisos_catastro_max": 1,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130040017",
+          "z0": 208.2,
+          "z1": 214.4,
+          "x": -113.1,
+          "frente": 6.2,
+          "pisos_catastro_max": 2,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130040016",
+          "z0": 214.5,
+          "z1": 222.8,
+          "x": -113.1,
+          "frente": 8.3,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04130040015",
+          "z0": 223,
+          "z1": 230.1,
+          "x": -112.2,
+          "frente": 7.1,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        },
+        {
+          "cbml": "04150230007",
+          "z0": 490.8,
+          "z1": 511.5,
+          "x": -199.2,
+          "frente": 20.7,
+          "pisos_catastro_max": 3,
+          "fuente": [
+            "catastro"
+          ],
+          "confianza": "pendiente"
+        }
+      ]
+    }
+  ]
+}
