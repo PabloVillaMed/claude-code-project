@@ -110,27 +110,33 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // del final de la lista (y sus escalones), las casas viejas que pisan los lotes
 // del borde de sus cajas y unos quince vendedores ambulantes (su sorteo gasta
 // otros intentos); carros, lugares y metro iguales.
+// La tanda 5 (Carrera 49 de la Calle 86 a la 81 y Carabobo de la 82 al borde
+// del mapa, con los árboles de los lotes sin casas) cambia sus zonas,
+// seis predios de la tanda 4 que ya se observaron, unos cuarenta edificios
+// del final de la lista (su fachada y sus escalones), cuatro casas viejas que
+// pisan los lotes del borde de sus cajas y sus matas; vendedores, carros,
+// lugares y metro iguales.
 const EXPECTED = {
   4: {
-    all: '9b24338ce75e92f6',
-    counts: [16278, 20724, 260],
-    buildings: '7c8d305bf4f15105',
-    props: 'd3f89f19b9528cb6',
+    all: '363c992740e1d991',
+    counts: [16572, 20585, 260],
+    buildings: 'ca7f4e334d6d7968',
+    props: 'd9e51b3ffd6da2e6',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: 'a7181e3146dbf8b9',
+    collision: '5c82f49faa87ea47',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'dd0528b12d49c4ce',
-    counts: [16271, 21153, 255],
-    buildings: 'ca8344e090240e0a',
-    props: 'c0e0739f531f449e',
+    all: '5b008ae34145e72b',
+    counts: [16565, 21032, 255],
+    buildings: '086917a2829d41eb',
+    props: '5280f503d796fc26',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: '32a4cd0202e809b6',
+    collision: 'db87de8b59e0eeee',
     metro: '8ef5eeef08119bb0',
   },
 };
