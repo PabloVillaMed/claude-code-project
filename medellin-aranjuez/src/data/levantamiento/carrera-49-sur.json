@@ -3,7 +3,7 @@
   "nombre": "Carrera 49 (Venezuela) entre la Calle 90 y la Calle 86",
   "version": 1,
   "fecha": "2026-11-30",
-  "estado": "borrador: pisos de los predios del catastro; color, material y primer piso observados en 51 de 63 (confianza media: la correspondencia con el lote es por la posición a lo largo de la carrera).",
+  "estado": "borrador: pisos de los predios del catastro; color, material y primer piso observados en 57 de 63 (confianza media: la correspondencia con el lote es por la posición a lo largo de la carrera).",
   "coordenadas": "metros del juego (x = oriente, z = sur); en cada predio, z0–z1 es el frente sobre la carrera y x la línea de fachada",
   "fuentes": {
     "catastro": "Catastro de Medellín, capa Construcción (CC BY-SA 4.0)",
@@ -1590,10 +1590,27 @@
           "x": 603.7,
           "frente": 5.2,
           "pisos_catastro_max": 1,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 1,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#9A6A50"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#3A3A3A"
+            },
+            {
+              "tipo": "garaje",
+              "color": "#3A3A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "nota": "bodega de ladrillo con dos portones",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030012",
@@ -1602,10 +1619,31 @@
           "x": 601.3,
           "frente": 8.9,
           "pisos_catastro_max": 1,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 1,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E6E2DA"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#3A3A3A"
+            },
+            {
+              "tipo": "local",
+              "uso": "local",
+              "aviso": {
+                "fondo": "#E8E4DC",
+                "texto": "#2A2A2A"
+              }
+            }
           ],
-          "confianza": "pendiente"
+          "nota": "parqueadero bajo una placa de concreto",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030011",
@@ -1614,10 +1652,32 @@
           "x": 600.3,
           "frente": 5.8,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#EDEBE6"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "tienda",
+              "aviso": {
+                "fondo": "#C83A3A",
+                "texto": "#FFFFFF"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventanas con marco",
+          "nota": "alero rojo sobre la tienda",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030010",
@@ -1812,10 +1872,32 @@
           "x": 592.2,
           "frente": 4,
           "pisos_catastro_max": 4,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#B5774F"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "centro de soluciones",
+              "aviso": {
+                "fondo": "#3A7FC0",
+                "texto": "#FFFFFF"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventanales de vidrio",
+          "nota": "aviso azul sobre el local",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030004",
@@ -1824,10 +1906,32 @@
           "x": 592.1,
           "frente": 3.7,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "enchape de piedra",
+            "color": "#C8A88A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventanal azul en el segundo piso; alero de lámina metálica sobre el antejardín",
+          "nota": "reja negra delante",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030003",
@@ -1836,10 +1940,28 @@
           "x": 591.5,
           "frente": 4.2,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#EDEBE6"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventanas con cortinas de colores; alero de lámina metálica sobre el garaje",
+          "nota": "reja negra delante del garaje",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         }
       ]
     }

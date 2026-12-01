@@ -284,6 +284,46 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
     las cajas y unos quince vendedores ambulantes (su sorteo gasta otros
     intentos). Los locales con nombre, las discotecas, los servicios, los
     lugares y los carros parqueados quedan iguales.
+- **Carrera 49 y Carabobo, tanda 5** (1 dic.): zonas `carrera-49-t5a` a
+  `t5e` (Calle 86 → Calle 81) y `carrera-52-t5a` a `t5c` (Calle 82 → borde
+  del mapa, pasada la Calle 80). La Calle 79 queda por fuera del mapa del
+  juego, que termina en z = 774.
+  - Levantamiento en `carrera-49-sur-t5.json` (62 de 66 predios observados)
+    y `carrera-52-sur-t5.json` (23 de 25), con imágenes de Street View de
+    sep. 2025. De paso se observaron seis predios pendientes de la tanda 4,
+    en el costado oriental de la 49 cerca de la Calle 86: `carrera-49-sur.json`
+    queda con 57 de 63.
+  - La 49 al sur de la 86 es comercial: serviteca, droguería, estación de
+    gasolina, almacenes de motos y de tecnología, fruterías, asaderos,
+    papelería y misceláneas. Entre la 82 y la 81 hay casas viejas de teja
+    (una rosada con molduras en rombo, una verde de un piso) y edificios de
+    tres a cinco pisos.
+  - Los lotes sin casas tienen 53 árboles en `calle.elementos`. Al oriente
+    están el talud sobre el muro pintado, entre la Calle 85C y el pasaje
+    comercial, y el parque arborizado con senderos frente a la Carrera 49A.
+    Al occidente está el lote de pasto de la esquina de la 49A con la Calle 84.
+  - La Carabobo de la 82 a la 80, al oriente: un asadero en la esquina, el
+    patio de los buses (sin lotes de vivienda) y casas de ladrillo detrás de
+    los árboles del andén. Al occidente: casas de dos a cinco pisos retiradas
+    detrás de una franja ancha con árboles y casetas de venta. Al final, al
+    oriente, una bodega con grafitis.
+  - La Carabobo lleva nueve árboles: en la esquina del colegio con la
+    Calle 81F, junto a los kioscos del sur del asadero y en el frente del
+    patio de los buses. El patio queda abierto, sin buses ni marquesina
+    (pendiente).
+  - Cuatro predios observados del occidente de la Carabobo (entre la 81 y
+    la 80C) no salen en el juego. Son lotes de 3 a 5 m de frente, y el juego
+    no levanta esas casas. La prueba de fachadas cuenta solo los lotes que el
+    juego levanta.
+  - Fuera de las zonas nuevas cambian:
+    - los seis predios de la tanda 4 que ahora están observados;
+    - unos cuarenta edificios del final de la lista (su fachada y sus
+      escalones);
+    - cuatro casas viejas que pisan lotes del borde de las cajas, con sus
+      matas.
+
+    Los vendedores ambulantes, los locales con nombre, los lugares y los
+    carros parqueados quedan iguales.
 
 
 ### Puente de la Madre Laura (30 nov.)
@@ -341,8 +381,8 @@ prendas en la mano (2).
 ### Pendiente
 
 - **Calle 92:** faltan 30 predios por observar entre la Carrera 51 y la 50 (los tapados por árboles o por el separador) y 10 entre la 49 y la 46.
-- **Carabobo:** faltan 7 predios de la tanda 3 (tapados por los árboles del separador o en talud) y 10 de la tanda 4 (entre ellos la torre de la Calle 89 y varias casas del talud entre la 85 y la 83).
-- **Carreras:** faltan 12 predios de la Carrera 49 sur. Al occidente de la 49, entre la Calle 88 y la 87, el catastro orienta los lotes hacia la calle de atrás (habría que voltearlos en `catastro.mjs`). La Carrera 49 sigue hacia el sur hasta la Calle 81 y la Carabobo hasta la 79 (tanda 5).
+- **Carabobo:** faltan 7 predios de la tanda 3 (tapados por los árboles del separador o en talud), 10 de la tanda 4 (entre ellos la torre de la Calle 89 y varias casas del talud entre la 85 y la 83) y 2 de la tanda 5. Para llegar a la Calle 79 hay que ampliar el mapa del juego hacia el sur.
+- **Carreras:** faltan 6 predios de la tanda 4 de la Carrera 49 y 4 de la tanda 5 (entre la Calle 82 y la 81). Al occidente de la 49, entre la Calle 88 y la 87, el catastro orienta los lotes hacia la calle de atrás (habría que voltearlos en `catastro.mjs`).
 - **Peatones:** la red de andenes no tiene el cruce de la Calle 93 con la Carrera 49A (OSM sí tiene la cebra). Por eso muchas casas de la 49A quedan a más de 220 m de ruta desde el parque. La prueba de destinos pide ahora que llegue al menos la mitad.
 
 - **Ampliar el catastro a más zonas.** Hay que revisar en cada una los
