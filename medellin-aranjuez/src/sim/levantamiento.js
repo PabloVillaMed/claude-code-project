@@ -12,8 +12,10 @@ import CALLE_92_ESTE from '../data/levantamiento/calle-92-este.json';
 import CALLE_92_CARABOBO from '../data/levantamiento/calle-92-carabobo.json';
 import CARRERA_49 from '../data/levantamiento/carrera-49.json';
 import CARRERA_52 from '../data/levantamiento/carrera-52.json';
+import CARRERA_49_SUR from '../data/levantamiento/carrera-49-sur.json';
+import CARRERA_52_SUR from '../data/levantamiento/carrera-52-sur.json';
 
-export const ZONAS = [PARQUE_ARANJUEZ, CALLE_92, CALLE_92_OESTE, CALLE_92_ESTE, CALLE_92_CARABOBO, CARRERA_49, CARRERA_52];
+export const ZONAS = [PARQUE_ARANJUEZ, CALLE_92, CALLE_92_OESTE, CALLE_92_ESTE, CALLE_92_CARABOBO, CARRERA_49, CARRERA_52, CARRERA_49_SUR, CARRERA_52_SUR];
 
 /** '#RRGGBB' → [r, g, b] en 0..1 (o null). */
 export function hexRgb(hex) {
