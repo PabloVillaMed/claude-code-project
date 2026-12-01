@@ -3,7 +3,7 @@
   "nombre": "Carrera 49 (Venezuela) entre la Calle 90 y la Calle 86",
   "version": 1,
   "fecha": "2026-11-30",
-  "estado": "borrador: pisos de los predios del catastro; color, material y primer piso observados en 23 de 63 (confianza media: la correspondencia con el lote es por la posición a lo largo de la carrera).",
+  "estado": "borrador: pisos de los predios del catastro; color, material y primer piso observados en 51 de 63 (confianza media: la correspondencia con el lote es por la posición a lo largo de la carrera).",
   "coordenadas": "metros del juego (x = oriente, z = sur); en cada predio, z0–z1 es el frente sobre la carrera y x la línea de fachada",
   "fuentes": {
     "catastro": "Catastro de Medellín, capa Construcción (CC BY-SA 4.0)",
@@ -515,10 +515,31 @@
           "x": 633.5,
           "frente": 5,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#9A4A32"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "garaje",
+              "color": "#3A3A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "último piso pintado de naranja con baranda metálica",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120080008",
@@ -527,10 +548,36 @@
           "x": 634.6,
           "frente": 7.9,
           "pisos_catastro_max": 5,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 4,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#C9B79A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventanales con reja negra",
+          "nota": "primer piso enchapado en piedra beige; palmas y jardín con reja baja en el andén",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120080007",
@@ -539,10 +586,36 @@
           "x": 633.6,
           "frente": 7.9,
           "pisos_catastro_max": 4,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 4,
+          "muro": {
+            "material": "enchape de piedra",
+            "color": "#A88A6A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "papelería",
+              "aviso": {
+                "fondo": "#E8D25A",
+                "texto": "#2A3A8A"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "tableta beige con balcón de baranda blanca; último piso rosado",
+          "nota": "escalones de ladrillo al andén",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120090001",
@@ -551,10 +624,29 @@
           "x": 594.4,
           "frente": 7.8,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#9C5A40",
+            "primer_piso": "#4E9A5A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#7A3A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "baranda metálica amarilla en la terraza del primer piso",
+          "nota": "sobre un talud con césped, más alto que la calle",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120020021",
@@ -575,10 +667,32 @@
           "x": 592.6,
           "frente": 4.9,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#EDE6D6"
+          },
+          "primer_piso": [
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica blanca",
+          "nota": "zócalo enchapado en piedra; escalera exterior desde el andén; letrero chico de tienda de belleza",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120020023",
@@ -587,10 +701,33 @@
           "x": 591.4,
           "frente": 7.1,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "enchape de piedra",
+            "color": "#7E8A84"
+          },
+          "primer_piso": [
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcones con baranda metálica blanca",
+          "techo": "alero de teja de barro",
+          "nota": "elevada sobre un muro con escalera de ladrillo; pendón de una peluquería en la baranda",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120020024",
@@ -599,10 +736,26 @@
           "x": 591.4,
           "frente": 7.6,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#D8B4A8"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120020001",
@@ -611,10 +764,34 @@
           "x": 587.6,
           "frente": 3.4,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#3E9A78",
+            "primer_piso": "#C0392B"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#7A3A2A"
+            },
+            {
+              "tipo": "local",
+              "uso": "tienda",
+              "aviso": {
+                "fondo": "#C0392B",
+                "texto": "#FFFFFF"
+              },
+              "cortina": "cortina enrollable negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica negra; tercer piso de ladrillo",
+          "nota": "esquina con la Calle 86; imagen de Street View de ago. 2013",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         }
       ]
     },
@@ -882,10 +1059,27 @@
           "x": 648.3,
           "frente": 6.1,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#9A5A3E"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#6B4A2E"
+            },
+            {
+              "tipo": "ventana"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica negra",
+          "nota": "pisos altos retirados y pintados de beige",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120070016",
@@ -894,10 +1088,31 @@
           "x": 646.8,
           "frente": 6.1,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#D8C7A8"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "escalera exterior con baranda blanca",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120070015",
@@ -906,10 +1121,32 @@
           "x": 646.1,
           "frente": 3.8,
           "pisos_catastro_max": 4,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 4,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#A8603E"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica negra; último piso de bloque gris",
+          "nota": "parqueo de ladrillo en el andén",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120070014",
@@ -918,10 +1155,25 @@
           "x": 645,
           "frente": 3.3,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#B9CC8A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventana de madera blanca",
+          "techo": "alero de teja de barro",
+          "nota": "esquina con la calle que sube al oriente (placa de nomenclatura)",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030030",
@@ -930,10 +1182,29 @@
           "x": 640.4,
           "frente": 6.4,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E0704A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica negra; tercer piso de ladrillo",
+          "techo": "alero de lámina metálica sobre el andén",
+          "nota": "esquina con la Calle 88: taller de mecánica bajo un cobertizo de lámina con reja negra",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030029",
@@ -966,10 +1237,31 @@
           "x": 633.7,
           "frente": 5.8,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#A0583A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "lubricantes",
+              "aviso": {
+                "fondo": "#3F8F3A",
+                "texto": "#FFFFFF"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcones con baranda metálica blanca",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030024",
@@ -978,10 +1270,36 @@
           "x": 626.2,
           "frente": 22.6,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 1,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#ECEAE4"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "restaurante",
+              "aviso": {
+                "fondo": "#1B1B1B",
+                "texto": "#E23A2A"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "garaje",
+              "color": "#6E6E6E"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "alero de lámina metálica sobre el andén",
+          "nota": "comedor de almuerzos caseros con mesas bajo el alero",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030023",
@@ -990,10 +1308,26 @@
           "x": 624.4,
           "frente": 5.4,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#A8CDB8"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030022",
@@ -1002,10 +1336,32 @@
           "x": 627,
           "frente": 6.1,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E6E0D0"
+          },
+          "primer_piso": [
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#E6E6E6"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón de concreto con antepecho",
+          "nota": "retirada del andén, con antejardín y escalones",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030021",
@@ -1014,10 +1370,27 @@
           "x": 623.2,
           "frente": 4.9,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#C8C4BC"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "nota": "toldo rojo de un puesto de venta en el andén",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030019",
@@ -1026,10 +1399,35 @@
           "x": 620.5,
           "frente": 9.5,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#D6CDB8"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "desechables",
+              "aviso": {
+                "fondo": "#F2F0EC",
+                "texto": "#C42A2A"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#F2F0EC"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "nota": "sobre un talud con escalera de baranda metálica blanca",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030018",
@@ -1038,10 +1436,38 @@
           "x": 617.2,
           "frente": 5.8,
           "pisos_catastro_max": 1,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#3F6FB0",
+            "primer_piso": "#9A5A3E"
+          },
+          "primer_piso": [
+            {
+              "tipo": "garaje",
+              "color": "#6B4A2E"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#3A3A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "segundo piso de ventanales de vidrio; tercero de tabla con rayas azules y blancas y balcón",
+          "techo": "dos aguas de lámina metálica",
+          "nota": "el catastro le da un piso; en la calle tiene tres",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030017",
@@ -1062,10 +1488,27 @@
           "x": 606.9,
           "frente": 19,
           "pisos_catastro_max": 1,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#A0603F"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica blanca",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030015",
@@ -1074,10 +1517,37 @@
           "x": 605.9,
           "frente": 5.3,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#A0603F"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "tienda",
+              "aviso": {
+                "fondo": "#3A3A3A",
+                "texto": "#F2F0EC"
+              },
+              "cortina": "cortina enrollable gris"
+            },
+            {
+              "tipo": "local",
+              "uso": "tienda",
+              "aviso": {
+                "fondo": "#3A3A3A",
+                "texto": "#F2F0EC"
+              },
+              "cortina": "cortina enrollable gris"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "alero de lámina metálica sobre el andén; segundo piso blanco con baranda blanca",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030014",
@@ -1086,10 +1556,32 @@
           "x": 604.8,
           "frente": 4.8,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "concreto sin pintar",
+            "color": "#A8A6A0"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "repuestos",
+              "aviso": {
+                "fondo": "#F2F0EC",
+                "texto": "#2A4A9A"
+              },
+              "cortina": "cortina enrollable blanca"
+            },
+            {
+              "tipo": "garaje",
+              "color": "#6E6E6E"
+            }
           ],
-          "confianza": "pendiente"
+          "nota": "almacén de repuestos para carros",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030013",
@@ -1134,10 +1626,32 @@
           "x": 599.2,
           "frente": 5.8,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E0906A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "local",
+              "uso": "desechables",
+              "aviso": {
+                "fondo": "#F2F0EC",
+                "texto": "#C42A2A"
+              }
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "ventanas con reja negra",
+          "nota": "imagen de Street View de ago. 2013 (la única de este punto)",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030009",
@@ -1146,10 +1660,29 @@
           "x": 597.6,
           "frente": 9.3,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E4E2DC"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "garaje",
+              "color": "#8A6A3A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica negra; tercer piso de ladrillo",
+          "techo": "terraza con techo de lámina metálica",
+          "nota": "junto a un pasaje que sube al oriente; imagen de Street View de ago. 2013",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030063",
@@ -1170,10 +1703,27 @@
           "x": 597,
           "frente": 9.1,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 2,
+          "muro": {
+            "material": "ladrillo a la vista",
+            "color": "#9A5A3E"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#4A3A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "nota": "antejardín con cactus y muro bajo enchapado en piedra",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030066",
@@ -1182,10 +1732,34 @@
           "x": 595.5,
           "frente": 9.4,
           "pisos_catastro_max": 2,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#E8B864",
+            "primer_piso": "#A0583A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            },
+            {
+              "tipo": "puerta",
+              "color": "#2A2A2A"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "escalera exterior de ladrillo; tercer piso con baranda metálica blanca",
+          "techo": "alero de teja de barro",
+          "nota": "primer piso de ladrillo; rampa de ladrillo al andén",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030006",
@@ -1194,10 +1768,30 @@
           "x": 593.9,
           "frente": 7.1,
           "pisos_catastro_max": 3,
-          "fuente": [
-            "catastro"
+          "pisos_observados": 3,
+          "muro": {
+            "material": "repello pintado",
+            "color": "#F0EEE8",
+            "primer_piso": "#A0583A"
+          },
+          "primer_piso": [
+            {
+              "tipo": "puerta",
+              "color": "#4A3A2A"
+            },
+            {
+              "tipo": "ventana",
+              "reja": "negra"
+            }
           ],
-          "confianza": "pendiente"
+          "pisos_altos": "balcón con baranda metálica blanca; tercer piso de ladrillo",
+          "techo": "alero de teja de barro",
+          "nota": "primer piso de ladrillo",
+          "fuente": [
+            "catastro",
+            "sv"
+          ],
+          "confianza": "media"
         },
         {
           "cbml": "04120030053",
