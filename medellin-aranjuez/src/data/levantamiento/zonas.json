@@ -160,5 +160,77 @@
     "minZ": 420,
     "maxZ": 515,
     "tanda": 4
+  },
+  {
+    "id": "carrera-49-t5a",
+    "nombre": "Carrera 49 (Venezuela) al sur de la Calle 86: Calle 85C y la cuadra hasta la Carrera 49A, ambos costados",
+    "minX": 515,
+    "maxX": 628,
+    "minZ": 290,
+    "maxZ": 400,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-49-t5b",
+    "nombre": "Carrera 49 (Venezuela) entre la Carrera 49A y la Calle 84, ambos costados",
+    "minX": 498,
+    "maxX": 610,
+    "minZ": 400,
+    "maxZ": 500,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-49-t5c",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 84 y la Calle 83, ambos costados",
+    "minX": 480,
+    "maxX": 592,
+    "minZ": 500,
+    "maxZ": 600,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-49-t5d",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 83 y la Calle 82, ambos costados",
+    "minX": 462,
+    "maxX": 575,
+    "minZ": 600,
+    "maxZ": 700,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-49-t5e",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 82 y la Calle 81, ambos costados",
+    "minX": 450,
+    "maxX": 560,
+    "minZ": 700,
+    "maxZ": 774,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-52-t5a",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 82 y la segunda rama de la Calle 82, ambos costados",
+    "minX": -258,
+    "maxX": -170,
+    "minZ": 515,
+    "maxZ": 600,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-52-t5b",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 82 y la Calle 81 (y hasta la curva de la 80), ambos costados",
+    "minX": -275,
+    "maxX": -185,
+    "minZ": 600,
+    "maxZ": 690,
+    "tanda": 5
+  },
+  {
+    "id": "carrera-52-t5c",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 81 y el borde del mapa, pasada la Calle 80, ambos costados",
+    "minX": -292,
+    "maxX": -198,
+    "minZ": 690,
+    "maxZ": 774,
+    "tanda": 5
   }
 ]
