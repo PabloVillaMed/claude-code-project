@@ -105,27 +105,30 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // (tanda 3) cambian sus zonas (con dos filas de árboles en el lote arborizado
 // de la Carabobo), ocho edificios del final de la lista (su
 // fachada y sus escalones) y seis vendedores ambulantes de la Calle 92.
+// La tanda 4 (Carrera 49 de la Calle 90 a la 86 y Carabobo de la 89 a la 82)
+// cambia sus zonas, quince edificios del final de la lista y las casas viejas
+// que pisan los lotes del borde de sus cajas; carros, lugares y metro iguales.
 const EXPECTED = {
   4: {
-    all: '2c38bd5c2a88ef89',
-    counts: [16066, 20879, 260],
-    buildings: '3ffb6c79cf349af4',
-    props: '5463688d8c29a74f',
+    all: '8ce466c789161573',
+    counts: [16281, 20692, 260],
+    buildings: '89d07ea1dece7287',
+    props: 'ecd98ce780a86f75',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: '8c8f9105977c44df',
+    collision: '35463bbefb3365db',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '31f02eb23591bcb3',
-    counts: [16081, 21266, 255],
-    buildings: '78538ca64ada8232',
-    props: '36e3dd4e389da906',
+    all: 'daf4df333d1654ed',
+    counts: [16274, 21123, 255],
+    buildings: '72ac6f059101734a',
+    props: '57634693b8be9644',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: '08b8405be1c170ea',
+    collision: 'a98bd196b44a2ab7',
     metro: '8ef5eeef08119bb0',
   },
 };
