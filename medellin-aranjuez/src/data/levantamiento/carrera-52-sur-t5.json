@@ -254,18 +254,10 @@
             {
               "tipo": "puerta",
               "color": "#3A3A3A"
-            },
-            {
-              "tipo": "local",
-              "uso": "local",
-              "aviso": {
-                "fondo": "#E8C43A",
-                "texto": "#2A2A2A"
-              }
             }
           ],
           "pisos_altos": "balcón",
-          "nota": "casa azul",
+          "nota": "casa azul; al lado, un local de aviso amarillo que no cabe en el frente angosto del lote",
           "fuente": [
             "catastro",
             "sv"
@@ -791,5 +783,100 @@
         }
       ]
     }
-  ]
+  ],
+  "calle": {
+    "nota": "Lotes sin casas junto a la carrera (posición aproximada, ±5 m): los árboles grandes de la esquina del colegio con la Calle 81F, al occidente; al oriente, uno junto a los kioscos al sur del asadero y una fila en el frente del patio de los buses, que por lo demás queda abierto (sin buses ni marquesina).",
+    "elementos": [
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -221,
+        "z": 545,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -222,
+        "z": 552,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -204,
+        "z": 574,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -212,
+        "z": 614,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -213,
+        "z": 620,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -206,
+        "z": 620,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -215,
+        "z": 630,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -208,
+        "z": 630,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": -216,
+        "z": 638,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      }
+    ]
+  }
 }
