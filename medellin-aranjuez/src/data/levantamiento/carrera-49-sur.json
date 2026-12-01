@@ -1843,5 +1843,110 @@
         }
       ]
     }
-  ]
+  ],
+  "calle": {
+    "nota": "Costado occidental al sur de la Calle 86: no hay casas sino un parque con árboles grandes, un kiosco y una caseta de ladrillo, junto a las canchas. Árboles en el lote (posición aproximada, ±5 m).",
+    "elementos": [
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 576,
+        "z": 242,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 561,
+        "z": 242,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 576,
+        "z": 251,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 561,
+        "z": 251,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 576,
+        "z": 260,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 561,
+        "z": 260,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 576,
+        "z": 269,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 561,
+        "z": 269,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 551,
+        "z": 250,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      },
+      {
+        "tipo": "arbol",
+        "variante": "copa ancha",
+        "x": 551,
+        "z": 264,
+        "fuente": [
+          "sv"
+        ],
+        "precision_m": 5
+      }
+    ]
+  }
 }

@@ -112,25 +112,25 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // otros intentos); carros, lugares y metro iguales.
 const EXPECTED = {
   4: {
-    all: '87b15cc408743888',
-    counts: [16278, 20715, 260],
+    all: '9b24338ce75e92f6',
+    counts: [16278, 20724, 260],
     buildings: '7c8d305bf4f15105',
-    props: 'cadbf36e19a299e2',
+    props: 'd3f89f19b9528cb6',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: '975599f4080c4347',
+    collision: 'a7181e3146dbf8b9',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'a959f4d53b40f0e0',
-    counts: [16271, 21144, 255],
+    all: 'dd0528b12d49c4ce',
+    counts: [16271, 21153, 255],
     buildings: 'ca8344e090240e0a',
-    props: '50f6d39a50ce964c',
+    props: 'c0e0739f531f449e',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: '6aa313649c5f12f9',
+    collision: '32a4cd0202e809b6',
     metro: '8ef5eeef08119bb0',
   },
 };
