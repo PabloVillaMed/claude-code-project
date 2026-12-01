@@ -284,5 +284,67 @@
       "Levantamiento: proyecto Medellín: Aranjuez"
     ],
     "license": "CC BY-SA 4.0 (por los datos del catastro)"
+  },
+  {
+    "file": "carrera-49-sur-t5.json",
+    "use": "Levantamiento de la Carrera 49 (Venezuela) entre la Calle 86 y la Calle 81: predios, pisos, colores, primer piso y árboles de los lotes sin casas",
+    "name": "Levantamiento Carrera 49 sur (tanda 5)",
+    "sources": [
+      {
+        "name": "Catastro de Medellín, capa «Construcción»",
+        "url": "https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2",
+        "metadata": "https://www.medellin.gov.co/giscatalogacion/srv/api/records/906606a8-227b-47d6-a145-95b0f0d279c1",
+        "data": "huella por nivel, número de pisos, código de lote (cbml)",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "name": "OpenStreetMap",
+        "url": "https://www.openstreetmap.org/copyright",
+        "data": "vías, manzanas y paramento (ya en src/data/mapa.json)",
+        "license": "ODbL 1.0"
+      },
+      {
+        "name": "Observación visual anotada a mano (Google Street View, imágenes de sep. 2025)",
+        "data": "colores aproximados, materiales, usos del primer piso y elementos de la calle; no se copia ni se guarda ninguna imagen en el proyecto",
+        "license": "solo referencia (sin contenido copiado)"
+      }
+    ],
+    "authors": [
+      "Alcaldía de Medellín, Subsecretaría de Catastro",
+      "Colaboradores de OpenStreetMap",
+      "Levantamiento: proyecto Medellín: Aranjuez"
+    ],
+    "license": "CC BY-SA 4.0 (por los datos del catastro)"
+  },
+  {
+    "file": "carrera-52-sur-t5.json",
+    "use": "Levantamiento de la Carrera 52 (Carabobo) entre la Calle 82 y el borde del mapa (pasada la Calle 80): predios, pisos, colores y primer piso",
+    "name": "Levantamiento Carabobo sur (tanda 5)",
+    "sources": [
+      {
+        "name": "Catastro de Medellín, capa «Construcción»",
+        "url": "https://www.medellin.gov.co/servidormapas/rest/services/mapas_nacionales/VC_Catastro/MapServer/2",
+        "metadata": "https://www.medellin.gov.co/giscatalogacion/srv/api/records/906606a8-227b-47d6-a145-95b0f0d279c1",
+        "data": "huella por nivel, número de pisos, código de lote (cbml)",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "name": "OpenStreetMap",
+        "url": "https://www.openstreetmap.org/copyright",
+        "data": "vías, manzanas y paramento (ya en src/data/mapa.json)",
+        "license": "ODbL 1.0"
+      },
+      {
+        "name": "Observación visual anotada a mano (Google Street View, imágenes de sep. 2025)",
+        "data": "colores aproximados, materiales, usos del primer piso y elementos de la calle; no se copia ni se guarda ninguna imagen en el proyecto",
+        "license": "solo referencia (sin contenido copiado)"
+      }
+    ],
+    "authors": [
+      "Alcaldía de Medellín, Subsecretaría de Catastro",
+      "Colaboradores de OpenStreetMap",
+      "Levantamiento: proyecto Medellín: Aranjuez"
+    ],
+    "license": "CC BY-SA 4.0 (por los datos del catastro)"
   }
 ]
