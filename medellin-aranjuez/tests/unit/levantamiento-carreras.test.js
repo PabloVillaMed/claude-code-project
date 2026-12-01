@@ -77,9 +77,11 @@ describe('levantamiento de la Carrera 49 y la Carabobo', () => {
     }
   });
 
-  it('los árboles del lote arborizado de la Carabobo quedan en su sitio', () => {
-    const arboles = CARRERA_52.calle.elementos.filter((e) => e.tipo === 'arbol');
-    const puestos = arboles.filter((e) => city.props.some((p) => p.survey && p.type === 'tree' && p.x === e.x && p.z === e.z));
-    expect(puestos.length).toBeGreaterThan(arboles.length * 0.8);
+  it('los árboles del lote arborizado y del talud de la Carabobo quedan en su sitio', () => {
+    for (const z of [CARRERA_52, CARRERA_52_SUR]) {
+      const arboles = z.calle.elementos.filter((e) => e.tipo === 'arbol');
+      const puestos = arboles.filter((e) => city.props.some((p) => p.survey && p.type === 'tree' && p.x === e.x && p.z === e.z));
+      expect(puestos.length, z.zona).toBeGreaterThan(arboles.length * 0.8);
+    }
   });
 });

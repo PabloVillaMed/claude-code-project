@@ -91,7 +91,7 @@
   },
   {
     "id": "carrera-49-t4b",
-    "nombre": "Carrera 49 (Venezuela) alrededor de la Calle 89, ambos costados",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 89 y la Calle 88, ambos costados",
     "minX": 599,
     "maxX": 704,
     "minZ": -20,
@@ -136,7 +136,7 @@
   },
   {
     "id": "carrera-52-t4c",
-    "nombre": "Carrera 52 (Carabobo) al sur de la Calle 85 (primera curva), ambos costados",
+    "nombre": "Carrera 52 (Carabobo) al sur de la Calle 85, primera curva, ambos costados",
     "minX": -205,
     "maxX": -95,
     "minZ": 260,
@@ -145,7 +145,7 @@
   },
   {
     "id": "carrera-52-t4d",
-    "nombre": "Carrera 52 (Carabobo) entre la curva y la Calle 83, ambos costados",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 85 y la 82, segunda curva, ambos costados",
     "minX": -215,
     "maxX": -125,
     "minZ": 330,
@@ -154,7 +154,7 @@
   },
   {
     "id": "carrera-52-t4e",
-    "nombre": "Carrera 52 (Carabobo) hasta la Calle 82, ambos costados",
+    "nombre": "Carrera 52 (Carabobo) hasta la esquina de la Calle 82, ambos costados",
     "minX": -250,
     "maxX": -160,
     "minZ": 420,
