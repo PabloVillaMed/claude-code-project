@@ -249,8 +249,12 @@ test('en una cinemática, tocar la pantalla la salta', async () => {
   expect((await ts()).buttons).toEqual([]);
   await frames(5);
   await tap(420, 200);
-  // Tras saltar queda la tarjeta de título (unos 3 s) y vuelve el juego.
-  await page.waitForFunction(() => !window.__game.story().cinematic, null, { timeout: 120000 });
+  // El toque la salta: empieza la tarjeta de título (3,2 s de juego) y vuelve el juego.
+  await page.waitForFunction(() => !window.__game.story().cinematic || !!window.__gameInstance.storyDir.cinematic?.ending, null, { timeout: 60000 });
+  // Con ?autotest cada cuadro avanza 0,05 s: la tarjeta son 64 cuadros, y sin
+  // GPU el juego dibuja a 1–2 cuadros por segundo. Se adelanta con advance.
+  await G(() => window.__game.advance(3.5));
+  await page.waitForFunction(() => !window.__game.story().cinematic, null, { timeout: 60000 });
   await page.waitForFunction(() => window.__gameInstance.touch.state().mode === 'pie', null, { timeout: 60000 });
   expect(errors).toEqual([]);
 });
