@@ -79,5 +79,86 @@
     "minZ": -240,
     "maxZ": -40,
     "tanda": 3
+  },
+  {
+    "id": "carrera-49-t4a",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 90 y la Calle 89 (mitad norte), ambos costados",
+    "minX": 628,
+    "maxX": 722,
+    "minZ": -95,
+    "maxZ": -20,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-49-t4b",
+    "nombre": "Carrera 49 (Venezuela) alrededor de la Calle 89, ambos costados",
+    "minX": 599,
+    "maxX": 704,
+    "minZ": -20,
+    "maxZ": 75,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-49-t4c",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 88 y la Calle 87, ambos costados",
+    "minX": 564,
+    "maxX": 675,
+    "minZ": 75,
+    "maxZ": 175,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-49-t4d",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 87 y la Calle 86 (y la cuadra oriental hasta la 85), ambos costados",
+    "minX": 544,
+    "maxX": 640,
+    "minZ": 175,
+    "maxZ": 290,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-52-t4a",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 89 y la Calle 88, ambos costados",
+    "minX": -181,
+    "maxX": -90,
+    "minZ": -40,
+    "maxZ": 95,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-52-t4b",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 88 y la Calle 85, ambos costados",
+    "minX": -170,
+    "maxX": -82,
+    "minZ": 95,
+    "maxZ": 260,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-52-t4c",
+    "nombre": "Carrera 52 (Carabobo) al sur de la Calle 85 (primera curva), ambos costados",
+    "minX": -205,
+    "maxX": -95,
+    "minZ": 260,
+    "maxZ": 330,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-52-t4d",
+    "nombre": "Carrera 52 (Carabobo) entre la curva y la Calle 83, ambos costados",
+    "minX": -215,
+    "maxX": -125,
+    "minZ": 330,
+    "maxZ": 420,
+    "tanda": 4
+  },
+  {
+    "id": "carrera-52-t4e",
+    "nombre": "Carrera 52 (Carabobo) hasta la Calle 82, ambos costados",
+    "minX": -250,
+    "maxX": -160,
+    "minZ": 420,
+    "maxZ": 515,
+    "tanda": 4
   }
 ]
