@@ -43,5 +43,41 @@
     "minZ": -292,
     "maxZ": -226,
     "tanda": 2
+  },
+  {
+    "id": "carrera-49",
+    "nombre": "Carrera 49 (Venezuela) entre la Calle 93 y la Calle 90, ambos costados",
+    "minX": 655,
+    "maxX": 728,
+    "minZ": -362,
+    "maxZ": -95,
+    "tanda": 3
+  },
+  {
+    "id": "carrera-52-norte",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 94 y la Transversal 92A, ambos costados",
+    "minX": -72,
+    "maxX": -8,
+    "minZ": -545,
+    "maxZ": -430,
+    "tanda": 3
+  },
+  {
+    "id": "carrera-52-centro",
+    "nombre": "Carrera 52 (Carabobo) entre la Transversal 92A y la Calle 91, ambos costados",
+    "minX": -112,
+    "maxX": -30,
+    "minZ": -430,
+    "maxZ": -240,
+    "tanda": 3
+  },
+  {
+    "id": "carrera-52-sur",
+    "nombre": "Carrera 52 (Carabobo) entre la Calle 91 y la Calle 89, ambos costados",
+    "minX": -175,
+    "maxX": -75,
+    "minZ": -240,
+    "maxZ": -40,
+    "tanda": 3
   }
 ]
