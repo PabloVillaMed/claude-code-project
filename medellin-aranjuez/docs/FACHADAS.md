@@ -269,6 +269,10 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
     almuerzos, repuestos y casas de tres pisos de ladrillo y repello. Entre la
     88 y la 87, al occidente, el catastro voltea los lotes hacia la calle de
     atrás: la carrera ve sus culatas (pendiente).
+  - Al occidente de la 49, al sur de la Calle 86, la caja cubre un parque con
+    árboles grandes, un kiosco y una caseta, junto a las canchas: sus casas
+    inventadas desaparecen y el levantamiento siembra diez árboles
+    (`calle.elementos` de `carrera-49-sur.json`).
   - La Carabobo al sur de la 89 tiene un colegio y un talud arborizado al
     oriente (dos filas de árboles en `calle.elementos`, apartadas de la
     entrada de la talabartería); entre la 86 y la 85, casas con antejardín y
