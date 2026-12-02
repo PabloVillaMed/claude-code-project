@@ -150,7 +150,8 @@ const CLIPS = [
   { name: 'listen', file: 'static/{g}_gestic_listen_neutral_01', kind: 'loop', range: { m: [3, 9], f: [3, 9] } },
   // (f_dancing_neutral existe, pero su tempo no se pudo medir con confianza y
   // game/clubLife.js acompasa este clip a la música con el tempo del de hombre.)
-  { name: 'dance', m: 'static/m_dancing_neutral', kind: 'loop', range: [4, 10] },
+  // Mujer: f_dancing_cool (ocho pasos de 0,80 s; game/clubLife.js CLIP_BAILE.bpmF).
+  { name: 'dance', m: 'static/m_dancing_neutral', f: 'static/f_dancing_cool', kind: 'loop', range: { m: [4, 10], f: [4, 10.4] } },
   // Sentado en una silla.
   { name: 'sit_idle', file: 'static/{g}_sit_chair_idle_relaxed_01', kind: 'loop', range: { m: [2, 10], f: [2, 10] } },
   { name: 'sit_look', file: 'static/{g}_sit_chair_idle_look_around', kind: 'once' },
