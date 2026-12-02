@@ -31,7 +31,7 @@ export class VehicleEntity {
     // Variante (modelo, medidas y motor) y color al azar según el tipo.
     const variant = opts.variant ?? pickVariant(type, world.rng.next, opts.kind ?? 'parked');
     this.state = createVehicleState(type, x, z, heading, groundHeight, variant);
-    this.view = new VehicleView(type, { color: randomPaint(type, world.rng.next), ...opts, variant: this.state.variant });
+    this.view = new VehicleView(type, { color: randomPaint(type, world.rng.next, this.state.variant), ...opts, variant: this.state.variant });
     world.scene.add(this.view.group);
     this.kind = opts.kind ?? 'parked';
     this.agent = opts.agent ?? null;
