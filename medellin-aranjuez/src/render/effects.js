@@ -633,9 +633,9 @@ export class Effects {
       const c = colores[i % colores.length];
       const a = Math.random() * Math.PI * 2;
       const h = (0.5 + Math.random() * 1.8) * k;
-      const size = 0.05 + Math.random() * 0.08;
+      const size = 0.08 + Math.random() * 0.11;
       const at = { x: pos.x + (Math.random() - 0.5) * 0.25, y: pos.y + Math.random() * 0.15, z: pos.z + (Math.random() - 0.5) * 0.25 };
-      this.puff(at, size, c, 0.95, 1 + Math.random() * 2.4 * k, 2.6 + Math.random() * 2.2, {
+      this.puff(at, size, c, 1, 1 + Math.random() * 2.4 * k, 3.5 + Math.random() * 2.5, {
         liso: true,
         grav: 9.8,
         drag: 0.5,
