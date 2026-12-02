@@ -59,29 +59,82 @@ function merged(parts) {
 
 const vcMat = () => mat('vc', { vertexColors: true, roughness: 0.75 });
 
-// Colores de ropa tendida: camisetas, toallas, sábanas y jeans.
-export const GARMENT_COLORS = [0xf2efe6, 0xc0392b, 0x2e5e8c, 0xe8c547, 0x5f8f4e, 0xd98cb3, 0x34495e, 0xf39c52, 0x8e44ad, 0x6d8fb3];
-
 // ------------------------------------------------------------------ ropa
-/** Prenda colgada: tela que cuelga desde el origen (arriba) hacia abajo. */
-function garmentGeo() {
-  return once('garment', () => {
-    const g = new THREE.PlaneGeometry(0.46, 0.56, 2, 3);
-    // Un poco abombada, como tela.
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(((p.getX(i) + 0.23) / 0.46) * Math.PI) * 0.03 * (1 - (p.getY(i) + 0.28) / 0.56));
-    g.translate(0, -0.28, 0);
-    g.computeVertexNormals();
-    return g;
-  });
+/** Tela colgada: rejilla del plano (x, y) con caída suave (abombada, con pliegues). */
+function tela(w, h, sx, sy, x0 = 0, y0 = 0, onda = 0.03, pliegues = 2) {
+  const g = new THREE.PlaneGeometry(w, h, sx, sy);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = (p.getX(i) + w / 2) / w;
+    const v = (h / 2 - p.getY(i)) / h; // 0 arriba, 1 abajo
+    // Abombada al medio y con pliegues verticales que crecen hacia abajo.
+    p.setZ(i, Math.sin(u * Math.PI) * onda * (0.4 + v) + Math.sin(u * Math.PI * 2 * pliegues) * onda * 0.35 * v);
+  }
+  g.translate(x0, y0 - h / 2, 0);
+  g.computeVertexNormals();
+  return g;
 }
+
+/** Une geometrías (posición, normal y uv) sin índice. */
+function unir(parts) {
+  const flat = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+  const out = mergeGeometries(flat);
+  for (const g of parts) g.dispose();
+  for (const g of flat) if (!parts.includes(g)) g.dispose();
+  return out;
+}
+
+/**
+ * Prendas colgadas desde el origen (la cuerda) hacia abajo, en el plano XY
+ * mirando a +Z: camiseta con mangas, jean de dos botas, toalla doblada
+ * sobre la cuerda y un par de medias.
+ */
+const PRENDAS = {
+  camiseta: () =>
+    unir([
+      tela(0.42, 0.56, 4, 6, 0, -0.01, 0.03, 2),
+      tela(0.13, 0.15, 1, 2, -0.255, -0.02, 0.015, 1).rotateZ(-0.35),
+      tela(0.13, 0.15, 1, 2, 0.255, -0.02, 0.015, 1).rotateZ(0.35),
+    ]),
+  pantalon: () =>
+    unir([
+      tela(0.38, 0.1, 3, 1, 0, 0, 0.012, 1),
+      tela(0.17, 0.72, 2, 6, -0.1, -0.09, 0.02, 1).rotateZ(0.02),
+      tela(0.17, 0.72, 2, 6, 0.1, -0.09, 0.02, 1).rotateZ(-0.02),
+    ]),
+  toalla: () => {
+    // Doblada sobre la cuerda: el lado de adelante más largo que el de atrás.
+    const fr = tela(0.5, 0.42, 4, 4, 0, 0, 0.02, 3).translate(0, 0, 0.012);
+    const at = tela(0.5, 0.28, 4, 3, 0, 0, 0.015, 3).translate(0, 0, -0.012);
+    const lomo = new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6, 1, true).rotateZ(Math.PI / 2);
+    return unir([fr, at, lomo]);
+  },
+  medias: () =>
+    unir([
+      tela(0.08, 0.24, 1, 3, -0.07, 0, 0.008, 1),
+      tela(0.11, 0.06, 1, 1, -0.085, -0.21, 0.006, 1),
+      tela(0.08, 0.24, 1, 3, 0.07, 0, 0.008, 1),
+      tela(0.11, 0.06, 1, 1, 0.085, -0.21, 0.006, 1),
+    ]),
+};
+/** Ancho (m) que ocupa cada prenda en la cuerda. */
+const ANCHO_PRENDA = { camiseta: 0.56, pantalon: 0.42, toalla: 0.54, medias: 0.32 };
+/** Orden en que se tienden (se repite): lo de todos los días. */
+const ORDEN_PRENDAS = ['camiseta', 'pantalon', 'toalla', 'camiseta', 'medias', 'camiseta', 'pantalon', 'toalla'];
+const garmentGeo = (tipo = 'camiseta') => once(`prenda:${tipo}`, PRENDAS[tipo]);
+
+// Colores de ropa tendida: camisetas, toallas y sábanas; los jeans van en azules.
+export const GARMENT_COLORS = [0xf2efe6, 0xc0392b, 0x2e5e8c, 0xe8c547, 0x5f8f4e, 0xd98cb3, 0x34495e, 0xf39c52, 0x8e44ad, 0x6d8fb3];
+const JEANS = [0x3e5f8a, 0x2c3e57, 0x6d8fb3, 0x1f2a3a];
+const GANCHOS = [0xe0473c, 0x3aa0d8, 0xf0c419, 0x7bc043];
 
 const garmentMat = () => mat('garment', { side: THREE.DoubleSide, roughness: 0.95 });
 
 /**
- * Cuerda de ropa en un balcón: dos palitos, la cuerda, las prendas
- * (InstancedMesh con color por prenda) y el platón de ropa en el piso.
- * a, b: extremos de la cuerda (mundo, a la altura de la cuerda).
+ * Cuerda de ropa en un balcón: dos palitos, la cuerda con su comba, las
+ * prendas (una InstancedMesh por forma, con color por prenda), los ganchos
+ * y el platón de ropa en el piso. a, b: extremos de la cuerda (mundo, a la
+ * altura de la cuerda).
  */
 export function buildClothesline(a, b, floorY, basketPos, seed = 0) {
   const g = new THREE.Group();
@@ -90,24 +143,65 @@ export function buildClothesline(a, b, floorY, basketPos, seed = 0) {
   const mid = a.clone().add(b).multiplyScalar(0.5);
   g.position.copy(mid);
   g.lookAt(b.x, mid.y, b.z); // +Z local hacia b
-  // Cuerda (a lo largo de Z local) y palitos que la sostienen desde la baranda.
+  // Comba de la cuerda: parábola que baja `comba` m en el medio.
+  const comba = Math.min(0.12, 0.035 * len);
+  const caida = (t) => 4 * comba * t * (1 - t);
   const hLine = a.y - floorY;
+  const pts = [];
+  for (let k = 0; k <= 12; k++) {
+    const t = k / 12;
+    pts.push(new THREE.Vector3(0, -caida(t), -len / 2 + t * len));
+  }
   const frame = merged([
-    [new THREE.CylinderGeometry(0.006, 0.006, len, 4).rotateX(Math.PI / 2), 0xe8e4da],
+    [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.005, 4, false), 0xe8e4da],
     [new THREE.CylinderGeometry(0.015, 0.015, hLine - 0.95, 5).translate(0, -(hLine - 0.95) / 2, -len / 2), 0x6b5a45],
     [new THREE.CylinderGeometry(0.015, 0.015, hLine - 0.95, 5).translate(0, -(hLine - 0.95) / 2, len / 2), 0x6b5a45],
   ]);
   const line = new THREE.Mesh(frame, vcMat());
   line.castShadow = false;
   g.add(line);
-  // Prendas: hasta 9 espacios a lo largo de la cuerda.
-  const slots = Math.max(2, Math.min(9, Math.floor(len / 0.52)));
-  const inst = new THREE.InstancedMesh(garmentGeo(), garmentMat(), slots);
-  inst.castShadow = true;
-  inst.count = 0;
+  // Espacios a lo largo de la cuerda, cada uno con su prenda (según el ancho de cada una).
+  const tipos = [];
+  let usado = 0;
+  for (let i = 0; tipos.length < 12; i++) {
+    const t = ORDEN_PRENDAS[(seed + i) % ORDEN_PRENDAS.length];
+    if (usado + ANCHO_PRENDA[t] > len - 0.1) break;
+    tipos.push(t);
+    usado += ANCHO_PRENDA[t];
+  }
+  if (tipos.length < 2) {
+    tipos.splice(0, tipos.length, 'medias', 'medias');
+    usado = 2 * ANCHO_PRENDA.medias;
+  }
+  const slots = tipos.length;
+  const hueco = Math.max(0, (len - usado) / slots);
+  const centros = [];
+  let z = -len / 2;
+  for (const t of tipos) {
+    const w = ANCHO_PRENDA[t] + hueco;
+    centros.push(z + w / 2);
+    z += w;
+  }
+  const colorDe = (i) => (tipos[i] === 'pantalon' ? JEANS[(seed + i) % JEANS.length] : GARMENT_COLORS[(seed + i * 3) % GARMENT_COLORS.length]);
   const col = new THREE.Color();
-  for (let i = 0; i < slots; i++) inst.setColorAt(i, col.set(GARMENT_COLORS[(seed + i * 3) % GARMENT_COLORS.length]));
-  g.add(inst);
+  const insts = {};
+  for (const t of new Set(tipos)) {
+    const im = new THREE.InstancedMesh(garmentGeo(t), garmentMat(), slots);
+    im.castShadow = true;
+    im.count = 0;
+    im.setColorAt(0, col.set(0xffffff));
+    g.add(im);
+    insts[t] = im;
+  }
+  // Ganchos de ropa: dos por prenda (la toalla no los necesita: va doblada).
+  const ganchos = new THREE.InstancedMesh(
+    once('gancho', () => new THREE.BoxGeometry(0.012, 0.055, 0.016).translate(0, -0.012, 0)),
+    mat('gancho', { roughness: 0.5 }),
+    slots * 2,
+  );
+  ganchos.count = 0;
+  ganchos.setColorAt(0, col.set(0xffffff));
+  g.add(ganchos);
   // Platón plástico con ropa (en coordenadas de mundo -> locales del grupo).
   const basket = new THREE.Mesh(
     once('basket', () =>
@@ -122,60 +216,110 @@ export function buildClothesline(a, b, floorY, basketPos, seed = 0) {
   g.add(basket);
   g.updateMatrixWorld(true);
   basket.position.copy(g.worldToLocal(basketPos.clone()));
-  // La que va en la mano mientras la cuelga.
-  const hand = new THREE.Mesh(garmentGeo(), garmentMat().clone());
+  // La que va en la mano mientras la cuelga (toma la forma de la que sigue: formaMano).
+  const hand = new THREE.Mesh(garmentGeo('camiseta'), garmentMat().clone());
   hand.visible = false;
   hand.castShadow = true;
   hand.name = 'prenda-mano';
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const pv = new THREE.Vector3();
+  const Y = new THREE.Vector3(0, 1, 0);
   const api = {
     group: g,
     slots,
     len,
-    inst,
+    inst: insts,
     hand,
-    /** Punto (mundo) del espacio i de la cuerda. */
+    /** Punto (mundo) del espacio i de la cuerda (con la comba). */
     slotWorld(i, out = new THREE.Vector3()) {
-      const t = (i + 0.5) / slots;
-      return out.copy(a).lerp(b, t);
+      const t = (centros[Math.min(i, slots - 1)] + len / 2) / len;
+      out.copy(a).lerp(b, t);
+      out.y -= caida(t);
+      return out;
     },
     /** Cuántas prendas cuelgan (las primeras `n` de la cuerda). */
     setHung(n) {
-      const m = new THREE.Matrix4();
-      const q = new THREE.Quaternion();
-      const s = new THREE.Vector3(1, 1, 1);
-      const p = new THREE.Vector3();
-      inst.count = Math.min(slots, n);
-      for (let i = 0; i < inst.count; i++) {
-        p.set(0, 0, -len / 2 + ((i + 0.5) / slots) * len);
-        // Cara hacia la calle: la prenda en el plano de la cuerda.
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 + ((i * 7919) % 10) * 0.012);
-        s.set(0.8 + ((i * 31) % 5) * 0.08, 0.75 + ((i * 17) % 4) * 0.12, 1);
-        inst.setMatrixAt(i, m.compose(p, q, s));
+      const k = Math.min(slots, n);
+      for (const im of Object.values(insts)) im.count = 0;
+      ganchos.count = 0;
+      for (let i = 0; i < k; i++) {
+        const t = (centros[i] + len / 2) / len;
+        pv.set(0, -caida(t), centros[i]);
+        // Cara hacia la calle: la prenda en el plano de la cuerda, apenas torcida.
+        q.setFromAxisAngle(Y, Math.PI / 2 + (((i * 7919) % 10) - 5) * 0.012);
+        sc.set(0.92 + ((i * 31) % 5) * 0.03, 0.9 + ((i * 17) % 4) * 0.05, 1);
+        const im = insts[tipos[i]];
+        const j = im.count++;
+        im.setMatrixAt(j, m.compose(pv, q, sc));
+        im.setColorAt(j, col.set(colorDe(i)));
+        if (tipos[i] !== 'toalla') {
+          const media = ANCHO_PRENDA[tipos[i]] * 0.36;
+          for (const sg of [-1, 1]) {
+            const gj = ganchos.count++;
+            ganchos.setMatrixAt(gj, m.makeTranslation(0, -caida(t) + 0.004, centros[i] + sg * media));
+            ganchos.setColorAt(gj, col.set(GANCHOS[(seed + i + (sg > 0 ? 1 : 0)) % GANCHOS.length]));
+          }
+        }
       }
-      inst.instanceMatrix.needsUpdate = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      for (const im of [...Object.values(insts), ganchos]) {
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      }
     },
     colorOf(i) {
-      return GARMENT_COLORS[(seed + i * 3) % GARMENT_COLORS.length];
+      return colorDe(Math.min(i, slots - 1));
+    },
+    /** Pone en la mano la prenda del espacio i (su forma). */
+    formaMano(i) {
+      hand.geometry = garmentGeo(tipos[Math.min(i, slots - 1)]);
     },
   };
   return api;
 }
 
 // ------------------------------------------------------------------ escoba
-/** Escoba: palo de madera desde el origen (cerdas) hasta +Y 1.25 m. */
-export function broomMesh() {
-  const geo = once('broom', () =>
-    merged([
-      [new THREE.CylinderGeometry(0.013, 0.013, 1.2, 6).translate(0, 0.66, 0), 0xb08d5a],
-      [new THREE.BoxGeometry(0.3, 0.05, 0.05).translate(0, 0.07, 0), 0x2f6fb5],
-      [new THREE.BoxGeometry(0.28, 0.07, 0.035).translate(0, 0.02, 0), 0xd8c070],
-    ]),
-  );
-  const m = new THREE.Mesh(geo, vcMat());
-  m.castShadow = true;
-  m.name = 'escoba';
-  return m;
+/** Colores de escoba plástica: cabeza y mechones. */
+const ESCOBAS = [
+  [0xd23b2e, 0xe6c35a],
+  [0x2f6fb5, 0xd8c070],
+  [0x3f9a4b, 0xe3d27a],
+];
+
+/**
+ * Escoba plástica de las de la tienda: cerdas en mechones (más abiertas
+ * abajo), cabeza de color con su rosca, palo pintado y tapa con argolla
+ * para colgarla. Origen en las cerdas, palo hacia +Y hasta 1,25 m.
+ */
+export function broomMesh(variante = 0) {
+  const v = ((variante % ESCOBAS.length) + ESCOBAS.length) % ESCOBAS.length;
+  const [cabeza, cerda] = ESCOBAS[v];
+  const geo = once(`broom:${v}`, () => {
+    const parts = [];
+    // Mechones: una fila de cuñas, un poco abiertas en abanico.
+    const n = 11;
+    for (let k = 0; k < n; k++) {
+      const u = k / (n - 1) - 0.5;
+      const mech = new THREE.CylinderGeometry(0.012, 0.016, 0.085, 4, 1).scale(1, 1, 1.6).translate(0, 0.0425, 0);
+      mech.rotateZ(-u * 0.35);
+      mech.translate(u * 0.25, 0, 0);
+      parts.push([mech, k % 2 ? cerda : new THREE.Color(cerda).multiplyScalar(0.88).getHex()]);
+    }
+    // Cabeza: bloque de bordes redondeados (cápsula aplastada).
+    parts.push([new THREE.CapsuleGeometry(0.024, 0.25, 3, 8).rotateZ(Math.PI / 2).scale(1, 1, 0.85).translate(0, 0.1, 0), cabeza]);
+    // Rosca (cono) y palo pintado.
+    parts.push([new THREE.CylinderGeometry(0.014, 0.024, 0.07, 8).translate(0, 0.155, 0), cabeza]);
+    parts.push([new THREE.CylinderGeometry(0.0115, 0.0115, 1.05, 8).translate(0, 0.705, 0), 0xd9d4c8]);
+    // Tapa del palo con su argolla.
+    parts.push([new THREE.CylinderGeometry(0.014, 0.0125, 0.05, 8).translate(0, 1.225, 0), cabeza]);
+    parts.push([new THREE.TorusGeometry(0.014, 0.004, 4, 10).translate(0, 1.262, 0), cabeza]);
+    return merged(parts);
+  });
+  const mesh = new THREE.Mesh(geo, vcMat());
+  mesh.castShadow = true;
+  mesh.name = 'escoba';
+  return mesh;
 }
 
 // ------------------------------------------------------------------ balón

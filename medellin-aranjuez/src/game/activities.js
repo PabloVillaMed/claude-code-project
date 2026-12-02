@@ -444,6 +444,7 @@ class Ropa extends Activity {
       hand.position.y += 0.02;
       hand.rotation.set(0, this.ped.sim.yaw, 0);
       hand.material.color.setHex(this.line.colorOf(this.hung));
+      this.line.formaMano?.(this.hung);
     }
   }
 
@@ -527,7 +528,7 @@ class Barrer extends Activity {
   constructor(mgr, s) {
     super(mgr, s);
     this.ped = this.spawn(s.x, s.z, s.yaw, { female: this.rng.chance(0.7) });
-    this.broom = broomMesh();
+    this.broom = broomMesh(this.rng.int(0, 2));
     this.ped.rig.root.add(this.broom);
     this.dirSign = 1;
     this.sw = this.rng.next() * 5;
