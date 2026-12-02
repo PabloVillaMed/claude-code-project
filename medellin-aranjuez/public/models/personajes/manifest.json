@@ -1,0 +1,288 @@
+{
+  "jugador": {
+    "file": "models/personajes/jugador.glb",
+    "use": "jugador (hombre)",
+    "name": "Adults/Male_Adult_16",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_16"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 357684
+  },
+  "civil-m1": {
+    "file": "models/personajes/civil-m1.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_01",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_01"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 397732
+  },
+  "civil-m2": {
+    "file": "models/personajes/civil-m2.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_06",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_06"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 428080
+  },
+  "civil-m3": {
+    "file": "models/personajes/civil-m3.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_12",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_12"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 359520
+  },
+  "civil-m4": {
+    "file": "models/personajes/civil-m4.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_05",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_05"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 396272
+  },
+  "civil-f1": {
+    "file": "models/personajes/civil-f1.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_08",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_08"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 407448
+  },
+  "civil-f2": {
+    "file": "models/personajes/civil-f2.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_12",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_12"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 392696
+  },
+  "civil-f3": {
+    "file": "models/personajes/civil-f3.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Party_02",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Party_02"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 493784
+  },
+  "civil-f4": {
+    "file": "models/personajes/civil-f4.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_03",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_03"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 434328
+  },
+  "civil-m5": {
+    "file": "models/personajes/civil-m5.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_02",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_02"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 357192
+  },
+  "civil-m6": {
+    "file": "models/personajes/civil-m6.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_08",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_08"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 368320
+  },
+  "civil-m7": {
+    "file": "models/personajes/civil-m7.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_14",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_14"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 280676
+  },
+  "civil-m8": {
+    "file": "models/personajes/civil-m8.glb",
+    "use": "civil (hombre)",
+    "name": "Adults/Male_Adult_20",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_20"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 282036
+  },
+  "civil-f5": {
+    "file": "models/personajes/civil-f5.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_05",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_05"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 473028
+  },
+  "civil-f6": {
+    "file": "models/personajes/civil-f6.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_07",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_07"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 405700
+  },
+  "civil-f7": {
+    "file": "models/personajes/civil-f7.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_02",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_02"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 420472
+  },
+  "civil-f8": {
+    "file": "models/personajes/civil-f8.glb",
+    "use": "civil (mujer)",
+    "name": "Adults/Female_Adult_14",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_14"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 533664
+  },
+  "policia-1": {
+    "file": "models/personajes/policia-1.glb",
+    "use": "policía (hombre)",
+    "name": "Professions/Police_Male_01",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Professions/Police_Male_01"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 320872
+  },
+  "policia-2": {
+    "file": "models/personajes/policia-2.glb",
+    "use": "policía (hombre)",
+    "name": "Professions/Police_Male_03",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Professions/Police_Male_03"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 403580
+  },
+  "pandilla-1": {
+    "file": "models/personajes/pandilla-1.glb",
+    "use": "pandillero (hombre)",
+    "name": "Adults/Male_Adult_18",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_18"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 276604
+  },
+  "pandilla-2": {
+    "file": "models/personajes/pandilla-2.glb",
+    "use": "pandillero (hombre)",
+    "name": "Adults/Male_Adult_10",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_10"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 357712
+  },
+  "animaciones": {
+    "file": "models/personajes/animaciones.glb",
+    "use": "clips de captura de movimiento (hombre y mujer)",
+    "name": "Microsoft Rocketbox Animations",
+    "sources": [
+      "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Animations"
+    ],
+    "authors": [
+      "Microsoft (equipo original de Rocketbox Studios)"
+    ],
+    "license": "MIT",
+    "bytes": 497076
+  }
+}

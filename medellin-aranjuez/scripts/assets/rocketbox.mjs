@@ -79,6 +79,15 @@ export const AVATARS = [
   { id: 'civil-f2', src: 'Adults/Female_Adult_12', gender: 'f', role: 'civil' },
   { id: 'civil-f3', src: 'Adults/Female_Party_02', gender: 'f', role: 'civil' },
   { id: 'civil-f4', src: 'Adults/Female_Adult_03', gender: 'f', role: 'civil' },
+  // Más gente en la calle (dic. 2026).
+  { id: 'civil-m5', src: 'Adults/Male_Adult_02', gender: 'm', role: 'civil' },
+  { id: 'civil-m6', src: 'Adults/Male_Adult_08', gender: 'm', role: 'civil' },
+  { id: 'civil-m7', src: 'Adults/Male_Adult_14', gender: 'm', role: 'civil' },
+  { id: 'civil-m8', src: 'Adults/Male_Adult_20', gender: 'm', role: 'civil' },
+  { id: 'civil-f5', src: 'Adults/Female_Adult_05', gender: 'f', role: 'civil' },
+  { id: 'civil-f6', src: 'Adults/Female_Adult_07', gender: 'f', role: 'civil' },
+  { id: 'civil-f7', src: 'Adults/Female_Adult_02', gender: 'f', role: 'civil' },
+  { id: 'civil-f8', src: 'Adults/Female_Adult_14', gender: 'f', role: 'civil' },
   { id: 'policia-1', src: 'Professions/Police_Male_01', gender: 'm', role: 'police', vest: true, recolor: [
       { material: 'body', hue: [180, 260], minSat: 0.12, color: OLIVE },
       { material: 'head', hue: [185, 250], minSat: 0.25, color: OLIVE },
@@ -141,7 +150,8 @@ const CLIPS = [
   { name: 'listen', file: 'static/{g}_gestic_listen_neutral_01', kind: 'loop', range: { m: [3, 9], f: [3, 9] } },
   // (f_dancing_neutral existe, pero su tempo no se pudo medir con confianza y
   // game/clubLife.js acompasa este clip a la música con el tempo del de hombre.)
-  { name: 'dance', m: 'static/m_dancing_neutral', kind: 'loop', range: [4, 10] },
+  // Mujer: f_dancing_cool (ocho pasos de 0,80 s; game/clubLife.js CLIP_BAILE.bpmF).
+  { name: 'dance', m: 'static/m_dancing_neutral', f: 'static/f_dancing_cool', kind: 'loop', range: { m: [4, 10], f: [4, 10.4] } },
   // Sentado en una silla.
   { name: 'sit_idle', file: 'static/{g}_sit_chair_idle_relaxed_01', kind: 'loop', range: { m: [2, 10], f: [2, 10] } },
   { name: 'sit_look', file: 'static/{g}_sit_chair_idle_look_around', kind: 'once' },
@@ -893,3 +903,33 @@ if (!args.includes('--avatars-only') && (!only || only.includes('animaciones')))
 let total = 0;
 for (const f of fs.readdirSync(OUT)) total += fs.statSync(path.join(OUT, f)).size;
 console.log(`Total en ${path.relative(ROOT, OUT)}: ${(total / 1048576).toFixed(1)} MB`);
+
+// manifest.json de la carpeta: por archivo, su uso, la fuente, los autores, la licencia y el peso.
+const USO = { player: 'jugador', civil: 'civil', police: 'policía', gang: 'pandillero' };
+const manifest = {};
+for (const a of AVATARS) {
+  const f = path.join(OUT, `${a.id}.glb`);
+  if (!fs.existsSync(f)) continue;
+  manifest[a.id] = {
+    file: `models/personajes/${a.id}.glb`,
+    use: `${USO[a.role] ?? a.role} (${a.gender === 'f' ? 'mujer' : 'hombre'})`,
+    name: a.src,
+    sources: [`https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/${a.src}`],
+    authors: ['Microsoft (equipo original de Rocketbox Studios)'],
+    license: 'MIT',
+    bytes: fs.statSync(f).size,
+  };
+}
+const anims = path.join(OUT, 'animaciones.glb');
+if (fs.existsSync(anims)) {
+  manifest.animaciones = {
+    file: 'models/personajes/animaciones.glb',
+    use: 'clips de captura de movimiento (hombre y mujer)',
+    name: 'Microsoft Rocketbox Animations',
+    sources: ['https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Animations'],
+    authors: ['Microsoft (equipo original de Rocketbox Studios)'],
+    license: 'MIT',
+    bytes: fs.statSync(anims).size,
+  };
+}
+fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
