@@ -43,6 +43,7 @@ import { skipWhenStill } from './staticScene.js';
 import { applyOutfit } from './outfit.js';
 import { pintaDiaria } from '../sim/ropa.js';
 import { makeRng } from '../sim/rng.js';
+import { suavizarPesos } from './pesosSuaves.js';
 
 export { ProceduralRig, buildWeaponMesh };
 // Utilidades de pose para las actividades (render/activityPoses.js).
@@ -245,6 +246,9 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Prepara (una vez por avatar) la escena fuente, los clips disponibles y el agarre del arma. */
+/** Avatares a los que se les suavizan los pesos de los brazos al cargar. */
+const SUAVIZAR = new Set(['jugador']);
+
 function getTemplate(id) {
   if (templates.has(id)) return templates.get(id);
   const gltf = assets.gltf(`personajes/${id}`);
@@ -263,6 +267,10 @@ function getTemplate(id) {
       if (pre === `${g}_` || (pre === 'm_' && !src.has(name))) src.set(name, { raw: c, meta: meta[c.name] ?? {} });
     }
     gltf.scene.traverse((o) => {
+      // Hombros, codos y muñecas sin pliegues ni torceduras (render/pesosSuaves.js).
+      if (o.isSkinnedMesh && SUAVIZAR.has(id) && !o.geometry.userData.pesosSuaves) {
+        o.geometry.userData.pesosSuaves = suavizarPesos(o.geometry, o.skeleton?.bones);
+      }
       if (o.isMesh) {
         o.castShadow = true;
         o.receiveShadow = false;
