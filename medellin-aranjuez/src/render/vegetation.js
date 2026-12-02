@@ -70,7 +70,7 @@ export const TREE_KINDS = {
   platano: 'Patio, ladera y orilla de quebrada (en grupos de 2-5)',
   guadua: 'Orilla de quebrada y ladera: macizo de guadua (en grupos)',
   guayacan: 'Acento: calle y parque, florecido amarillo (poco)',
-  guayacanRosado: 'Acento: calle y parque, florecido rosado (poco)',
+  guayacanRosado: 'Acento florecido rosado (el generador ya no lo siembra: no encajaba con el verde del barrio)',
 };
 
 // Arbustos ({ type: 'shrub', kind, x, z, rot?, scale?, len? }): h = altura (m),
@@ -183,11 +183,16 @@ export function buildTrees(r, trees) {
     const k = (sp.h * sc) / tpl.height;
     // Árboles de andén (colisión delgada): copa algo más angosta.
     const street = t.collider && t.collider.hx <= 0.25;
-    const w = sp.w * (street ? 0.78 : 1) * rng.range(0.92, 1.08);
+    // Copa con ancho distinto en cada eje y algo más o menos alta: ni dos iguales.
+    const w = sp.w * (street ? 0.78 : 1) * rng.range(0.9, 1.1);
+    const wz = w * rng.range(0.9, 1.1);
+    const kh = k * rng.range(0.94, 1.06);
     const y = terrainHeight(t.x, t.z) + (t.onBlock === false ? 0 : GRID.curb) - 0.08;
-    col.set(sp.color).offsetHSL(rng.range(-0.015, 0.015), rng.range(-sp.jitter, sp.jitter) * 0.5, rng.range(-sp.jitter, sp.jitter));
+    // Tono: los verdes van de amarillento a azulado (los de flor, como el guayacán, casi fijos).
+    const tono = sp.color === '#f2c230' ? 0.01 : 0.03;
+    col.set(sp.color).offsetHSL(rng.range(-tono, tono), rng.range(-sp.jitter, sp.jitter) * 0.5, rng.range(-sp.jitter, sp.jitter));
     // Los que tienen colisión se pueden tumbar con un carro (render/destructibles.js).
-    sets.get(sp.model).add(t.x, y, t.z, rng.next() * Math.PI * 2, k * w, k, k * w, col, null, t.collider ? t : null);
+    sets.get(sp.model).add(t.x, y, t.z, rng.next() * Math.PI * 2, k * w, kh, k * wz, col, null, t.collider ? t : null);
   }
   for (const s of sets.values()) s.build(r.root, r.lodChunks);
   return leftovers;

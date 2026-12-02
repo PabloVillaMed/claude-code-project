@@ -615,9 +615,37 @@ export class Effects {
       spin: (Math.random() - 0.5) * 0.8,
       cell: opts?.liso ? -1 : Math.floor(Math.random() * 4),
       grav: opts?.grav ?? 0,
+      piso: opts?.piso ?? null,
       drag: opts?.drag ?? 0.25,
       delay: opts?.delay ?? 0,
     });
+  }
+
+  /**
+   * Basura que sale de una bolsa (game/bolsas.js): pedazos de colores (papel,
+   * cartón, plástico, cáscaras) que saltan hacia (dx, dz) según `vel`, caen al
+   * piso, se arrastran y se quedan un rato; y una bocanada de polvo.
+   */
+  basura(pos, n, dx, dz, vel, colores) {
+    const k = Math.min(1, 0.35 + vel / 12);
+    const piso = pos.y - 0.22;
+    for (let i = 0; i < n; i++) {
+      const c = colores[i % colores.length];
+      const a = Math.random() * Math.PI * 2;
+      const h = (0.5 + Math.random() * 1.8) * k;
+      const size = 0.08 + Math.random() * 0.11;
+      const at = { x: pos.x + (Math.random() - 0.5) * 0.25, y: pos.y + Math.random() * 0.15, z: pos.z + (Math.random() - 0.5) * 0.25 };
+      this.puff(at, size, c, 1, 1 + Math.random() * 2.4 * k, 3.5 + Math.random() * 2.5, {
+        liso: true,
+        grav: 9.8,
+        drag: 0.5,
+        grow: size * 0.05,
+        piso,
+        vx: Math.cos(a) * h + dx * vel * 0.22,
+        vz: Math.sin(a) * h + dz * vel * 0.22,
+      });
+    }
+    this.puff(pos, 0.32, [0.36, 0.33, 0.29], 0.3, 0.2, 0.8, { vx: dx * 0.6, vz: dz * 0.6 });
   }
 
   explosion(pos) {
@@ -819,6 +847,14 @@ export class Effects {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.z += s.vz * dt;
+      // Con piso (basura, pedazos): cae, rebota corto y se arrastra hasta quedarse.
+      if (s.piso !== null && s.y < s.piso) {
+        s.y = s.piso;
+        s.vy = s.vy < -1.2 ? -s.vy * 0.22 : 0;
+        s.vx *= 0.55;
+        s.vz *= 0.55;
+        s.spin *= 0.5;
+      }
       // Crece rápido al principio y cada vez más despacio.
       s.size += s.grow * dt * (0.35 + 0.65 * (s.life / s.max));
       s.rot += s.spin * dt;

@@ -118,10 +118,10 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // lugares y metro iguales.
 const EXPECTED = {
   4: {
-    all: '363c992740e1d991',
+    all: '04f15f159d4e068e',
     counts: [16572, 20585, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: 'd9e51b3ffd6da2e6',
+    props: 'd71b89751115a4ad',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
@@ -129,10 +129,10 @@ const EXPECTED = {
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '5b008ae34145e72b',
+    all: '12cbba9873d4987a',
     counts: [16565, 21032, 255],
     buildings: '086917a2829d41eb',
-    props: '5280f503d796fc26',
+    props: '7a3acbecba4be93c',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',

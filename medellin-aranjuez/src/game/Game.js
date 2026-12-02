@@ -51,6 +51,7 @@ import { DanceGame } from './danceGame.js';
 import { SalonSound } from './salonSound.js';
 import { Companions } from './companions.js';
 import { Tumbables } from './destructibles.js';
+import { Bolsas } from './bolsas.js';
 import { StoryDirector } from './storyDirector.js';
 import { Boarding, BOARD_SETTLE, BOARD_SETTLE_MAX } from './boarding.js';
 import { playerStyle, purchaseGestures, EMOTES, nextEmote } from '../sim/animSelect.js';
@@ -292,6 +293,8 @@ export class Game {
     // física de los vehículos consulta `breakables` al chocar).
     this.tumbables = new Tumbables(this);
     this.breakables = this.tumbables.sim;
+    // Bolsas de basura que se empujan, se abollan y revientan (game/bolsas.js).
+    this.bolsas = new Bolsas(this);
     // Lo tumbado en el piso levanta la rueda que le pasa por encima (el brinco, solo dibujo).
     const brk = this.breakables;
     VehicleView.bumpAt = (x, z) => (brk.tumbados.length ? brk.alturaTumbado(x, z) : 0);
@@ -660,6 +663,7 @@ export class Game {
     this.cityRenderer.update(running ? dt : 0, this.env.night);
     this.cityRenderer.updateLod(this.camera.position);
     this.tumbables?.update(running ? dt : 0);
+    this.bolsas?.update(running ? dt : 0, this.tumbables?._visto ?? null);
     this.nightLights.update(running ? dt : 0, this.camera.position, this.env.night, this.world.vehicles, this.player.vehicle);
     if (running) this.effects.update(dt);
     this._updateBirds(running ? dt : 0);
@@ -1887,6 +1891,10 @@ export class Game {
         return g.frameCount ?? 0;
       },
       /** Utilería que se tumba (game/destructibles.js): resumen del registro. */
+      /** Bolsas de basura (game/bolsas.js): resumen y la lista (para las sondas). */
+      bolsas() {
+        return { ...g.bolsas.stats(), lista: g.bolsas.lista.slice(0, 2000).map((b) => ({ x: b.x, z: b.z, estado: b.estado })) };
+      },
       destructibles() {
         return g.tumbables.stats();
       },

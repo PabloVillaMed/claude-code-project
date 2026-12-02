@@ -751,6 +751,8 @@ function buildSmallProps(r, byType) {
       tint: cfg.tint ? () => true : null,
       name: `utileria-${type}`,
       perInstance: true,
+      // Las bolsas reaccionan a carros y tiros (game/bolsas.js): cada una con su instancia.
+      refs: type === 'trashbag' ? (r.propInstances ??= new Map()) : null,
     });
     const lodChunks = r.lodChunks;
     const col = new THREE.Color();
@@ -768,7 +770,7 @@ function buildSmallProps(r, byType) {
         for (let k = 0; k < (p.stack ?? 1); k++) set.add(p.x, y + k * h * 0.98, p.z, p.rot + (k % 2) * 0.08, s);
         continue;
       }
-      set.add(p.x, y, p.z, (p.rot ?? 0) + cfg.rot, s, s, s, p.color ? col.set(p.color) : null);
+      set.add(p.x, y, p.z, (p.rot ?? 0) + cfg.rot, s, s, s, p.color ? col.set(p.color) : null, null, type === 'trashbag' ? p : null);
     }
     set.build(r.root, lodChunks);
   }

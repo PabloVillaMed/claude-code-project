@@ -62,7 +62,7 @@ export const COAT = { liso: 0, manchas: 1, blancas: 2, silla: 3, manchasBlancas:
  */
 export const ANIMAL_SHAPES = {
   perro: {
-    leg: 0.44, y: 0.47, len: 0.62, r: [0.115, 0.13], head: [0.085, 0.085, 0.1], snout: [0.045, 0.043, 0.075], ear: { size: 0.06, up: false },
+    leg: 0.44, y: 0.47, len: 0.62, r: [0.1, 0.13], head: [0.078, 0.082, 0.108], snout: [0.042, 0.04, 0.08], ear: { size: 0.06, up: false },
     legR: [0.034, 0.024], tailR: 0.022, tail: [[0, 0.5, -0.31], [0, 0.6, -0.42], [0, 0.72, -0.44], [0, 0.78, -0.37]],
     // Criollos: caramelo, canela, negro con pecho blanco, negro y fuego, blanco con manchas, café, crema, atigrado.
     coats: [
@@ -81,7 +81,7 @@ export const ANIMAL_SHAPES = {
     skin: 0x6e5048, nose: 0x161312, eye: 0x120d0a, belly: 0xe6d8bf, grain: [120, 120, 38],
   },
   gato: {
-    leg: 0.23, y: 0.25, len: 0.36, r: [0.066, 0.075], head: [0.056, 0.052, 0.054], snout: [0.026, 0.02, 0.022], ear: { size: 0.034, up: true },
+    leg: 0.23, y: 0.25, len: 0.36, r: [0.058, 0.074], head: [0.054, 0.05, 0.056], snout: [0.026, 0.02, 0.022], ear: { size: 0.034, up: true },
     legR: [0.018, 0.013], tailR: 0.014, tail: [[0, 0.27, -0.17], [0, 0.34, -0.27], [0, 0.46, -0.31], [0, 0.53, -0.26]],
     // Atigrado gris y naranja, negro, blanco y negro, blanco con manchas, gris.
     coats: [
@@ -143,6 +143,47 @@ function blob(x, y, z, rx, ry, rz, seg = 12, rings = 8) {
   return g;
 }
 
+/**
+ * Superelipsoide: como blob pero con exponente `e` (2 = esfera; 2,5-3,5 = caja
+ * de esquinas redondas). Hocicos, cráneos y pies dejan de verse como bolitas.
+ * Normales recalculadas en la pieza (la esfera es indexada: siguen suaves).
+ */
+function caja(x, y, z, rx, ry, rz, e = 3, seg = 12, rings = 8) {
+  const g = new THREE.SphereGeometry(1, seg, rings);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i);
+    const b = p.getY(i);
+    const c = p.getZ(i);
+    const k = Math.pow(Math.pow(Math.abs(a), e) + Math.pow(Math.abs(b), e) + Math.pow(Math.abs(c), e), -1 / e);
+    p.setXYZ(i, a * k, b * k, c * k);
+  }
+  g.scale(rx, ry, rz);
+  g.translate(x, y, z);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Esculpe el tronco (blob centrado en (0, cy, cz) de radios rw, rh, rl): más
+ * angosto arriba que abajo en el pecho, lomo más plano y barriga que sube
+ * hacia la cadera ("recogida", como un perro criollo y no un barril).
+ */
+function esculpirTronco(g, cy, cz, rh, rl, { lomo = 0.88, recogida = 0.6, pecho = 1.08 } = {}) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) - cy;
+    const u = clamp01((p.getZ(i) - cz) / rl * 0.5 + 0.5); // 0 cadera, 1 pecho
+    if (y > 0) p.setY(i, cy + y * lomo);
+    else p.setY(i, cy + y * (recogida + (pecho - recogida) * u * u));
+    // El pecho de lado se angosta hacia arriba (costillas en quilla).
+    if (y < 0) p.setX(i, p.getX(i) * (1 - 0.12 * u * Math.min(1, -y / rh)));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
 /** Tubo que sigue `pts` y se afina hacia la punta (cola). */
 function tail(pts, r) {
   const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
@@ -175,18 +216,21 @@ export function animalGeometry(kind) {
   const zB = -s.len * 0.33; // caderas
   const [rw, rh] = s.r;
   // Tronco: pecho, lomo y cadera (el del medio manda; pecho y cadera apenas asoman, así no se ven "pedazos").
-  pieces.push(piece(blob(0, s.y + rh * 0.04, zF * 0.6, rw * 1.03, rh * 1.04, s.len * 0.28, 14, 10), BODY, [0, 0, 0]));
-  pieces.push(piece(blob(0, s.y, 0, rw, rh, s.len * 0.54, 16, 10), BODY, [0, 0, 0]));
-  pieces.push(piece(blob(0, s.y + rh * 0.02, zB * 0.8, rw * 0.97, rh * 0.98, s.len * 0.24, 12, 8), BODY, [0, 0, 0]));
+  // Esculpido (sin la rata, que sí es redonda): lomo plano, pecho hondo y barriga recogida.
+  const forma = rat ? (g) => g : (g, cy, cz, rl, o) => esculpirTronco(g, cy, cz, rh, rl, o);
+  pieces.push(piece(forma(blob(0, s.y + rh * 0.04, zF * 0.6, rw * 1.03, rh * 1.04, s.len * 0.28, 14, 10), s.y + rh * 0.04, zF * 0.6, s.len * 0.28, { recogida: 1.05, pecho: 1.12 }), BODY, [0, 0, 0]));
+  pieces.push(piece(forma(blob(0, s.y, 0, rw, rh, s.len * 0.54, 18, 12), s.y, 0, s.len * 0.54), BODY, [0, 0, 0]));
+  pieces.push(piece(forma(blob(0, s.y + rh * 0.02, zB * 0.8, rw * 0.97, rh * 0.98, s.len * 0.24, 12, 8), s.y + rh * 0.02, zB * 0.8, s.len * 0.24, { recogida: 0.72, pecho: 0.8 }), BODY, [0, 0, 0]));
   // Cuello y cabeza (articulados en el cuello; el cuello también une la cabeza de la rata al cuerpo).
   const h = headFrame(s);
   const { neck, hx, hy, hz } = h;
   const head = [0, h.y, h.z];
   pieces.push(piece(blob(0, (neck[1] + head[1]) / 2, (neck[2] + head[2]) / 2 - hz * 0.2, hx * 0.66, hy * 0.95, hz * 0.9, 10, 6), HEAD, neck, 0.97));
-  pieces.push(piece(blob(head[0], head[1], head[2], hx, hy, hz), HEAD, neck));
+  // Cráneo y hocico: cajas de esquinas redondas (la rata sigue redonda).
+  pieces.push(piece(rat ? blob(head[0], head[1], head[2], hx, hy, hz) : caja(head[0], head[1], head[2], hx, hy * 0.92, hz, 2.6), HEAD, neck));
   const [sx, sy, sz] = s.snout;
   const snoutZ = head[2] + hz * 0.75 + sz * 0.45;
-  pieces.push(piece(blob(0, head[1] - hy * 0.3, snoutZ, sx, sy, sz, 10, 6), HEAD, neck, 0.96));
+  pieces.push(piece(rat ? blob(0, head[1] - hy * 0.3, snoutZ, sx, sy, sz, 10, 6) : caja(0, head[1] - hy * 0.3, snoutZ, sx, sy, sz, 3.2, 10, 8), HEAD, neck, 0.96));
   pieces.push(piece(blob(0, head[1] - hy * 0.2, snoutZ + sz * 0.9, sx * 0.45, sx * 0.35, sx * 0.3, 8, 5), HEAD, neck, 1, NOSE));
   // Ojos.
   for (const k of [-1, 1]) pieces.push(piece(blob(k * hx * 0.55, head[1] + hy * 0.18, head[2] + hz * 0.72, hx * 0.14, hx * 0.14, hx * 0.1, 8, 5), HEAD, neck, 1, EYE));
@@ -197,7 +241,8 @@ export function animalGeometry(kind) {
     if (e.round) g = blob(k * hx * 0.6, head[1] + hy * 0.7, head[2] - hz * 0.2, e.size, e.size, e.size * 0.35, 8, 5);
     else {
       g = new THREE.ConeGeometry(e.size * 0.55, e.size * 1.4, 6);
-      g.scale(1, 1, 0.45);
+      // Planas: hoja caída en el perro, punta fina en el gato (antes, conos gruesos).
+      g.scale(1, 1, e.up ? 0.3 : 0.2);
       if (e.up) {
         g.rotateZ(-k * 0.22);
         g.translate(k * hx * 0.55, head[1] + hy * 0.75 + e.size * 0.5, head[2] - hz * 0.15);
@@ -221,7 +266,7 @@ export function animalGeometry(kind) {
       pieces.push(piece(leg, part, pivot, 0.94));
       if (part === BACK) pieces.push(piece(blob(x, s.leg * 0.86, z - ra * 0.3, ra * 1.9, s.leg * 0.32, ra * 2.6, 10, 6), part, pivot));
       else pieces.push(piece(blob(x, s.leg * 0.88, z, ra * 1.5, s.leg * 0.24, ra * 1.9, 8, 6), part, pivot, 0.97));
-      pieces.push(piece(blob(x, rb * 0.8, z + rb * 0.7, rb * 1.3, rb * 0.8, rb * 1.9, 8, 5), part, pivot, 0.88, rat ? SKIN : FUR));
+      pieces.push(piece(rat ? blob(x, rb * 0.8, z + rb * 0.7, rb * 1.3, rb * 0.8, rb * 1.9, 8, 5) : caja(x, rb * 0.7, z + rb * 0.7, rb * 1.25, rb * 0.7, rb * 1.9, 2.8, 8, 6), part, pivot, 0.88, rat ? SKIN : FUR));
     }
   }
   // Cada pieza conserva sus normales suaves (recalcularlas aquí las volvería facetadas).

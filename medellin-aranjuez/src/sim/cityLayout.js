@@ -1343,13 +1343,14 @@ function buildSpecialAreas(ctx) {
             if (!pointInPoly(bx, bz, a.poly)) continue;
             addProp(ctx, { type: 'bench', x: bx, z: bz, rot: -ang + Math.PI / 2, collider: { hx: 0.75, hz: 0.75, maxY: terrainHeight(bx, bz) + GRID.curb + 0.9 } });
           }
-          plantTrees(ctx, a.poly, Math.round(a.area / 180), ['ceiba', 'saman', 'mango', 'guayacan', 'guayacanRosado', 'palma', 'carbonero'], 11);
+          // (Sin guayacanes rosados: el rosado no encajaba; en su lugar, almendro.)
+          plantTrees(ctx, a.poly, Math.round(a.area / 180), ['ceiba', 'saman', 'mango', 'guayacan', 'almendro', 'palma', 'carbonero'], 11);
           for (let k = 0; k < 8; k++) {
             const ang = (k / 8) * Math.PI * 2 + Math.PI / 8;
             addProp(ctx, { type: 'parkLamp', x: a.c[0] + Math.cos(ang) * 11.5, z: a.c[1] + Math.sin(ang) * 11.5, rot: ang, collider: { hx: 0.15, hz: 0.15 } });
           }
         } else if (/Morro/.test(a.name)) {
-          plantTrees(ctx, a.poly, Math.round(a.area / 90), ['platano', 'guadua', 'mango', 'palma', 'aguacate', 'guayabo', 'guayacanRosado', 'saman']);
+          plantTrees(ctx, a.poly, Math.round(a.area / 90), ['platano', 'guadua', 'mango', 'palma', 'aguacate', 'guayabo', 'carbonero', 'saman']);
         } else {
           plantTrees(ctx, a.poly, Math.max(2, Math.round(a.area / 150)), ['mango', 'saman', 'carbonero', 'almendro', 'palma', 'guayacan']);
           const bx = a.c[0];
@@ -1688,7 +1689,7 @@ function addSidewalkProps(ctx, block) {
   walkCurb(block, 0.55, rng.range(12, 20), rng.range(6, 12), (x, z) => {
     if (!rng.chance(0.5) || onRoadCheck(x, z)) return;
     if (ctx.lampGrid.some(x, z, 3, (p) => p.type === 'lamp' && Math.abs(p.x - x) < 3 && Math.abs(p.z - z) < 3)) return;
-    addProp(ctx, { type: 'tree', kind: rng.pick(['mango', 'mango', 'ficus', 'carbonero', 'almendro', 'guayacan', 'guayacanRosado', 'palma', 'aguacate']), x, z, scale: rng.range(0.75, 1.15), collider: { hx: 0.25, hz: 0.25 } });
+    addProp(ctx, { type: 'tree', kind: rng.pick(['mango', 'mango', 'ficus', 'carbonero', 'almendro', 'guayacan', 'guayabo', 'palma', 'aguacate']), x, z, scale: rng.range(0.75, 1.15), collider: { hx: 0.25, hz: 0.25 } });
   });
   // Motos parqueadas en el andén (muy de Medellín).
   const nMotos = block.type === 'residencial' ? (rng.chance(0.55) ? rng.int(1, 2) : 0) : 0;

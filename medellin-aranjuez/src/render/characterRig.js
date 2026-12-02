@@ -459,6 +459,13 @@ function measureSeat(rig) {
 // la columna inclinada hacia delante y una columna de pie lo echaba para atrás.
 const UPPER = /^Bip01_(Neck|Head|[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger\d+))$/;
 
+/**
+ * Inclinación del cuerpo al correr (ajustables): desde `from` m/s crece `perMs`
+ * rad por m/s hasta `max`; la aceleración suma `perAccel` rad por m/s², con
+ * topes `fwd` (arrancando) y `back` (frenando); rapidez de la mezcla `rate`.
+ */
+export const RUN_LEAN = { from: 2.4, perMs: 0.03, max: 0.13, perAccel: 0.012, fwd: 0.07, back: 0.05, rate: 6 };
+
 // Nodos de la mezcla de locomoción: [ranura, velocidad en el juego (m/s)].
 const LOCO = [
   ['walk', 1.35],
@@ -930,7 +937,13 @@ export class SkinnedRig {
     this.deadBlend = damp(this.deadBlend, dead ? 1 : 0, 6, dt);
     const seatW = st.seatW;
     this.driveBlend = seatW ?? damp(this.driveBlend, driving ? 1 : 0, 10, dt);
-    this.lean = damp(this.lean, speed > 5.5 ? 0.12 : 0, 5, dt);
+    // Inclinación al correr: crece con la rapidez (antes saltaba de 0 a 0,12 rad
+    // a 5,5 m/s) y con la aceleración: adelante al arrancar, atrás al frenar.
+    const acel = dt > 1e-4 ? (realSpeed - (this._prevSpeed ?? realSpeed)) / dt : 0;
+    this._prevSpeed = realSpeed;
+    this.acel = damp(this.acel ?? 0, clamp(acel, -12, 12), 6, dt);
+    const leanT = onFoot ? clamp((speed - RUN_LEAN.from) * RUN_LEAN.perMs, 0, RUN_LEAN.max) + clamp(this.acel * RUN_LEAN.perAccel, -RUN_LEAN.back, RUN_LEAN.fwd) : 0;
+    this.lean = damp(this.lean, leanT, RUN_LEAN.rate, dt);
     if (this.punchTimer > 0) this.punchTimer -= dt;
     this._updateLayers(dt, st, moving, dead || air || !!st.aiming || crouch, dead);
 
@@ -1545,7 +1558,17 @@ export class SkinnedRig {
     let z = lerp(P.hip[2], P.ads[2], a) - fp.kickBack - r * FP_RETRACT_BACK;
     // El retroceso y la pared levantan la punta; el vaivén la gira un poco.
     let tilt = fp.kickPitch + r * FP_RETRACT_TILT;
-    const turn = -fp.swayX * 2.5;
+    let turn = -fp.swayX * 2.5;
+    // Corriendo sin apuntar: el arma baja, se recoge y se ladea hacia adentro (los puños no).
+    const run = armed && id !== 'fists' ? (fp.run ?? 0) * (1 - a) : 0;
+    if (run > 0.001) {
+      const larga = !['pistol', 'machete'].includes(id);
+      x -= run * (larga ? 0.04 : 0.02);
+      y -= run * (larga ? 0.06 : 0.045);
+      z -= run * 0.04;
+      tilt -= run * (larga ? 0.55 : 0.38);
+      turn += run * (larga ? 0.5 : 0.3);
+    }
     if (id === 'machete') {
       tilt += t > 0 ? lerp(1.3, -0.8, t) : 0.3 * (1 - a) + 0.6 * a;
       x += t > 0 ? lerp(0.06, -0.16, t) : 0;

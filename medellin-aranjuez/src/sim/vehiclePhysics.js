@@ -65,6 +65,42 @@ export const BODY = {
   rollRate: 5,
 };
 
+// --------------------------- carro del jugador: sensación de manejo (ajustables)
+// Inspirado en el equilibrio de los juegos de mundo abierto entre realismo y
+// arcade: volante progresivo, curva de par, frenos que cargan, transferencia
+// de peso, inercia según la masa y agarre que cede al deslizar. Solo para el
+// carro que maneja el jugador (env.isPlayer): el tráfico sigue igual.
+export const CAR_FEEL = {
+  /** Volante: rapidez (1/s) con que entra hacia la tecla, de baja (steerInLow) a alta rapidez (steerInHigh, desde steerFast m/s); al soltar vuelve al centro a steerOut. */
+  steerInLow: 6.5,
+  steerInHigh: 3.2,
+  steerFast: 30,
+  steerOut: 9,
+  /** Par: empuje relativo 1 - (v/vMax)^torqueExp (lineal = 1: tira más en la mitad de la marcha) y un poco más al arrancar (lowBoost hasta lowUntil de vMax). */
+  torqueExp: 1.6,
+  lowBoost: 1.12,
+  lowUntil: 0.2,
+  /** Frenos: la presión llega en brakeRise s (al soltar se va el doble de rápido). */
+  brakeRise: 0.16,
+  /** Transferencia de peso: frenando gana agarre adelante y gira hasta brakeTurn más; acelerando a fondo subvira throttleTurn. */
+  brakeTurn: 0.12,
+  throttleTurn: 0.06,
+  /** Inercia de giro: rapidez del yaw (1/s) para la masa de referencia, más lenta con más masa (raíz), entre yawMin y yawMax. */
+  yawMassRef: 1250,
+  yawResp: 9,
+  yawMin: 5.5,
+  yawMax: 10,
+  /** Agarre lateral: desde slipStart m/s de deslizamiento cede hasta slideGrip (fracción) en slipFull m/s; recuperar el agarre se siente. */
+  slipStart: 1.8,
+  slipFull: 5.5,
+  slideGrip: 0.8,
+};
+
+const smooth01 = (x) => {
+  const t = clamp(x, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
 // ------------------------------------- moto: inclinación y caballito (ajustables)
 // La moto se inclina hacia adentro de la curva según la aceleración lateral
 // (rapidez × giro: atan(a/g), como una moto de verdad) con tope y suavizado.
@@ -80,13 +116,16 @@ export const BODY = {
 export const MOTO = {
   /**
    * Inclinación = atan(aLateral / g) × leanGain, con tope suave (tanh) en leanMax
-   * rad (~17°: v3.5 llegaba a 34° y estorbaba para ir centrado); entra y sale
-   * como un resorte críticamente amortiguado de frecuencia leanRate (1/s: ~90 %
-   * en 3,9 / leanRate s ≈ 0,9 s), sin pasarse ni ir y volver.
+   * rad (~25°: punto medio entre la v3.5, que llegaba a 34° y estorbaba para ir
+   * centrado, y la v3.6, de 17°, que casi no se notaba). Como sale de la
+   * aceleración lateral (rapidez × giro), crece con la velocidad y con el
+   * manubrio. Entra y sale como un resorte críticamente amortiguado de
+   * frecuencia leanRate (1/s: ~90 % en 3,9 / leanRate s ≈ 0,87 s), sin pasarse
+   * ni ir y volver.
    */
-  leanGain: 0.55,
-  leanMax: 0.3,
-  leanRate: 4.2,
+  leanGain: 0.75,
+  leanMax: 0.44,
+  leanRate: 4.5,
   /** Detenida (por debajo de stopSpeed m/s) se recuesta stopLean rad hacia la izquierda, sobre el pie del piloto. */
   stopSpeed: 1.2,
   stopLean: 0.06,
@@ -377,9 +416,16 @@ function substep(v, input, dt, env) {
   // --- Dirección con reducción a alta velocidad ---
   const speedAbs = Math.abs(v.forwardSpeed);
   const steerLimit = steerLimitAt(sp, speedAbs);
+  const feel = env.isPlayer && !sp.twoWheels ? CAR_FEEL : null;
   if (sp.twoWheels && env.isPlayer) {
     // Moto del jugador (MOTO_STEER): el manubrio ya viene filtrado.
     v.steer = riderSteer(v, clamp(input.steer, -1, 1), speedAbs, dt) * Math.min(steerLimit, motoSteerLimit(sp, speedAbs));
+  } else if (feel) {
+    // Volante progresivo: entra más despacio a alta rapidez y vuelve al centro rápido.
+    const tgt = clamp(input.steer, -1, 1) * steerLimit;
+    const entering = Math.abs(tgt) > Math.abs(v.steer) && Math.sign(tgt) !== -Math.sign(v.steer);
+    const rate = entering ? feel.steerInLow + (feel.steerInHigh - feel.steerInLow) * smooth01(speedAbs / feel.steerFast) : feel.steerOut;
+    v.steer = damp(v.steer, tgt, rate, dt);
   } else v.steer = damp(v.steer, clamp(input.steer, -1, 1) * steerLimit, sp.twoWheels ? 10 : 8, dt);
 
   // Giro: Ackermann simplificado, limitado por el agarre (subviraje) y con
@@ -389,10 +435,14 @@ function substep(v, input, dt, env) {
   // En caballito la rueda de adelante casi no toca: gira mucho menos.
   const air = sp.twoWheels && v.wheelie > 0 ? 1 - (1 - WHEELIE.steerFactor) * Math.min(1, v.wheelie / WHEELIE.balanceAngle) : 1;
   const kin = (v.forwardSpeed / sp.wheelBase) * Math.tan(v.steer) * air;
-  const wMax = aMax / Math.max(2.5, speedAbs);
+  // Transferencia de peso (jugador): frenando la trompa agarra más, acelerando menos.
+  const peso = feel ? 1 + feel.brakeTurn * (v.brakeP ?? 0) - feel.throttleTurn * clamp(input.throttle, 0, 1) : 1;
+  const wMax = (aMax / Math.max(2.5, speedAbs)) * peso;
   const hb = !!input.handbrake && speedAbs > 4;
   const target = hb ? kin * 1.8 : clamp(kin, -wMax * 1.1, wMax * 1.1);
-  const yawResp = sp.mass > 3000 ? 5 : sp.twoWheels ? (env.isPlayer ? MOTO_STEER.yawResp : 14) : 9;
+  const yawResp = feel
+    ? clamp(feel.yawResp * Math.sqrt(feel.yawMassRef / sp.mass), feel.yawMin, feel.yawMax)
+    : sp.mass > 3000 ? 5 : sp.twoWheels ? (env.isPlayer ? MOTO_STEER.yawResp : 14) : 9;
   v.yawRate = damp(v.yawRate ?? 0, target, yawResp, dt);
   v.heading = wrapAngle(v.heading - v.yawRate * dt);
 
@@ -408,13 +458,24 @@ function substep(v, input, dt, env) {
   const throttle = clamp(input.throttle, 0, 1);
   const brake = clamp(input.brake, 0, 1);
   v.throttle = throttle;
+  // Frenos que cargan (jugador): la presión sube en brakeRise s y se suelta el doble de rápido.
+  if (feel) {
+    const bp = v.brakeP ?? 0;
+    v.brakeP = brake > bp ? Math.min(brake, bp + dt / feel.brakeRise) : Math.max(brake, bp - (2 * dt) / feel.brakeRise);
+  } else v.brakeP = brake;
+  const brakeF = feel && vf > 0.5 ? v.brakeP : brake;
   if (throttle > 0) {
     if (vf < -0.5) vf = Math.min(0, vf + sp.brake * throttle * dt);
-    else vf += sp.accel * throttle * Math.max(0, 1 - vf / sp.maxSpeed) * dt;
+    else if (feel) {
+      // Curva de par: tira más en la mitad de la marcha y un poco más al arrancar.
+      const x = clamp(vf / sp.maxSpeed, 0, 1);
+      const boost = x < feel.lowUntil ? feel.lowBoost : 1;
+      vf += sp.accel * throttle * boost * Math.max(0, 1 - Math.pow(x, feel.torqueExp)) * dt;
+    } else vf += sp.accel * throttle * Math.max(0, 1 - vf / sp.maxSpeed) * dt;
   }
-  if (brake > 0) {
-    if (vf > 0.5) vf = Math.max(0, vf - sp.brake * brake * dt);
-    else vf = Math.max(-sp.reverseMax, vf - sp.accel * 0.6 * brake * dt);
+  if (brake > 0 || brakeF > 0) {
+    if (vf > 0.5) vf = Math.max(0, vf - sp.brake * brakeF * dt);
+    else if (brake > 0) vf = Math.max(-sp.reverseMax, vf - sp.accel * 0.6 * brake * dt);
   }
   // Pendiente: la gravedad empuja cuesta abajo.
   const half = sp.length / 2;
@@ -436,7 +497,9 @@ function substep(v, input, dt, env) {
   //     (si se pide más, el carro derrapa y conserva parte del impulso) ---
   const grip = input.handbrake ? sp.handbrakeGrip : sp.grip;
   const want = vr * (1 - Math.exp(-grip * dt));
-  const limit = (input.handbrake ? 0.45 : 1) * aMax * 1.2 * dt;
+  // Jugador: la llanta que ya desliza agarra menos (derrapes más naturales, sin quedar pegado).
+  const cede = feel ? 1 - (1 - feel.slideGrip) * smooth01((Math.abs(vr) - feel.slipStart) / (feel.slipFull - feel.slipStart)) : 1;
+  const limit = (input.handbrake ? 0.45 : 1) * aMax * 1.2 * cede * dt;
   vr -= clamp(want, -limit, limit);
   v.slip = Math.abs(vr);
 
