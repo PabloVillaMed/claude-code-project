@@ -40,6 +40,10 @@ export const PROP_MODELS = [
   'estacion_metroplus',
   'monumento_parque',
   'farol_parque_aranjuez',
+  'banca_parque_aranjuez',
+  'silla_parque_aranjuez',
+  'caneca_parque_aranjuez',
+  'caseta_parque_aranjuez',
 ];
 
 registerAssets(PROP_MODELS.map((k) => ({ key: `utileria/${k}`, type: 'gltf', url: `models/utileria/${k}.glb` })));
@@ -681,6 +685,11 @@ const SMALL = {
   jardinera: { model: 'jardinera', fb: [1.4, 0.55, 0.6, 0x9c9a94], fixed: true },
   // Monumento del Parque de Aranjuez (estilizado), en lugar de la fuente.
   monumentoParque: { model: 'monumento_parque', fb: [2.2, 5.2, 2.2, 0xb98c7a], fixed: true },
+  // Bancas observadas del Parque de Aranjuez (sim/bancasParque.js): miran a +Z.
+  bancaParque: { model: 'banca_parque_aranjuez', fb: [1.8, 0.85, 0.55, 0x4e3628], fixed: true },
+  sillaParque: { model: 'silla_parque_aranjuez', fb: [0.65, 0.85, 0.5, 0x2d3034], fixed: true },
+  canecaParque: { model: 'caneca_parque_aranjuez', fb: [0.42, 0.95, 0.42, 0xc2362a], fixed: true },
+  casetaParque: { model: 'caseta_parque_aranjuez', fb: [1.5, 2.1, 1.1, 0xaeb2b5], fixed: true },
   // La estación del Metroplús del Parque de Aranjuez (una sola; con textura de panel perforado).
   estacionMetroplus: { model: 'estacion_metroplus', fb: [48, 4.4, 4.2, 0x9a9a96], far: 900, rot: 0 },
   manhole: { model: 'alcantarilla', fb: [0.7, 0.02, 0.7, 0x2a2a2a, true], far: 90, rot: 0, shadow: false },

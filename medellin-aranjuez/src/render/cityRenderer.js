@@ -20,6 +20,7 @@ import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polylineFram
 import { buildRoof, roofParapet } from './roofs.js';
 import { buildMetro } from './metro.js';
 import { applyGroundLights } from './groundLights.js';
+import { LOSAS_PARQUE, LOSAS_VIA, texturaLosas } from './losasParque.js';
 import { wireLines } from './wires.js';
 import { addBuildingBase, roomCuts } from './baseBuilder.js';
 
@@ -105,13 +106,18 @@ export class CityRenderer {
           sidewalk: P('grey_tiles', { uvMeters: 4 }),
           pavers: P('herringbone_brick', { uvMeters: 4 }),
           // Losas de concreto de las calzadas del levantamiento (carril del Metroplús en el Parque de Aranjuez).
-          losas: P('concrete_floor_02', { uvMeters: 9, color: 0xb4b2ad, ...roadOpts }),
-          plazaLosas: P('concrete_floor_02', { uvMeters: 4, color: 0xc4c2bc }),
+          // (El color de las dos va en render/losasParque.js; de la foto quedan relieve y rugosidad.)
+          losas: P('concrete_floor_02', { uvMeters: 9, color: 0xffffff, ...roadOpts }),
+          plazaLosas: P('concrete_floor_02', { uvMeters: 4, color: 0xffffff }),
           grass: P('leafy_grass', { uvMeters: 10, color: 0xa9d98a }),
           dryGrass: P('leafy_grass', { uvMeters: 10, color: 0xc9d08e }),
           terrain: P('leafy_grass', { uvMeters: 8, vertexColors: true }),
         }
       : {};
+    for (const [k, cfg] of [['plazaLosas', LOSAS_PARQUE], ['losas', LOSAS_VIA]]) {
+      const tex = photoMats[k] && texturaLosas(cfg);
+      if (tex) photoMats[k].map = tex;
+    }
     const mats = {
       brick: facade(t.brick),
       stucco: facade(t.stucco),
@@ -441,6 +447,8 @@ export class CityRenderer {
     const lots = this._chunked();
     const green = this._chunked();
     const curb = this._chunked();
+    // Manzanas de plaza con piso de losas (el Parque de Aranjuez): el lote entero va pavimentado.
+    const losas = this.materials.plazaLosas ? this._chunked() : null;
     // El sardinel pide la altura de abajo y la de arriba en el mismo punto: una sola consulta.
     const th = lastValue(terrainHeight);
     const hf = (x, z) => th(x, z) + GRID.curb;
@@ -476,13 +484,15 @@ export class CityRenderer {
         const simp = holes.length ? 0 : 0.4;
         // Colegios, salud y parques: lo que no es edificio es prado aunque la manzana esté construida.
         const isGreen = coverage < 0.35 || greenAreas.some((a) => (a.block === b || a.block === b.id || ['colegio', 'salud', 'parque'].includes(a.kind)) && pointInPoly(cx, cz, a.poly));
-        if (isGreen) drapePolygon(green(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 10, -z / 10], ...adapt }, holes);
+        if (losas && b.piso === 'losas') drapePolygon(losas(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 4, -z / 4], ...adapt }, holes);
+        else if (isGreen) drapePolygon(green(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 10, -z / 10], ...adapt }, holes);
         else drapePolygon(lots(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 3, -z / 3], color: [0.8, 0.78, 0.74], ...adapt }, holes);
       }
     }
     walk.build(this.materials.sidewalk, { cast: false, name: 'andenes' });
     lots.build(this.materials.concrete, { cast: false, name: 'patios' });
     green.build(this.materials.grass, { cast: false, name: 'prados' });
+    losas?.build(this.materials.plazaLosas, { cast: false, name: 'lotes-losas' });
     curb.build(this.materials.concrete, { cast: false, name: 'sardineles' });
   }
 
@@ -494,8 +504,11 @@ export class CityRenderer {
     const g = this._chunked();
     const hf = (x, z) => terrainHeight(x, z) + GRID.curb + 0.035;
     const COL = { footway: [0.9, 0.88, 0.84], steps: [0.8, 0.78, 0.75], path: [0.74, 0.66, 0.55], cycleway: [0.78, 0.45, 0.4] };
+    // En las plazas de losas (el Parque de Aranjuez) el sendero es el mismo piso: no se pinta encima.
+    const plazasLosas = this.materials.plazaLosas ? this.city.props.filter((p) => p.type === 'plazaPoly' && p.piso === 'losas') : [];
     for (const f of this.city.foot ?? []) {
       const mid = f.pts[Math.floor(f.pts.length / 2)];
+      if (f.kind !== 'steps' && plazasLosas.some((p) => f.pts.every(([x, z]) => pointInPoly(x, z, p.poly)))) continue;
       const vm = f.kind === 'steps' ? 1 : 3; // las escalas: huellas más seguidas
       ribbon(g(mid[0], mid[1]), f.pts, -f.width / 2, f.width / 2, hf, { step: 2.5, uv: (sv, o) => [o / 3, sv / vm], color: COL[f.kind] ?? COL.footway });
     }
@@ -964,8 +977,10 @@ export class CityRenderer {
         const z = z0 + j;
         const y = hf(0)(x + 0.5, z + 0.5);
         const c = colorDe(x + 0.5, z + 0.5);
-        const yt = y + alto - 0.06;
-        tierra.quad([x, yt, z + 1], [x + 1, yt, z + 1], [x + 1, yt, z], [x, yt, z], [0, 1, 0], [[x / 4, -(z + 1) / 4], [(x + 1) / 4, -(z + 1) / 4], [(x + 1) / 4, -z / 4], [x / 4, -z / 4]], [0.42, 0.52, 0.3]);
+        // La tierra sigue la loma con la altura de cada esquina: las celdas vecinas
+        // comparten vértices y no quedan rendijas por donde se vea el piso de abajo.
+        const yt = (px, pz) => hf(0)(px, pz) + alto - 0.06;
+        tierra.quad([x, yt(x, z + 1), z + 1], [x + 1, yt(x + 1, z + 1), z + 1], [x + 1, yt(x + 1, z), z], [x, yt(x, z), z], [0, 1, 0], [[x / 4, -(z + 1) / 4], [(x + 1) / 4, -(z + 1) / 4], [(x + 1) / 4, -z / 4], [x / 4, -z / 4]], [0.42, 0.52, 0.3]);
         if (!isJ(i - 1, j)) muros.box(x, y - 0.1, z, x + grueso, y + alto, z + 1, 1, c);
         if (!isJ(i + 1, j)) muros.box(x + 1 - grueso, y - 0.1, z, x + 1, y + alto, z + 1, 1, c);
         if (!isJ(i, j - 1)) muros.box(x, y - 0.1, z, x + 1, y + alto, z + grueso, 1, c);

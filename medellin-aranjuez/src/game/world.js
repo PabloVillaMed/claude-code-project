@@ -210,12 +210,21 @@ export class World {
     // Gente quieta del barrio: venteros detrás de su carreta y vecinos
     // sentados en las sillas plásticas frente a las tiendas.
     const spotRng = makeRng(99);
+    // (Las bancas del parque con su propio azar: no cambian quién se sienta en las sillas.)
+    const bancaRng = makeRng(93);
     this.fixedSpots = [];
     for (const p of this.city.props) {
       const fx = Math.sin(p.rot ?? 0);
       const fz = Math.cos(p.rot ?? 0);
       if (p.type === 'vendor') this.fixedSpots.push({ x: p.x - fx * 0.85, z: p.z - fz * 0.85, yaw: (p.rot ?? 0) + Math.PI, sit: false, ped: null });
+      // El de la caseta del parque atiende parado al costado (a lo largo: (fz, -fx)), mirando al sendero.
+      else if (p.type === 'casetaParque') this.fixedSpots.push({ x: p.x + fz * 1.2 + fx * 0.3, z: p.z - fx * 1.2 + fz * 0.3, yaw: p.rot + Math.PI, sit: false, ped: null });
       else if (p.type === 'chair' && spotRng.chance(0.45)) this.fixedSpots.push({ x: p.x, z: p.z, yaw: (p.rot ?? 0) + Math.PI, sit: true, ped: null });
+      else if ((p.type === 'bancaParque' || p.type === 'sillaParque') && bancaRng.chance(0.3)) {
+        // En la banca larga, en uno de los tres puestos (a lo largo: (fz, -fx)).
+        const off = p.type === 'bancaParque' ? (bancaRng.int(0, 2) - 1) * 0.5 : 0;
+        this.fixedSpots.push({ x: p.x + fz * off + fx * 0.04, z: p.z - fx * off + fz * 0.04, yaw: p.rot + Math.PI, sit: true, ped: null });
+      }
     }
     this.fixedTimer = 0;
     // Vehículos parqueados (persistentes).

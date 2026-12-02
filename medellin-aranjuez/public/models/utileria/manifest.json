@@ -539,5 +539,105 @@
         0.42
       ]
     }
+  },
+  "banca_parque_aranjuez": {
+    "file": "models/utileria/banca_parque_aranjuez.glb",
+    "use": "Banca larga del Parque de Aranjuez: tablillas de madera café oscuro sobre costados de platina negra con brazo",
+    "name": "Banca de tablillas (Parque de Aranjuez)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/banca_parque_aranjuez.blend (script banca_parque_aranjuez.py)",
+      "Levantamiento del parque (dic. 2026): observación en Street View (sep. 2025), anotada a mano"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 324,
+      "lejos": 48
+    },
+    "bytes": 8808,
+    "extras": {
+      "size": [
+        1.8,
+        0.88,
+        0.58
+      ]
+    }
+  },
+  "silla_parque_aranjuez": {
+    "file": "models/utileria/silla_parque_aranjuez.glb",
+    "use": "Silla metálica individual del Parque de Aranjuez: color carbón, tablillas y brazos en arco",
+    "name": "Silla metálica de parque (Parque de Aranjuez)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/silla_parque_aranjuez.blend (script banca_parque_aranjuez.py)",
+      "Levantamiento del parque (dic. 2026): observación en Street View (sep. 2025), anotada a mano"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 456,
+      "lejos": 48
+    },
+    "bytes": 11128,
+    "extras": {
+      "size": [
+        0.72,
+        0.88,
+        0.53
+      ]
+    }
+  },
+  "caneca_parque_aranjuez": {
+    "file": "models/utileria/caneca_parque_aranjuez.glb",
+    "use": "Caneca del Parque de Aranjuez: canasta de lámina roja en un tubo gris, con la bolsa negra doblada sobre el borde",
+    "name": "Caneca roja en poste (Parque de Aranjuez)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/caneca_parque_aranjuez.blend (script caseta_parque_aranjuez.py)",
+      "Levantamiento del parque (dic. 2026): observación en Street View (sep. 2025), anotada a mano"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 200,
+      "lejos": 32
+    },
+    "bytes": 6180,
+    "extras": {
+      "size": [
+        0.44,
+        1.02,
+        0.54
+      ]
+    }
+  },
+  "caseta_parque_aranjuez": {
+    "file": "models/utileria/caseta_parque_aranjuez.glb",
+    "use": "Caseta de venta del Parque de Aranjuez: cajón de acero con ventanilla, mercancía y toldo de franjas rojas y blancas",
+    "name": "Caseta de venta (Parque de Aranjuez)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/caseta_parque_aranjuez.blend (script caseta_parque_aranjuez.py)",
+      "Levantamiento del parque (dic. 2026): observación en Street View (sep. 2025), anotada a mano"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 576,
+      "lejos": 24
+    },
+    "bytes": 11016,
+    "extras": {
+      "size": [
+        1.62,
+        2.11,
+        1.82
+      ]
+    }
   }
 }
