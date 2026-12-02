@@ -54,10 +54,15 @@ export function fallMatrix(e, bx, by, bz, out) {
   _q.setFromAxisAngle(_ax.set(e.dirZ, 0, -e.dirX), e.ang).multiply(_qy);
   out.makeRotationFromQuaternion(_q);
   const m = out.elements;
+  // Caja que se voltea sobre su borde de adelante (a `pivote` m de la base):
+  // girar sobre la base y correrla lo que el borde se movió la deja quieta.
+  const pv = e.pivote ?? 0;
+  const corre = e.desliz + pv * (1 - Math.cos(e.ang));
+  const sube = e.dy + pv * Math.sin(e.ang);
   // T(base + corrido) · R · T(−base)
-  m[12] = bx + e.dirX * e.desliz - (m[0] * bx + m[4] * by + m[8] * bz);
-  m[13] = by + e.dy - (m[1] * bx + m[5] * by + m[9] * bz);
-  m[14] = bz + e.dirZ * e.desliz - (m[2] * bx + m[6] * by + m[10] * bz);
+  m[12] = bx + e.dirX * corre - (m[0] * bx + m[4] * by + m[8] * bz);
+  m[13] = by + sube - (m[1] * bx + m[5] * by + m[9] * bz);
+  m[14] = bz + e.dirZ * corre - (m[2] * bx + m[6] * by + m[10] * bz);
   return out;
 }
 

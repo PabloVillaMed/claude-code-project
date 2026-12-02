@@ -398,3 +398,45 @@ describe('enlace con el dibujo', () => {
     expect(head.off).toBe(false);
   });
 });
+
+describe('jardineras de la calle: un carro las voltea y sigue', () => {
+  const jardinera = (x, z, rot = 0) => ({ type: 'jardinera', x, z, rot, collider: { hx: 0.7, hz: 0.3 } });
+
+  it('despacio choca como siempre (no se voltea)', () => {
+    // Arranca a 1,2 m: llega a ~2,7 m/s, por debajo del umbral.
+    const { reg, env } = mundo([jardinera(0, -6)]);
+    const { v } = lanzar('sedan', 2.5, env, -4.8, 1.2);
+    expect(reg.entries[0].estado).toBe(DE_PIE);
+    expect(v.z).toBeGreaterThan(-6 + 0.3);
+  });
+
+  it('a más de ~13 km/h la voltea, suelta su colisión y el carro casi no frena', () => {
+    const { reg, env, collision } = mundo([jardinera(0, -6)]);
+    const vel = 10;
+    const { v, minVel } = lanzar('sedan', vel, env, 0, 1.5);
+    const e = reg.entries[0];
+    expect(e.estado).not.toBe(DE_PIE);
+    expect(collision.pointBlocked(0, -6)).toBe(false);
+    expect(minVel).toBeGreaterThan(vel * 0.8);
+    expect(v.z).toBeLessThan(-8);
+  });
+
+  it('queda volteada de lado sobre el piso, sin hundirse: gira sobre su borde', () => {
+    const { reg } = mundo([jardinera(0, 0)]);
+    const e = reg.entries[0];
+    reg.tumbar(e, 0, -1, 8);
+    for (let i = 0; i < 240; i++) reg.update(1 / 60, 50, 50);
+    expect(e.estado).toBe(TUMBADO);
+    expect(e.pivote).toBeCloseTo(0.3, 2);
+    // Aunque la golpeen de punta (a lo largo), cae de lado: sobre el canto largo.
+    const { reg: reg2 } = mundo([jardinera(0, 0)]);
+    const e2 = reg2.entries[0];
+    reg2.tumbar(e2, -1, 0, 8);
+    expect(Math.abs(e2.dirX)).toBeLessThan(1e-9);
+    expect(Math.abs(e2.dirZ)).toBeCloseTo(1, 9);
+    expect(e2.pivote).toBeCloseTo(0.3, 2);
+    // Base en (0, 0, 0): las esquinas de la caja (1,4 × 0,55 × 0,6) quedan sobre el piso.
+    const m = fallMatrix(e, 0, 0, 0, new THREE.Matrix4());
+    for (const x of [-0.7, 0.7]) for (const y of [0, 0.55]) for (const z of [-0.3, 0.3]) expect(new THREE.Vector3(x, y, z).applyMatrix4(m).y).toBeGreaterThan(-0.06);
+  });
+});

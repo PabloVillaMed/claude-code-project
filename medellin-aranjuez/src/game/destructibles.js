@@ -26,6 +26,8 @@ export const HOJAS_SUELO = 16;
 export const COLOR_HOJAS = [0.28, 0.42, 0.16];
 export const TAMANO_HOJA = 0.22;
 export const VIDA_HOJA = 1.8;
+/** Tierra de una jardinera volteada. */
+export const COLOR_TIERRA = [0.3, 0.22, 0.15];
 /** Más lejos que esto (m) de la cámara, lo tumbado ya no se distingue: se puede reponer aunque quede dentro del cuadro. */
 export const DIST_VISTA = 220;
 
@@ -78,6 +80,11 @@ export class Tumbables {
     const cfg = e.cfg;
     const madera = cfg.material === 'madera';
     g.audio.tumbe(ev, cfg.material, ev.fuerza, ev.tipo);
+    if (cfg.material === 'concreto') {
+      this._tierra(ev, ev.tipo === 'golpe' ? 1 : 0.6);
+      if (ev.tipo === 'golpe' && e.porJugador) g.camRig.shake(Math.min(SACUDIDA_MAX, ev.fuerza * SACUDIDA_POR_VEL * 0.6));
+      return;
+    }
     if (ev.tipo === 'golpe') {
       // Hacia el vehículo y un poco arriba.
       this._n.x = -e.dirX;
@@ -100,6 +107,24 @@ export class Tumbables {
     g.effects.impact(ev, null, 'dust');
     const p = g.player;
     if (Math.hypot(ev.x - p.x, ev.z - p.z) < DIST_SACUDIDA_SUELO) g.camRig.shake(SACUDIDA_SUELO);
+  }
+
+  /** Jardinera volteada: polvo de concreto, tierra que se riega y hojas de la mata. */
+  _tierra(ev, k) {
+    const g = this.game;
+    g.effects.impact(ev, null, 'dust');
+    for (let i = 0; i < Math.round(8 * k); i++) {
+      this._n.x = ev.x + (Math.random() - 0.5) * 1.2;
+      this._n.y = ev.y - 0.5 + Math.random() * 0.3;
+      this._n.z = ev.z + (Math.random() - 0.5) * 1.2;
+      g.effects.puff(this._n, 0.25 + Math.random() * 0.2, COLOR_TIERRA, 0.8, 0.3 + Math.random() * 0.5, 1.4, { grow: 0.4 });
+    }
+    for (let i = 0; i < Math.round(6 * k); i++) {
+      this._n.x = ev.x + (Math.random() - 0.5) * 0.8;
+      this._n.y = ev.y - 0.3;
+      this._n.z = ev.z + (Math.random() - 0.5) * 0.8;
+      g.effects.puff(this._n, TAMANO_HOJA, COLOR_HOJAS, 0.95, -0.4 - Math.random() * 0.6, VIDA_HOJA, { liso: true, grow: TAMANO_HOJA });
+    }
   }
 
   /** Hojas sueltas alrededor de la copa (a la fracción `f` de la altura). */
