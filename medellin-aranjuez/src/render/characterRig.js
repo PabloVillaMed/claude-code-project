@@ -236,6 +236,11 @@ const _v4 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
+// (Braceo de carrera: _runArms.)
+const _qa = new THREE.Quaternion();
+const _qb = new THREE.Quaternion();
+const _qc = new THREE.Quaternion();
+const _va = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -464,7 +469,17 @@ const UPPER = /^Bip01_(Neck|Head|[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger\d+)
  * rad por m/s hasta `max`; la aceleración suma `perAccel` rad por m/s², con
  * topes `fwd` (arrancando) y `back` (frenando); rapidez de la mezcla `rate`.
  */
-export const RUN_LEAN = { from: 2.4, perMs: 0.03, max: 0.13, perAccel: 0.012, fwd: 0.07, back: 0.05, rate: 6 };
+// (El clip de carrera rápida de Rocketbox ya trae el torso inclinado: con 0,13
+// rad encima, más el braceo corrido hacia atrás, parecía la carrera de Naruto.)
+export const RUN_LEAN = { from: 2.4, perMs: 0.02, max: 0.07, perAccel: 0.01, fwd: 0.05, back: 0.05, rate: 6 };
+
+/**
+ * Braceo al trotar y correr: en jog y sprint de Rocketbox el codo nunca pasa
+ * por delante del hombro (el braceo va corrido hacia atrás). Se gira el brazo
+ * hacia adelante sobre el eje de los hombros, en proporción al peso de esos
+ * clips; los codos se cierran un poco hacia el cuerpo.
+ */
+export const RUN_ARMS = { adelante: 0.3, cerrar: 0.08 };
 
 // Nodos de la mezcla de locomoción: [ranura, velocidad en el juego (m/s)].
 const LOCO = [
@@ -1061,6 +1076,10 @@ export class SkinnedRig {
     this.mixer.update(0);
     for (let i = 0; i < pb.length; i++) this.animPose[i].copy(pb[i].quaternion);
     if (this.hipBone) this.animHip.copy(this.hipBone.position);
+    // Braceo de carrera hacia adelante (después de guardar la pose del clip: al
+    // cuadro siguiente se restaura y no se acumula; antes de las capas, que lo tapan).
+    const runW = air || driving || dead ? 0 : ((this.w[S.jog] ?? 0) + (this.w[S.sprint] ?? 0)) * (1 - this.aimBlend);
+    if (runW > 0.01) this._runArms(runW);
 
     // Capas: brazos continuos y gestos; utilería en la mano.
     if (this.layers.length) this._applyLayers(moving, !!driving);
@@ -1113,6 +1132,24 @@ export class SkinnedRig {
       // (`postLocal`: la pose no usa matrices de mundo; se ahorra recalcular los ~90 nodos: render/dancePoses.js.)
       if (!this.postLocal) this.root.updateMatrixWorld(true);
       this.post(this, step);
+    }
+  }
+
+  /** Gira los brazos hacia adelante (eje de los hombros) y los cierra un poco: RUN_ARMS. */
+  _runArms(w) {
+    for (const side of ['L', 'R']) {
+      const b = this.bones[`Bip01_${side}_UpperArm`];
+      if (!b) continue;
+      // Rotación del padre respecto al modelo, solo con cuaterniones locales (sin matrices de mundo).
+      const qp = _qa.identity();
+      for (let o = b.parent; o && o !== this.model; o = o.parent) qp.premultiply(o.quaternion);
+      const inv = _qb.copy(qp).invert();
+      // En el modelo, adelante es +Z y la izquierda +X (la raíz lo gira media
+      // vuelta): girar sobre +X en sentido negativo lleva la mano hacia +Z.
+      b.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(1, 0, 0).applyQuaternion(inv), -RUN_ARMS.adelante * w));
+      // Cerrar: sobre el eje adelante-atrás, la mano izquierda hacia -X y la derecha hacia +X.
+      const lado = side === 'L' ? -1 : 1;
+      b.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(0, 0, 1).applyQuaternion(inv), RUN_ARMS.cerrar * w * lado));
     }
   }
 
