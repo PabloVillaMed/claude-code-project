@@ -353,30 +353,86 @@ function capGeo(m, it) {
   return merge(parts);
 }
 
-/** Capota del buso recogida en la nuca, cordones y bolsillo canguro. */
+/** Capota del buso recogida en la nuca (rollo del cuello y bolsa en la espalda) y cordones. */
 function hoodGeo(m, it) {
   const n = m.neck;
   const parts = [];
-  const ring = new THREE.TorusGeometry(0.085, 0.032, 8, 18, Math.PI * 1.35);
+  // Cuello del buso: un anillo entero, grueso atrás (la capota recogida) y
+  // delgado adelante (la costura del escote). Antes era un arco abierto y sus
+  // puntas se veían como ganchos a los lados del cuello.
+  const R = 0.085;
+  const ring = new THREE.TorusGeometry(R, 0.03, 12, 40);
   ring.rotateX(Math.PI / 2);
-  // La abertura (el hueco del arco) queda adelante, en +Z.
-  ring.rotateY(Math.PI * 1.175);
+  const rp = ring.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const x = rp.getX(i);
+    const y = rp.getY(i);
+    const z = rp.getZ(i);
+    const d = Math.hypot(x, z) || 1;
+    const cx = (x / d) * R;
+    const cz = (z / d) * R;
+    const atras = (1 - z / d) / 2; // 1 en la nuca (-Z), 0 adelante
+    const f = 0.28 + 0.72 * atras ** 0.8;
+    rp.setXYZ(i, cx + (x - cx) * f, y * f, cz + (z - cz) * f);
+  }
+  ring.computeVertexNormals();
   ring.scale(1.15, 0.8, 1.0);
   ring.translate(n.x, n.y - 0.035, (m.collar.front + m.collar.back) / 2 - 0.01);
   parts.push(paint(ring, it.color));
-  const back = new THREE.SphereGeometry(1, 12, 8);
-  back.scale(0.11, 0.085, 0.045);
-  back.translate(n.x, n.y - 0.02, m.collar.back - 0.035);
+  // La capota recostada en la espalda: una bolsa aplanada que cae de la nuca.
+  const back = new THREE.SphereGeometry(1, 24, 16);
+  back.scale(0.115, 0.1, 0.035);
+  back.rotateX(0.22);
+  back.translate(n.x, n.y - 0.06, m.collar.back - 0.028);
   parts.push(paint(back, it.color));
+  // Cordones con su puntera.
   for (const sx of [-0.035, 0.035]) {
-    const cord = new THREE.BoxGeometry(0.006, 0.12, 0.006);
-    cord.translate(n.x + sx, n.y - 0.13, m.chest.front + 0.012);
+    const cord = new THREE.CylinderGeometry(0.003, 0.003, 0.12, 6);
+    cord.translate(n.x + sx, n.y - 0.13, m.chest.front + 0.01);
     parts.push(paint(cord, 0xeeeeee));
+    const tip = new THREE.CylinderGeometry(0.0045, 0.0045, 0.018, 6);
+    tip.translate(n.x + sx, n.y - 0.198, m.chest.front + 0.01);
+    parts.push(paint(tip, 0xcfcfcf));
   }
-  const pocket = new THREE.BoxGeometry(0.24, 0.1, 0.014);
-  pocket.translate(n.x, n.y - 0.47, m.belly.front + 0.004);
+  return merge(parts);
+}
+
+/**
+ * Bolsillo canguro del buso: un panel delgado que sigue la curva de la
+ * barriga, más angosto arriba (las bocas van en diagonal), un tono más oscuro
+ * que el buso. Va en el hueso bajo de la columna: antes, colgado del pecho,
+ * se despegaba de la barriga como una tabla al inclinarse.
+ */
+function pocketGeo(m, it) {
+  const n = m.neck;
+  const w = 0.26;
+  const h = 0.11;
+  const R = 0.17; // curvatura del vientre (m)
+  const yc = n.y - 0.47;
+  const z0 = m.belly.front + 0.008;
   const dark = col(it.color).multiplyScalar(0.8).getHex(THREE.LinearSRGBColorSpace);
-  parts.push(paint(pocket, new THREE.Color().setHex(dark, THREE.LinearSRGBColorSpace).getHex()));
+  const tono = new THREE.Color().setHex(dark, THREE.LinearSRGBColorSpace).getHex();
+  const ancho = (y) => (w / 2) * (1 - 0.18 * (y / h + 0.5)); // medio ancho a la altura y (de -h/2 a h/2)
+  const panel = new THREE.PlaneGeometry(w, h, 12, 3);
+  const p = panel.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const x = (p.getX(i) / (w / 2)) * ancho(y);
+    p.setXYZ(i, n.x + x, yc + y, z0 - (x * x) / (2 * R));
+  }
+  panel.computeVertexNormals();
+  const parts = [paint(panel, tono)];
+  // Bocas: dos ribetes oscuros a lo largo de los lados en diagonal.
+  for (const sg of [-1, 1]) {
+    const x0 = ancho(-h / 2) * sg;
+    const x1 = ancho(h / 2) * sg;
+    const len = Math.hypot(x1 - x0, h);
+    const rib = new THREE.BoxGeometry(0.008, len, 0.003);
+    rib.rotateZ(Math.atan2(x0 - x1, h));
+    const xm = (x0 + x1) / 2;
+    rib.translate(n.x + xm, yc, z0 - (xm * xm) / (2 * R) + 0.002);
+    parts.push(paint(rib, new THREE.Color(tono).multiplyScalar(0.75).getHex()));
+  }
   return merge(parts);
 }
 
@@ -641,7 +697,10 @@ function accessory(scene, it) {
     add(g.strap, cloth, 'Bip01_Spine2');
     add(g.bag, cloth, scene.getObjectByName('Bip01_Pelvis') ? 'Bip01_Pelvis' : 'Bip01_Spine2');
   }
-  else if (it.type === 'buso') add(hoodGeo(m, it), cloth, 'Bip01_Spine2');
+  else if (it.type === 'buso') {
+    add(hoodGeo(m, it), cloth, 'Bip01_Spine2');
+    add(pocketGeo(m, it), cloth, scene.getObjectByName('Bip01_Spine') ? 'Bip01_Spine' : 'Bip01_Spine2');
+  }
   else if (it.type === 'vestido') {
     if (m.hip) add(skirtGeo(m, it), cloth, 'Bip01_Pelvis');
   }
