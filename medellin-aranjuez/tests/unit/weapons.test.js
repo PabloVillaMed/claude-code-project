@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Inventory, WEAPONS, WEAPON_BY_ID, STARTING_KIT, computeDamage, giveStartingKit } from '../../src/sim/weapons.js';
+import fs from 'node:fs';
+import { Inventory, WEAPONS, WEAPON_BY_ID, STARTING_KIT, computeDamage, giveStartingKit, holdAs } from '../../src/sim/weapons.js';
 import { makeRng } from '../../src/sim/rng.js';
 
 const tick = (inv, seconds, dt = 1 / 60) => {
@@ -16,7 +17,7 @@ describe('armas e inventario', () => {
     expect(inv.current.name).toBe('Pistola 9 mm');
   });
 
-  it('selección por ranura numérica (1-6)', () => {
+  it('selección por ranura numérica (1-8)', () => {
     const inv = new Inventory();
     for (const w of WEAPONS) inv.give(w.id);
     for (const w of WEAPONS) {
@@ -184,5 +185,25 @@ describe('armas e inventario', () => {
     giveStartingKit(vieja);
     expect(vieja.owned.get('pistol').reserve).toBe(5);
     expect(vieja.has('smg')).toBe(true);
+  });
+
+  it('revólver y navaja: ranuras 7 y 8, al final, agarre prestado y modelo con ícono', () => {
+    const ids = WEAPONS.map((w) => w.id);
+    // Al final: las ranuras, el orden de la rueda y los botines de antes no cambian.
+    expect(ids.slice(0, 6)).toEqual(['fists', 'machete', 'pistol', 'smg', 'shotgun', 'rifle']);
+    expect(WEAPON_BY_ID.navaja).toMatchObject({ slot: 7, kind: 'melee' });
+    expect(WEAPON_BY_ID.revolver).toMatchObject({ slot: 8, kind: 'gun', mag: 6 });
+    expect(new Set(WEAPONS.map((w) => w.slot)).size).toBe(WEAPONS.length);
+    expect(holdAs('revolver')).toBe('pistol');
+    expect(holdAs('navaja')).toBe('machete');
+    expect(holdAs('rifle')).toBe('rifle');
+    for (const id of ['revolver', 'navaja']) {
+      expect(fs.existsSync(`public/models/armas/${id}.glb`)).toBe(true);
+      expect(fs.existsSync(`public/models/armas/iconos/${id}.png`)).toBe(true);
+    }
+    const inv = new Inventory();
+    inv.give('revolver', 12);
+    inv.select('revolver');
+    expect(inv.ammo).toEqual({ mag: 6, reserve: 12 });
   });
 });

@@ -363,7 +363,7 @@ export class Input {
       radioNext: h('KeyQ'),
       radioPrev: h('KeyZ'),
     };
-    for (let i = 1; i <= 6; i++) if (h(`Digit${i}`) || h(`Numpad${i}`)) a.weaponSlot = i;
+    for (let i = 1; i <= 8; i++) if (h(`Digit${i}`) || h(`Numpad${i}`)) a.weaponSlot = i;
 
     // Mando.
     const pad = this._pad();

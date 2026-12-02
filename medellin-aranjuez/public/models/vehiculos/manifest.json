@@ -1,0 +1,332 @@
+{
+  "hatchback": {
+    "file": "models/vehiculos/hatchback.glb",
+    "use": "taxi",
+    "name": "Ace '11 - Low Poly model",
+    "sources": [
+      "https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-125/055ff8a21b8d4d279debca089e2fafcd.glb"
+    ],
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 10051,
+    "bytes": 237768
+  },
+  "sedan": {
+    "file": "models/vehiculos/sedan.glb",
+    "use": "sedán",
+    "name": "Kiri '10 - Low poly model",
+    "sources": [
+      "https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-107/7fd6e15785fa4aa9bfd6e31eb7c97ba6.glb"
+    ],
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 12770,
+    "bytes": 237300
+  },
+  "suv": {
+    "file": "models/vehiculos/suv.glb",
+    "use": "camioneta y patrulla",
+    "name": "Urban '10 - Low poly model",
+    "sources": [
+      "https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-005/2866efdfa943484391ef8313768e074d.glb"
+    ],
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 17657,
+    "bytes": 319960
+  },
+  "buseta": {
+    "file": "models/vehiculos/buseta.glb",
+    "use": "buseta",
+    "name": "Busscar Micruss",
+    "sources": [
+      "https://sketchfab.com/3d-models/busscar-micruss-60c006be9a834849895438f15d4927c0",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-009/60c006be9a834849895438f15d4927c0.glb"
+    ],
+    "authors": [
+      "Red Fox (nokillnando)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 36871,
+    "bytes": 753628
+  },
+  "moto": {
+    "file": "models/vehiculos/moto.glb",
+    "use": "moto",
+    "name": "pulsar 135 ls",
+    "sources": [
+      "https://sketchfab.com/3d-models/pulsar-135-ls-36d04d99171e4d59b540c25d8650dbd5",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-099/36d04d99171e4d59b540c25d8650dbd5.glb"
+    ],
+    "authors": [
+      "Emanuel Restrepo Vélez (e-restrepo1114)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 24382,
+    "bytes": 376168
+  },
+  "suv_compacta": {
+    "file": "models/vehiculos/suv_compacta.glb",
+    "use": "camioneta compacta",
+    "name": "2011 Dacia (Renault) Duster",
+    "sources": [
+      "https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-020/30bc2e09de66426bb67be72c95fa2476.glb"
+    ],
+    "authors": [
+      "razor24"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 15934,
+    "bytes": 225444
+  },
+  "suv_mediana": {
+    "file": "models/vehiculos/suv_mediana.glb",
+    "use": "camioneta mediana",
+    "name": "2015 Hyundai Tucson",
+    "sources": [
+      "https://sketchfab.com/3d-models/2015-hyundai-tucson-7674a3bd168a451daf73fc0a33d39589",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-037/7674a3bd168a451daf73fc0a33d39589.glb"
+    ],
+    "authors": [
+      "razor24"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 16487,
+    "bytes": 254516
+  },
+  "clasico": {
+    "file": "models/vehiculos/clasico.glb",
+    "use": "carro clásico, furgoneta",
+    "name": "renault 4L",
+    "sources": [
+      "https://sketchfab.com/3d-models/renault-4l-cfb86acde13541a7a6e45b46183580c3",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-111/cfb86acde13541a7a6e45b46183580c3.glb"
+    ],
+    "authors": [
+      "Mohamed Fsili (medraphc)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 13797,
+    "bytes": 176764
+  },
+  "hatch_pequeno": {
+    "file": "models/vehiculos/hatch_pequeno.glb",
+    "use": "hatchback pequeño, particular y taxi",
+    "name": "Low Poly Nissan Micra K11",
+    "sources": [
+      "https://sketchfab.com/3d-models/low-poly-nissan-micra-k11-b174848b63704c9990c164c03eaac9f6",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/b174848b63704c9990c164c03eaac9f6.glb"
+    ],
+    "authors": [
+      "tatsuteb"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 3992,
+    "bytes": 58476
+  },
+  "sedan_compacto": {
+    "file": "models/vehiculos/sedan_compacto.glb",
+    "use": "sedán compacto, particular y taxi",
+    "name": "Renault Logan 2004",
+    "sources": [
+      "https://sketchfab.com/3d-models/renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-128/e4f9463f6e004b90bb977d12f6375b9c.glb"
+    ],
+    "authors": [
+      "Denis Petrushin (goooddenis)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 16616,
+    "bytes": 410720
+  },
+  "hatch_compacto": {
+    "file": "models/vehiculos/hatch_compacto.glb",
+    "use": "hatchback compacto",
+    "name": "Milano '95 - Low poly model",
+    "sources": [
+      "https://sketchfab.com/3d-models/milano-95-low-poly-model-122a22d210234596ad23623588d0d166",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-065/122a22d210234596ad23623588d0d166.glb"
+    ],
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 13796,
+    "bytes": 266352
+  },
+  "moto_2t": {
+    "file": "models/vehiculos/moto_2t.glb",
+    "use": "moto clásica de dos tiempos",
+    "name": "RX115",
+    "sources": [
+      "https://sketchfab.com/3d-models/rx115-c05d91c775e947c5afa27197db08687a",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-118/c05d91c775e947c5afa27197db08687a.glb"
+    ],
+    "authors": [
+      "Emanuel Restrepo Vélez (e-restrepo1114)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 14580,
+    "bytes": 239336
+  },
+  "moto_enduro": {
+    "file": "models/vehiculos/moto_enduro.glb",
+    "use": "moto enduro",
+    "name": "Dt125",
+    "sources": [
+      "https://sketchfab.com/3d-models/dt125-c541e042f7804c3e814db6104a95b28d",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-037/c541e042f7804c3e814db6104a95b28d.glb"
+    ],
+    "authors": [
+      "Emanuel Restrepo Vélez (e-restrepo1114)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 15589,
+    "bytes": 267260
+  },
+  "moto_tt": {
+    "file": "models/vehiculos/moto_tt.glb",
+    "use": "moto doble propósito",
+    "name": "Akt Tt Ds 200",
+    "sources": [
+      "https://sketchfab.com/3d-models/akt-tt-ds-200-e9c1ff9a40494ea59c2263fd3d6ea477",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-017/e9c1ff9a40494ea59c2263fd3d6ea477.glb"
+    ],
+    "authors": [
+      "Emanuel Restrepo Vélez (e-restrepo1114)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 14968,
+    "bytes": 263104
+  },
+  "camion": {
+    "file": "models/vehiculos/camion.glb",
+    "use": "camión liviano de furgón",
+    "name": "LCT 3000 '07- Low poly model",
+    "sources": [
+      "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb"
+    ],
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 12538,
+    "bytes": 240104
+  },
+  "van": {
+    "file": "models/vehiculos/van.glb",
+    "use": "minivan de carga y pasajeros",
+    "name": "Suzuki Carry Minivan",
+    "sources": [
+      "https://sketchfab.com/3d-models/suzuki-carry-minivan-5c0007c0c6ed4d298b8c80646efa09d2",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-032/5c0007c0c6ed4d298b8c80646efa09d2.glb"
+    ],
+    "authors": [
+      "ProPolyModels"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 21007,
+    "bytes": 313696
+  },
+  "platon": {
+    "file": "models/vehiculos/platon.glb",
+    "use": "camioneta de platón",
+    "name": "Toyota Hilux Single Cab",
+    "sources": [
+      "https://sketchfab.com/3d-models/toyota-hilux-single-cab-7fed88b9da584b1a95c8cc1bb176c169",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-036/7fed88b9da584b1a95c8cc1bb176c169.glb"
+    ],
+    "authors": [
+      "David_Holiday"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 14790,
+    "bytes": 264248
+  },
+  "hatch_moderno": {
+    "file": "models/vehiculos/hatch_moderno.glb",
+    "use": "hatchback moderno",
+    "name": "Suzuki Swift",
+    "sources": [
+      "https://sketchfab.com/3d-models/suzuki-swift-3b872d0c0a3a48bc84ddc25495b602ec",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-066/3b872d0c0a3a48bc84ddc25495b602ec.glb"
+    ],
+    "authors": [
+      "dhawalgaur17"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 20456,
+    "bytes": 449592
+  },
+  "sedan_moderno": {
+    "file": "models/vehiculos/sedan_moderno.glb",
+    "use": "sedán moderno",
+    "name": "Mazda-3",
+    "sources": [
+      "https://sketchfab.com/3d-models/mazda-3-0811f0d3785243a5ad05bd1b84457273",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-082/0811f0d3785243a5ad05bd1b84457273.glb"
+    ],
+    "authors": [
+      "David_Holiday"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 18513,
+    "bytes": 319808
+  },
+  "moto_urbana": {
+    "file": "models/vehiculos/moto_urbana.glb",
+    "use": "moto urbana de 125",
+    "name": "125cc Naked Motorcycle",
+    "sources": [
+      "https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-064/c8c2a4c00c464c99969b1fc7503b14d2.glb"
+    ],
+    "authors": [
+      "Peter Tilley (drydoctoregg)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 16523,
+    "bytes": 431764
+  },
+  "moto_xr": {
+    "file": "models/vehiculos/moto_xr.glb",
+    "use": "moto doble propósito 125",
+    "name": "Honda XR 125",
+    "sources": [
+      "https://sketchfab.com/3d-models/honda-xr-125-952d69c41f4f4c01aee134766b12d4bd",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-103/952d69c41f4f4c01aee134766b12d4bd.glb"
+    ],
+    "authors": [
+      "ISAACLAB (stevelamuerte)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 14615,
+    "bytes": 228348
+  },
+  "scooter": {
+    "file": "models/vehiculos/scooter.glb",
+    "use": "scooter",
+    "name": "honda-smart-dio-z4-2006-1",
+    "sources": [
+      "https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c",
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-109/ef6060608fe04cacbf6d4c817f494d6c.glb"
+    ],
+    "authors": [
+      "PhotoCanon (AlexanderChen394)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 14997,
+    "bytes": 189500
+  }
+}

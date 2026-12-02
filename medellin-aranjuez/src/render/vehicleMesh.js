@@ -138,6 +138,16 @@ const MODEL_CFG = {
   clasico: { model: 'clasico', hBlend: 0.4, seat: { x: -0.2, z: -0.08, drop: 1.32 } },
   suv_compacta: { model: 'suv_compacta', hBlend: 0.3, seat: { x: -0.21, z: 0.02, drop: 0.98 } },
   suv_mediana: { model: 'suv_mediana', hBlend: 0.3, seat: { x: -0.21, z: 0.0, drop: 1.08 } },
+  // De trabajo: el platón, la minivan (se va sentado sobre el eje de adelante)
+  // y el camión (cabina alta adelante; el techo del modelo es el del furgón).
+  platon: { model: 'platon', hBlend: 0.3, seat: { x: -0.21, z: -0.1, drop: 1.12 } },
+  van: { model: 'van', hBlend: 0.3, seat: { x: -0.24, z: -0.28, drop: 0.98 } },
+  camion: { model: 'camion', hBlend: 0.3, seat: { x: -0.22, z: -0.33, drop: 1.25 } },
+  hatch_moderno: { model: 'hatch_moderno', hBlend: 0.3, seat: { x: -0.2, z: 0.03, drop: 1.08 } },
+  sedan_moderno: { model: 'sedan_moderno', hBlend: 0.3, seat: { x: -0.21, z: 0.03, drop: 1.06 } },
+  // Motos nuevas: puesto (z), faro y stop medidos en el modelo ya escalado.
+  moto_urbana: { model: 'moto_urbana', uniform: true, seatAbs: { x: 0, y: 0.26, z: 0.18 }, headY: 0.86, headZ: 0.4, tailY: 0.82, tailZ: 0.07 },
+  moto_xr: { model: 'moto_xr', uniform: true, seatAbs: { x: 0, y: 0.3, z: 0.1 }, headY: 0.98, headZ: 0.16, tailY: 0.92, tailZ: 0.04 },
   domicilio: { model: 'moto', uniform: true, seatAbs: { x: 0, y: 0.26, z: 0.2 }, headY: 0.9, headZ: 0.24, tailY: 0.72, tailZ: 0.08 },
   moto_2t: { model: 'moto_2t', uniform: true, seatAbs: { x: 0, y: 0.26, z: 0.16 }, headY: 0.92, headZ: 0.22, tailY: 0.74, tailZ: 0.1 },
   moto_enduro: { model: 'moto_enduro', uniform: true, seatAbs: { x: 0, y: 0.3, z: 0.12 }, headY: 1.0, headZ: 0.2, tailY: 0.8, tailZ: 0.1 },

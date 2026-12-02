@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { damp, lerp } from '../sim/math.js';
 import { weaponModel } from './weaponModels.js';
+import { holdAs } from '../sim/weapons.js';
 
 const geoCache = new Map();
 const matCache = new Map();
@@ -166,6 +167,7 @@ export class ProceduralRig {
     this.shoulderR.userData.hand.add(this.weaponMount);
     this.weaponMesh = null;
     this.weaponId = null;
+    this.holdId = null;
     this.phase = Math.random() * 10;
     this.aimBlend = 0;
     this.pose = 'idle';
@@ -218,6 +220,7 @@ export class ProceduralRig {
   setWeapon(id) {
     if (id === this.weaponId) return;
     this.weaponId = id;
+    this.holdId = holdAs(id);
     if (this.weaponMesh) this.weaponMount.remove(this.weaponMesh);
     this.weaponMesh = null;
     const model = weaponModel(id);
@@ -327,7 +330,7 @@ export class ProceduralRig {
     // Apuntar: brazo derecho al frente, izquierdo de apoyo.
     const a = this.aimBlend;
     const pitch = st.aimPitch ?? 0;
-    const twoHanded = this.weaponId && this.weaponId !== 'pistol' && this.weaponId !== 'machete';
+    const twoHanded = this.holdId && this.holdId !== 'pistol' && this.holdId !== 'machete';
     ar = lerp(ar, Math.PI / 2 + pitch, a);
     er = lerp(er, 0.05, a);
     al = lerp(al, twoHanded ? Math.PI / 2 + pitch - 0.1 : al, a);
@@ -337,7 +340,7 @@ export class ProceduralRig {
       this.punchTimer -= dt;
       const t = 1 - this.punchTimer / 0.35;
       const hit = Math.sin(t * Math.PI);
-      ar = lerp(ar, this.weaponId === 'machete' ? 2.6 - t * 2.4 : 1.6, hit);
+      ar = lerp(ar, this.holdId === 'machete' ? 2.6 - t * 2.4 : 1.6, hit);
       er = lerp(er, 0.1, hit);
     }
     // Conduciendo: manos al volante/manubrio.
@@ -390,6 +393,19 @@ export function buildWeaponMesh(id) {
       length = 0.55;
       break;
     }
+    case 'navaja': {
+      add(new THREE.BoxGeometry(0.025, 0.11, 0.02), wood, 0, 0, 0);
+      const blade = add(new THREE.BoxGeometry(0.004, 0.09, 0.025), mat(0x2a2c30, 0.3, { metalness: 1 }), 0, 0, -0.1);
+      blade.rotation.x = Math.PI / 2;
+      length = 0.2;
+      break;
+    }
+    case 'revolver':
+      add(new THREE.BoxGeometry(0.035, 0.09, 0.035), wood, 0, 0, 0.0);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.045).rotateX(Math.PI / 2), metal, 0, 0.045, -0.04);
+      add(new THREE.CylinderGeometry(0.009, 0.009, 0.08).rotateX(Math.PI / 2), metal, 0, 0.05, -0.1);
+      length = 0.15;
+      break;
     case 'pistol':
       add(new THREE.BoxGeometry(0.035, 0.1, 0.035), metal, 0, 0, 0.0);
       add(new THREE.BoxGeometry(0.04, 0.04, 0.2), metal, 0, 0.05, -0.07);
