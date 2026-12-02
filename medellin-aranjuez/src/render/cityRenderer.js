@@ -977,8 +977,10 @@ export class CityRenderer {
         const z = z0 + j;
         const y = hf(0)(x + 0.5, z + 0.5);
         const c = colorDe(x + 0.5, z + 0.5);
-        const yt = y + alto - 0.06;
-        tierra.quad([x, yt, z + 1], [x + 1, yt, z + 1], [x + 1, yt, z], [x, yt, z], [0, 1, 0], [[x / 4, -(z + 1) / 4], [(x + 1) / 4, -(z + 1) / 4], [(x + 1) / 4, -z / 4], [x / 4, -z / 4]], [0.42, 0.52, 0.3]);
+        // La tierra sigue la loma con la altura de cada esquina: las celdas vecinas
+        // comparten vértices y no quedan rendijas por donde se vea el piso de abajo.
+        const yt = (px, pz) => hf(0)(px, pz) + alto - 0.06;
+        tierra.quad([x, yt(x, z + 1), z + 1], [x + 1, yt(x + 1, z + 1), z + 1], [x + 1, yt(x + 1, z), z], [x, yt(x, z), z], [0, 1, 0], [[x / 4, -(z + 1) / 4], [(x + 1) / 4, -(z + 1) / 4], [(x + 1) / 4, -z / 4], [x / 4, -z / 4]], [0.42, 0.52, 0.3]);
         if (!isJ(i - 1, j)) muros.box(x, y - 0.1, z, x + grueso, y + alto, z + 1, 1, c);
         if (!isJ(i + 1, j)) muros.box(x + 1 - grueso, y - 0.1, z, x + 1, y + alto, z + 1, 1, c);
         if (!isJ(i, j - 1)) muros.box(x, y - 0.1, z, x + 1, y + alto, z + grueso, 1, c);
