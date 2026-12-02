@@ -236,8 +236,8 @@
       "ProPolyModels"
     ],
     "license": "CC-BY-4.0",
-    "triangles": 19022,
-    "bytes": 277928
+    "triangles": 21007,
+    "bytes": 313696
   },
   "platon": {
     "file": "models/vehiculos/platon.glb",

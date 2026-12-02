@@ -1302,7 +1302,7 @@ const VARIANTES = {
       ignore: (p, m) => m === 'Zemin', // piso
       wheel: (p, m) => /^(Tires|Rims|Rims_Gray)$/.test(m),
       // Una varilla suelta que sale por el costado de atrás (descentraba el modelo).
-      skip: (p, m, c) => Math.abs(c.x) > 0.8 && c.z > -1.2,
+      skip: (p, m, c) => c.x > 0.8 && c.z > -1.2,
       key: (m) => {
         if (m === 'material' || m === '08_-_Default') return null; // logos
         return { S_Boya: 'pintura', Material_326: 'vidrio', Lights: 'faro', Stop: 'stop', Signal: 'direccional', '10_-_Default': 'direccional', Black: 'negro', '13_-_Default': 'negro', mirror: 'negro', Gray: 'gris', Chrome: 'cromo' }[m];
