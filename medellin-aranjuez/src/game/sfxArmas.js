@@ -11,6 +11,8 @@ export const ARMAS_SFX = {
   smg: { cerca: ['subfusil_1', 'subfusil_2', 'subfusil_3'], lejos: 'subfusil_lejos', gain: 0.7, vaina: true },
   shotgun: { cerca: ['escopeta_1', 'escopeta_2', 'escopeta_3'], lejos: 'escopeta_lejos', gain: 1, bomba: true },
   rifle: { cerca: ['fusil_1', 'fusil_2'], lejos: 'fusil_lejos', gain: 0.95, vaina: true },
+  // Revólver .38: las tomas de la pistola, más graves (`rate`); no bota vainas.
+  revolver: { cerca: ['pistola_1', 'pistola_2', 'pistola_3'], lejos: 'pistola_lejos', gain: 0.95, rate: 0.84 },
 };
 
 /** Recarga por arma: [sonido, momento (fracción del tiempo de recarga), solo si el arma quedó vacía]. */
@@ -18,6 +20,8 @@ export const RECARGAS = {
   pistol: [['pistola_cargador_fuera', 0.04], ['pistola_cargador_dentro', 0.46], ['pistola_corredera', 0.74, true]],
   smg: [['subfusil_cargador_fuera', 0.06], ['subfusil_cargador_dentro', 0.46], ['subfusil_cerrojo', 0.72]],
   rifle: [['fusil_cargador_fuera', 0.05], ['fusil_cargador_dentro', 0.47], ['fusil_manija', 0.72, true]],
+  // Revólver: sale el tambor, caen las vainas, entra el cargador rápido y cierra.
+  revolver: [['pistola_cargador_fuera', 0.06], ['vaina_1', 0.22], ['vaina_3', 0.27], ['pistola_cargador_dentro', 0.62], ['seco', 0.86]],
 };
 
 export const GRUPOS = {

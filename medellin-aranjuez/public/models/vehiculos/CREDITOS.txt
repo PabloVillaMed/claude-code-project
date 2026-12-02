@@ -61,6 +61,34 @@ moto_tt.glb (moto doble propósito): "Akt Tt Ds 200" por Emanuel Restrepo Vélez
   https://sketchfab.com/3d-models/akt-tt-ds-200-e9c1ff9a40494ea59c2263fd3d6ea477
   This work is based on "Akt Tt Ds 200" (https://sketchfab.com/3d-models/akt-tt-ds-200-e9c1ff9a40494ea59c2263fd3d6ea477) by Emanuel Restrepo Vélez (e-restrepo1114) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
+camion.glb (camión liviano de furgón): "LCT 3000 '07- Low poly model" por Daniel Zhabotinsky
+  https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
+  This work is based on "LCT 3000 '07- Low poly model" (https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052) by Daniel Zhabotinsky licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+van.glb (minivan de carga y pasajeros): "Suzuki Carry Minivan" por ProPolyModels
+  https://sketchfab.com/3d-models/suzuki-carry-minivan-5c0007c0c6ed4d298b8c80646efa09d2
+  This work is based on "Suzuki Carry Minivan" (https://sketchfab.com/3d-models/suzuki-carry-minivan-5c0007c0c6ed4d298b8c80646efa09d2) by ProPolyModels licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+platon.glb (camioneta de platón): "Toyota Hilux Single Cab" por David_Holiday
+  https://sketchfab.com/3d-models/toyota-hilux-single-cab-7fed88b9da584b1a95c8cc1bb176c169
+  This work is based on "Toyota Hilux Single Cab" (https://sketchfab.com/3d-models/toyota-hilux-single-cab-7fed88b9da584b1a95c8cc1bb176c169) by David_Holiday licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+hatch_moderno.glb (hatchback moderno): "Suzuki Swift" por dhawalgaur17
+  https://sketchfab.com/3d-models/suzuki-swift-3b872d0c0a3a48bc84ddc25495b602ec
+  This work is based on "Suzuki Swift" (https://sketchfab.com/3d-models/suzuki-swift-3b872d0c0a3a48bc84ddc25495b602ec) by dhawalgaur17 licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+sedan_moderno.glb (sedán moderno): "Mazda-3" por David_Holiday
+  https://sketchfab.com/3d-models/mazda-3-0811f0d3785243a5ad05bd1b84457273
+  This work is based on "Mazda-3" (https://sketchfab.com/3d-models/mazda-3-0811f0d3785243a5ad05bd1b84457273) by David_Holiday licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+moto_urbana.glb (moto urbana de 125): "125cc Naked Motorcycle" por Peter Tilley (drydoctoregg)
+  https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2
+  This work is based on "125cc Naked Motorcycle" (https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2) by Peter Tilley (drydoctoregg) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+moto_xr.glb (moto doble propósito 125): "Honda XR 125" por ISAACLAB (stevelamuerte)
+  https://sketchfab.com/3d-models/honda-xr-125-952d69c41f4f4c01aee134766b12d4bd
+  This work is based on "Honda XR 125" (https://sketchfab.com/3d-models/honda-xr-125-952d69c41f4f4c01aee134766b12d4bd) by ISAACLAB (stevelamuerte) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
 scooter.glb (scooter): "honda-smart-dio-z4-2006-1" por PhotoCanon (AlexanderChen394)
   https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c
   This work is based on "honda-smart-dio-z4-2006-1" (https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c) by PhotoCanon (AlexanderChen394) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -108,6 +108,31 @@ const ARMAS = {
     manoIzq: [0, 0.026, -0.043],
     materiales: m4Materiales,
   },
+  revolver: {
+    // Revólver .38 de cañón corto — Ashe (Ashe52), CC BY 4.0. Las tres
+    // balas sueltas del modelo se quitan.
+    fuente: () => objaverse('revolver', 'glbs/000-060/ec633e69247e4ab29c8a38783027e8fb.glb'),
+    quitar: /^Bullet/,
+    rot: [0, 180, 0],
+    largo: 0.18,
+    agarre: [0, 0.004, 0.05],
+    boca: [0, 0.011, -0.09],
+    materiales: opacos,
+    texturas: 512,
+  },
+  navaja: {
+    // Navaja plegable abierta — Sunny (sunny7610), CC BY 4.0. Como el
+    // machete: hoja hacia +Y y filo hacia -Z.
+    fuente: () => objaverse('navaja', 'glbs/000-038/907a33ad522a44b9ac9a0a237a9013d2.glb'),
+    rot: [0, -90, -90],
+    ejeLargo: 'y',
+    largo: 0.22,
+    agarre: [0, -0.04, 0],
+    boca: [0, 0.11, 0],
+    materiales: opacos,
+    simplificar: 0.12,
+    texturas: 512,
+  },
 };
 
 const isHtml = (buf) => /^\s*<(!doctype|html)/i.test(buf.subarray(0, 64).toString('latin1'));
@@ -232,6 +257,7 @@ async function procesar(id) {
 
   // 1. Solo los nodos pedidos; todo en espacio mundo y sin jerarquía.
   if (cfg.quedar) for (const n of R.listNodes()) if (!cfg.quedar.includes(n.getName())) n.dispose();
+  if (cfg.quitar) for (const n of R.listNodes()) if (cfg.quitar.test(n.getName())) n.dispose();
   await doc.transform(flatten());
   for (const n of R.listNodes()) clearNodeTransform(n);
 
@@ -291,7 +317,7 @@ async function procesar(id) {
 // transparente, 256×96 px. Se dibuja con three.js en Chromium (Playwright).
 const ICONO = { w: 256, h: 96, color: '#eceff1' };
 // Rotación extra para la vista del ícono (el machete se acuesta: hoja a la derecha, filo abajo).
-const ROT_ICONO = { machete: [-90, 0, 0] };
+const ROT_ICONO = { machete: [-90, 0, 0], navaja: [-90, 0, 0] };
 
 function paginaIconos(ids) {
   return `<!doctype html><html><body style="margin:0;background:transparent">
@@ -419,6 +445,31 @@ async function main() {
   if (!args.includes('--solo-iconos')) for (const id of lista) total += await procesar(id);
   if (total) console.log('total', (total / 1024).toFixed(0), 'KB');
   if (!args.includes('--sin-iconos')) await iconos(lista.filter((id) => fs.existsSync(path.join(OUT, `${id}.glb`))));
+  await manifiesto();
+}
+
+// Fuente de cada arma (también en public/models/armas/CREDITOS.txt y ASSETS-CREDITS.md).
+const CREDITOS = {
+  machete: { use: 'machete', name: 'Machete', sources: ['https://polyhaven.com/a/machete'], authors: ['Ulan Cabanilla'], license: 'CC0' },
+  pistol: { use: 'pistola 9 mm', name: 'Beretta 92 Fs', sources: ['https://sketchfab.com/3d-models/beretta-92-fs-e529e0dc704f4f7fb47d632ac9aa7f1e'], authors: ['Ecler (ecler)'], license: 'CC-BY-4.0' },
+  smg: { use: 'subametralladora', name: 'HK MP5 (9mm submachine gun)', sources: ['https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78'], authors: ['quick_loop (so_O)'], license: 'CC-BY-4.0' },
+  shotgun: { use: 'escopeta', name: 'Remington 870 Shotgun', sources: ['https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b'], authors: ['Andrei Milin (milinam2002)'], license: 'CC-BY-4.0' },
+  rifle: { use: 'fusil de asalto', name: 'M4A1 Assault Rifle', sources: ['https://opengameart.org/content/m4a1-assault-rifle'], authors: ['nisu / 3dmodelscc0.com'], license: 'CC0' },
+  revolver: { use: 'revólver .38 de cañón corto', name: '.38 Snub Nose Revolver', sources: ['https://sketchfab.com/3d-models/38-snub-nose-revolver-ec633e69247e4ab29c8a38783027e8fb'], authors: ['Ashe (Ashe52)'], license: 'CC-BY-4.0' },
+  navaja: { use: 'navaja plegable', name: 'Folding knife PBR', sources: ['https://sketchfab.com/3d-models/folding-knife-pbr-907a33ad522a44b9ac9a0a237a9013d2'], authors: ['Sunny (sunny7610)'], license: 'CC-BY-4.0' },
+};
+
+/** manifest.json de la carpeta: por arma, el modelo y su ícono, fuentes, autores, licencia, triángulos y peso. */
+async function manifiesto() {
+  const out = {};
+  for (const [id, c] of Object.entries(CREDITOS)) {
+    const ruta = path.join(OUT, `${id}.glb`);
+    if (!fs.existsSync(ruta)) continue;
+    const doc = await io.read(ruta);
+    out[id] = { file: `models/armas/${id}.glb`, icon: `models/armas/iconos/${id}.png`, ...c, triangles: trisOf(doc), bytes: fs.statSync(ruta).size };
+  }
+  out.fists = { icon: 'models/armas/iconos/fists.png', use: 'ícono de los puños', name: 'Puño (silueta SVG)', sources: ['scripts/assets/armas.mjs'], authors: ['Proyecto'], license: 'Propio' };
+  fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(out, null, 2)}\n`);
 }
 
 main().catch((e) => {

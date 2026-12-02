@@ -16,7 +16,15 @@ shotgun.glb (escopeta): "Remington 870 Shotgun" por Andrei Milin (milinam2002)
   https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b
   This work is based on "Remington 870 Shotgun" (https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b) by Andrei Milin licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-Licencia de los tres anteriores: Creative Commons Attribution 4.0 International (CC BY 4.0)
+revolver.glb (revólver .38 de cañón corto): ".38 Snub Nose Revolver" por Ashe (Ashe52)
+  https://sketchfab.com/3d-models/38-snub-nose-revolver-ec633e69247e4ab29c8a38783027e8fb
+  This work is based on ".38 Snub Nose Revolver" (https://sketchfab.com/3d-models/38-snub-nose-revolver-ec633e69247e4ab29c8a38783027e8fb) by Ashe licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+navaja.glb (navaja plegable): "Folding knife PBR" por Sunny (sunny7610)
+  https://sketchfab.com/3d-models/folding-knife-pbr-907a33ad522a44b9ac9a0a237a9013d2
+  This work is based on "Folding knife PBR" (https://sketchfab.com/3d-models/folding-knife-pbr-907a33ad522a44b9ac9a0a237a9013d2) by Sunny licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Licencia de los cinco anteriores: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
 rifle.glb (fusil de asalto): "M4A1 Assault Rifle", publicado en OpenGameArt por nisu

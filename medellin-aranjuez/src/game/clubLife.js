@@ -83,8 +83,19 @@ export const CORRO_RADIO = 2.2;
 export const CORRO_MAX = 8;
 export const CORRO_ALCANCE = 6.5;
 export const CORRO_VEL = 1.3;
-/** Clip de baile de animaciones.glb ('dance', captura de movimiento): fracción de los que bailan solos en estos estilos que lo usan en vez del baile por código, y su tempo propio (BPM) para acompasarlo al del local. */
-export const CLIP_BAILE = { usar: true, fraccion: 0.3, estilos: ['regueton', 'electronica'], bpm: 100, min: 0.8, max: 1.3 };
+/**
+ * Clip de baile de animaciones.glb ('dance', captura de movimiento): fracción de los que bailan solos en estos estilos que lo usan en vez del baile por código, y su tempo propio (BPM) para acompasarlo al del local.
+ * `bpm` el de hombre; `bpmF` el de mujer (f_dancing_cool: la cadera baja y sube cada 0,80 s, medido por autocorrelación en los tramos 0-24 s).
+ */
+export const CLIP_BAILE = { usar: true, fraccion: 0.3, estilos: ['regueton', 'electronica'], bpm: 100, bpmF: 75, min: 0.8, max: 1.3 };
+
+/** Ritmo del clip (de tempo propio `bpmClip`) para la música a `bpm`: si se sale de [min, max] se baila a doble o a medio tiempo antes de recortar. */
+export function ritmoClip(bpm, bpmClip, min = CLIP_BAILE.min, max = CLIP_BAILE.max) {
+  let r = bpm / bpmClip;
+  while (r > max && r / 2 >= min) r /= 2;
+  while (r < min && r * 2 <= max) r *= 2;
+  return Math.min(max, Math.max(min, r));
+}
 /** Fase del compás con el reloj de la pista que suena (game/radio.js tiempoRumba): si se aleja más de SINC_SALTO tiempos, salta; si no, se corrige suave. */
 export const SINC_RADIO = true;
 export const SINC_SALTO = 1.5;
@@ -130,7 +141,7 @@ export class ClubLife {
     this.charlaT = 0;
     this.cupo = 0;
     this.lod = CLUB_LOD.alta;
-    this.clipRate = 1;
+    this.clipRate = { m: 1, f: 1 };
     this.panico = false;
     this.panicoT = -1e9;
     this.susto = new Map(); // id del local -> hasta cuándo queda casi solo
@@ -222,7 +233,7 @@ export class ClubLife {
     this.r = r;
     this.sinLocal = 0;
     this.tempo = tempoDe(r);
-    this.clipRate = Math.min(CLIP_BAILE.max, Math.max(CLIP_BAILE.min, this.tempo.bpm / CLIP_BAILE.bpm));
+    this.clipRate = { m: ritmoClip(this.tempo.bpm, CLIP_BAILE.bpm), f: ritmoClip(this.tempo.bpm, CLIP_BAILE.bpmF) };
     const peds = g.quality?.peds ?? 30;
     this.lod = CLUB_LOD[g.quality?.label?.toLowerCase()] ?? (peds >= 56 ? CLUB_LOD.ultra : peds >= 44 ? CLUB_LOD.alta : peds >= 34 ? CLUB_LOD.media : CLUB_LOD.baja);
     let n = cupoClub(r.tam, peds, nivelRumba(g.env?.timeOfDay ?? 12));
@@ -720,7 +731,7 @@ export class ClubLife {
     if (st.driving && C.q.rol === 'mesa') st.seat = 'table';
     if (C.clip && normal && !C.ir && !C.enCorro) {
       st.idle = 'dance';
-      st.rate = this.clipRate;
+      st.rate = this.clipRate[(p.look ?? p.rig?.look)?.female ? 'f' : 'm'];
     }
   }
 

@@ -171,7 +171,7 @@ export class Combat {
     // Delito: disparos en público.
     this._reportShots(p.x, p.z);
     g.world.addThreat(p.x, p.z, 38 * (w.loud ?? 1));
-    g.camRig.kick(w.id === 'shotgun' ? 0.03 : w.id === 'rifle' ? 0.012 : 0.008);
+    g.camRig.kick(w.id === 'shotgun' ? 0.03 : w.id === 'rifle' ? 0.012 : w.id === 'revolver' ? 0.014 : 0.008);
   }
 
   _reportShots(x, z) {

@@ -22,6 +22,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 
 globalThis.self ??= globalThis;
@@ -44,7 +46,7 @@ const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
 const { dedup, prune, weld, meshopt, textureCompress } = await import('@gltf-transform/functions');
 const { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } = await import('meshoptimizer');
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CACHE = path.join(ROOT, '.cache/vehiculos');
 const OUT = path.join(ROOT, 'public/models/vehiculos');
 
@@ -137,6 +139,52 @@ const SOURCES = {
     author: 'Emanuel Restrepo Vélez (e-restrepo1114)',
     url: 'https://sketchfab.com/3d-models/akt-tt-ds-200-e9c1ff9a40494ea59c2263fd3d6ea477',
   },
+  // Vehículos de trabajo (dic. 2026).
+  lct: {
+    path: 'glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb',
+    title: "LCT 3000 '07- Low poly model",
+    author: 'Daniel Zhabotinsky',
+    url: 'https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052',
+  },
+  carry: {
+    path: 'glbs/000-032/5c0007c0c6ed4d298b8c80646efa09d2.glb',
+    title: 'Suzuki Carry Minivan',
+    author: 'ProPolyModels',
+    url: 'https://sketchfab.com/3d-models/suzuki-carry-minivan-5c0007c0c6ed4d298b8c80646efa09d2',
+  },
+  hiluxsc: {
+    path: 'glbs/000-036/7fed88b9da584b1a95c8cc1bb176c169.glb',
+    title: 'Toyota Hilux Single Cab',
+    author: 'David_Holiday',
+    url: 'https://sketchfab.com/3d-models/toyota-hilux-single-cab-7fed88b9da584b1a95c8cc1bb176c169',
+  },
+  swift: {
+    path: 'glbs/000-066/3b872d0c0a3a48bc84ddc25495b602ec.glb',
+    title: 'Suzuki Swift',
+    author: 'dhawalgaur17',
+    url: 'https://sketchfab.com/3d-models/suzuki-swift-3b872d0c0a3a48bc84ddc25495b602ec',
+  },
+  mazda3: {
+    path: 'glbs/000-082/0811f0d3785243a5ad05bd1b84457273.glb',
+    title: 'Mazda-3',
+    author: 'David_Holiday',
+    url: 'https://sketchfab.com/3d-models/mazda-3-0811f0d3785243a5ad05bd1b84457273',
+  },
+  naked125: {
+    path: 'glbs/000-064/c8c2a4c00c464c99969b1fc7503b14d2.glb',
+    title: '125cc Naked Motorcycle',
+    author: 'Peter Tilley (drydoctoregg)',
+    // 189.000 triángulos sueltos de un material: Blender los suelda y reduce
+    // (vehiculos_blender.py) y la endereza (viene apoyada en el gato, nariz arriba).
+    blender: { ratio: 0.12, quitar: ['ground'], inclinar: 4.06 },
+    url: 'https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2',
+  },
+  xr125: {
+    path: 'glbs/000-103/952d69c41f4f4c01aee134766b12d4bd.glb',
+    title: 'Honda XR 125',
+    author: 'ISAACLAB (stevelamuerte)',
+    url: 'https://sketchfab.com/3d-models/honda-xr-125-952d69c41f4f4c01aee134766b12d4bd',
+  },
   dio: {
     path: 'glbs/000-109/ef6060608fe04cacbf6d4c817f494d6c.glb',
     title: 'honda-smart-dio-z4-2006-1',
@@ -170,7 +218,17 @@ const ab = (buf) => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLe
  * no se pueden decodificar) y, por material, sus texturas originales.
  */
 async function loadSource(key) {
-  const file = await download(OBJAVERSE + SOURCES[key].path, path.join(CACHE, `${key}.glb`));
+  let file = await download(OBJAVERSE + SOURCES[key].path, path.join(CACHE, `${key}.glb`));
+  const bl = SOURCES[key].blender;
+  if (bl) {
+    // Paso previo en Blender (BLENDER = ejecutable; por defecto "blender").
+    const out = path.join(CACHE, `${key}_blender.glb`);
+    if (!fs.existsSync(out)) {
+      const args = ['--background', '--python', path.join(ROOT, 'scripts/assets/vehiculos_blender.py'), '--', file, out, String(bl.ratio), String(bl.inclinar ?? 0), ...(bl.quitar ?? [])];
+      execFileSync(process.env.BLENDER ?? 'blender', args, { stdio: 'inherit' });
+    }
+    file = out;
+  }
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const doc = await io.read(file);
   const tex = new Map();
@@ -256,7 +314,7 @@ function fit(root, rotY, length) {
  * Los materiales de `textured` conservan UV (o la fija `uv`) y normales
  * originales; `color` ([r, g, b] sRGB 0-255) se guarda como color de vértice.
  */
-function collect(root, pre, classify, textured = new Set()) {
+function collect(root, pre, classify, textured = new Set(), { orient = false } = {}) {
   root.updateMatrixWorld(true);
   const buckets = new Map();
   const add = (part, mat, g) => {
@@ -300,13 +358,24 @@ function collect(root, pre, classify, textured = new Set()) {
       const N = keep && nrm ? new Float32Array(starts.length * 9) : null;
       const C = starts[0][1].color ? new Float32Array(starts.length * 9) : null;
       const col = new THREE.Color();
+      // `orient`: el orden de cada triángulo sigue a sus normales guardadas
+      // (modelos de Sketchfab que dependen del material de dos caras).
+      const flipTri = (s) => {
+        if (!orient || !nrm) return flip;
+        _a.fromBufferAttribute(pos, s);
+        _b.fromBufferAttribute(pos, s + 1).sub(_a);
+        _c.fromBufferAttribute(pos, s + 2).sub(_a);
+        _b.cross(_c);
+        _n.fromBufferAttribute(nrm, s).add(_c.fromBufferAttribute(nrm, s + 1)).add(_c.fromBufferAttribute(nrm, s + 2));
+        return _b.dot(_n) < 0;
+      };
       starts.forEach(([s, c], j) => {
         // Colores cuantizados (pasos de 12): triángulos vecinos del mismo
         // color comparten vértices y el archivo queda más liviano.
         const q = (v) => Math.min(255, Math.round(v / 12) * 12) / 255;
         if (C) col.setRGB(q(c.color[0]), q(c.color[1]), q(c.color[2]), THREE.SRGBColorSpace);
         for (let k = 0; k < 3; k++) {
-          const src = s + (flip ? [0, 2, 1][k] : k);
+          const src = s + (flipTri(s) ? [0, 2, 1][k] : k);
           P.set([pos.getX(src), pos.getY(src), pos.getZ(src)], j * 9 + k * 3);
           if (U) U.set(c.uv ? [c.uv.x, c.uv.y] : [uv.getX(src), uv.getY(src)], j * 6 + k * 2);
           if (N) N.set([nrm.getX(src), nrm.getY(src), nrm.getZ(src)], j * 9 + k * 3);
@@ -322,6 +391,11 @@ function collect(root, pre, classify, textured = new Set()) {
   }
   return buckets;
 }
+
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
+const _n = new THREE.Vector3();
 
 // Colores base de cada clave (el juego reemplaza casi todos por sus
 // materiales PBR; los que no conoce se quedan con este).
@@ -967,6 +1041,7 @@ async function carro(c) {
       return { part, mat: k };
     },
     textured,
+    { orient: c.orient },
   );
   if (process.env.DEBUG_VEH) for (const [s, n] of stats) console.log('     ', s, n);
   // El frente va en -Z: los faros deben quedar adelante y los stops atrás.
@@ -994,27 +1069,36 @@ async function motoGenerica(c) {
   const colorOf = await colorer(tex);
   const paths = new Map();
   scene.traverse((o) => o.isMesh && paths.set(o, nodePath(o)));
-  const tires = { del: new THREE.Box3(), tras: new THREE.Box3() };
-  collect(scene, pre, (mesh, mat, tri) => {
-    const cen = centroid(tri);
-    if (Math.abs(cen.x) > (c.tireX ?? 0.08) || Math.abs(cen.z) < (c.tireZ ?? 0.28)) return null;
-    if (!c.tire(mat, paths.get(mesh), colorOf(mat, tri), cen)) return null;
-    for (const p of tri.p) tires[cen.z < 0 ? 'del' : 'tras'].expandByPoint(p);
-    return null;
-  });
-  const wheels = Object.entries(tires).map(([k, b]) => {
-    const r = (b.max.z - b.min.z) / 2;
-    const cc = new THREE.Vector3(0, b.min.y + r, (b.min.z + b.max.z) / 2);
-    const hw = Math.max(Math.abs(b.min.x), Math.abs(b.max.x));
-    console.log(`   llanta ${k}: y ${b.min.y.toFixed(3)}..${b.max.y.toFixed(3)} z ${b.min.z.toFixed(3)}..${b.max.z.toFixed(3)} x ${b.min.x.toFixed(3)}..${b.max.x.toFixed(3)}`);
-    return { part: `rueda_${k}`, c: cc, r, hw };
-  });
+  // `axles` {del, tras: {z, y, r, hw?}}: ejes medidos a mano (modelos donde
+  // el caucho no se separa bien por color); si no, salen de las llantas.
+  let wheels;
+  if (c.axles) {
+    wheels = Object.entries(c.axles).map(([k, a]) => ({ part: `rueda_${k}`, c: new THREE.Vector3(0, a.y, a.z), r: a.r, hw: a.hw ?? 0.1 }));
+  } else {
+    const tires = { del: new THREE.Box3(), tras: new THREE.Box3() };
+    collect(scene, pre, (mesh, mat, tri) => {
+      const cen = centroid(tri);
+      if (Math.abs(cen.x) > (c.tireX ?? 0.08) || Math.abs(cen.z) < (c.tireZ ?? 0.28)) return null;
+      if (!c.tire(mat, paths.get(mesh), colorOf(mat, tri), cen)) return null;
+      for (const p of tri.p) tires[cen.z < 0 ? 'del' : 'tras'].expandByPoint(p);
+      return null;
+    });
+    wheels = Object.entries(tires).map(([k, b]) => {
+      const r = (b.max.z - b.min.z) / 2;
+      const cc = new THREE.Vector3(0, b.min.y + r, (b.min.z + b.max.z) / 2);
+      const hw = Math.max(Math.abs(b.min.x), Math.abs(b.max.x));
+      console.log(`   llanta ${k}: y ${b.min.y.toFixed(3)}..${b.max.y.toFixed(3)} z ${b.min.z.toFixed(3)}..${b.max.z.toFixed(3)} x ${b.min.x.toFixed(3)}..${b.max.x.toFixed(3)}`);
+      return { part: `rueda_${k}`, c: cc, r, hw };
+    });
+  }
   let spin = spinningPieces(scene, pre, wheels);
-  for (const w of wheels) {
-    const b = spin.boxes.get(w.part);
-    if (!b) continue;
-    w.r = (b.max.z - b.min.z) / 2;
-    w.c.set(0, b.min.y + w.r, (b.min.z + b.max.z) / 2);
+  if (!c.axles) {
+    for (const w of wheels) {
+      const b = spin.boxes.get(w.part);
+      if (!b) continue;
+      w.r = (b.max.z - b.min.z) / 2;
+      w.c.set(0, b.min.y + w.r, (b.min.z + b.max.z) / 2);
+    }
   }
   for (const w of wheels) console.log(`   ${w.part} centro ${w.c.toArray().map((v) => v.toFixed(3))} radio ${w.r.toFixed(3)} ancho ${(w.hw * 2).toFixed(3)}`);
   spin = spinningPieces(scene, pre, wheels);
@@ -1184,20 +1268,171 @@ const VARIANTES = {
         return undefined;
       },
     }),
+  // Camión liviano de furgón (tipo NHR/NPR): la cabina toma el color del
+  // carro y el furgón queda blanco (su color del modelo). Frente en -X.
+  lct: () =>
+    carro({
+      src: 'lct',
+      out: 'camion',
+      rotY: -Math.PI / 2,
+      length: 5.5,
+      wheel: (p) => /wheel_/.test(p),
+      skip: (p, m) => m === 'LIGHTS_GLASS',
+      key: (m, p, color, c) => {
+        if (m === 'BODY') return c.z < -1.2 ? 'pintura' : undefined;
+        if (m === 'GLASS') return 'vidrio';
+        if (m === 'LIGHT') return c.z < 0 ? 'faro' : 'stop';
+        if (m === 'VOID' || m === '07_-_Default') return 'negro';
+        if (m === 'PLASTIC') return 'plastico';
+        if (m === 'METALL') return 'gris';
+        return undefined;
+      },
+      keep: { BOTTOM: { key: 'textura', size: 512 } },
+      badge: false,
+      budget: 12000,
+    }),
+  // Minivan de carga y pasajeros (tipo Chevrolet N300 / Suzuki Carry). El
+  // modelo viene girado 45° y con un plano de piso ("Zemin").
+  carry: () =>
+    carro({
+      src: 'carry',
+      out: 'van',
+      rotY: (-3 * Math.PI) / 4,
+      length: 3.4,
+      ignore: (p, m) => m === 'Zemin', // piso
+      wheel: (p, m) => /^(Tires|Rims|Rims_Gray)$/.test(m),
+      // Una varilla suelta que sale por el costado de atrás (descentraba el modelo).
+      skip: (p, m, c) => c.x > 0.8 && c.z > -1.2,
+      key: (m) => {
+        if (m === 'material' || m === '08_-_Default') return null; // logos
+        return { S_Boya: 'pintura', Material_326: 'vidrio', Lights: 'faro', Stop: 'stop', Signal: 'direccional', '10_-_Default': 'direccional', Black: 'negro', '13_-_Default': 'negro', mirror: 'negro', Gray: 'gris', Chrome: 'cromo' }[m];
+      },
+      badge: false,
+      budget: 14000,
+      wheelBudget: 700,
+    }),
+  // Camioneta de platón de cabina sencilla (la de trabajo). También girada 45°.
+  hiluxsc: () =>
+    carro({
+      src: 'hiluxsc',
+      out: 'platon',
+      rotY: (-3 * Math.PI) / 4,
+      length: 4.6,
+      wheel: (p, m) => /^(tier|material)_/.test(m),
+      skip: (p, m) => /^3D_Text/.test(m), // letras de la marca en la compuerta
+      key: (m, p, color, c) => {
+        if (/^body_e1/.test(m)) return 'pintura';
+        if (/^glass_/.test(m)) return 'vidrio';
+        if (/^headlights_/.test(m)) return c.z < 0 ? 'faro' : 'stop';
+        if (/^void_/.test(m)) return 'negro';
+        if (/^plastic_/.test(m)) return 'plastico';
+        return undefined;
+      },
+      keep: { 'ucb_bottom_af91b562-89e8-42f5-bd3a-4e290f23c757': { key: 'textura', size: 512 } },
+      badge: false,
+      budget: 12000,
+    }),
+  // Hatchback moderno (tipo Swift). Las sillas y el tablero no se ven por
+  // los vidrios oscuros y pesan 45.000 triángulos: se quitan. Placas
+  // (amarillas en el juego), sin la "S" ni las letras de la marca.
+  swift: () =>
+    carro({
+      src: 'swift',
+      out: 'hatch_moderno',
+      length: 3.85,
+      wheel: (p, m) => /^(rim_chrome|wheel01|Material__181)$/.test(m),
+      skip: (p, m, c) =>
+        /^(a_02[0-4]?|a_013|a_014|interior|speed|chrome0|vehiclegeneric01|Material__244|HL_glass|glass1|vehiclelights010)$/.test(m) ||
+        (m === 'vehiclegeneric011' && c.y > 1.5), // antena
+      key: (m) => {
+        if (/^body_color/.test(m)) return 'pintura';
+        if (/^glass/.test(m)) return 'vidrio';
+        if (/^number/.test(m)) return 'placa';
+        if (/^(bulb|vehiclelights01)$/.test(m)) return 'faro';
+        if (/^(Material__234|chrome2|5___Default|vehiclelights03|vehiclelights|Material__245)$/.test(m)) return 'stop';
+        if (m === 'vehiclelights0') return 'direccional';
+        if (/^(chrome|chrome1|Material__233|Material__195|Material__197|Material__210)$/.test(m)) return 'cromo';
+        if (/^(a_1[0-6]|material|vehiclegeneric010|vehiclegeneric011|interior0)$/.test(m)) return 'negro';
+        return undefined;
+      },
+      badge: /^(chrome|chrome1|Material__233)$/,
+      orient: true,
+      budget: 12000,
+      wheelBudget: 700,
+    }),
+  // Sedán moderno (tipo Mazda 3, de los más vistos en Medellín). Frente en +Z.
+  mazda3: () =>
+    carro({
+      src: 'mazda3',
+      out: 'sedan_moderno',
+      rotY: Math.PI,
+      length: 4.58,
+      wheel: (p) => /(^|\/)(wheel|cal)[.\d]*\//.test(p),
+      // Micas, logos y el emblema de la parrilla (cromo y su base, pegados a la parrilla).
+      skip: (p, m, c) =>
+        /^(Material\.001|Material\.004|Material\.010)$/.test(m) || (/^(chrome|Material\.002)$/.test(m) && Math.abs(c.x) < 0.085 && c.z < -2.2 && c.y > 0.55 && c.y < 0.8),
+      key: (m, p, color, c) => {
+        if (m === 'material') return 'pintura';
+        if (m === 'material_16') return 'vidrio';
+        if (m === 'Material.009') return 'stop';
+        if (m === 'Material.008') return 'direccional';
+        if (m === 'Material.007') return c.z < 0 ? 'faro' : 'stop';
+        if (m === 'chrome') return 'cromo';
+        if (/^(Material\.00[2356]|Material\.011|shiny)$/.test(m)) return 'negro';
+        return undefined;
+      },
+      badge: /^(chrome|shiny|Material\.007)$/,
+      budget: 15000,
+      wheelBudget: 900,
+    }),
+  // Moto urbana de 125 (tipo CB110 / NKD, la de trabajo de todos los días).
+  // Una sola malla con textura: la pintura es el azul del tanque y los
+  // costados; la placa (verde en el original) pasa a la amarilla del juego.
+  naked125: () =>
+    motoGenerica({
+      src: 'naked125',
+      out: 'moto_urbana',
+      rotY: Math.PI,
+      length: 1.98,
+      ignore: (p, m) => m === 'ground',
+      // Ejes medidos en Blender (llantas 2.75-17, r ≈ 0,29 m; ya enderezada).
+      axles: { del: { z: -0.696, y: 0.33, r: 0.293, hw: 0.09 }, tras: { z: 0.54, y: 0.33, r: 0.293, hw: 0.095 } },
+      skip: (p, m, c) => c.y < 0.2 && Math.abs(c.z) < 0.25, // el gato lateral (iba desplegado)
+      key: (m, p, color) => {
+        const [r, g, b] = color;
+        if (b > 60 && b > r * 1.4 && b > g * 1.1) return 'pintura';
+        if (g > 100 && g > r * 1.5 && g > b * 1.3) return 'placa';
+        return undefined;
+      },
+      budget: 12000,
+    }),
+  // Doble propósito 125 (tipo XR / XTZ). Las calcomanías de los costados
+  // (con la marca) se vuelven pintura lisa.
+  xr125: () =>
+    motoGenerica({
+      src: 'xr125',
+      out: 'moto_xr',
+      rotY: Math.PI,
+      length: 2.05,
+      tire: (m) => /^Tire/.test(m),
+      // Tablero y los rayos (discos con transparencia en la textura: saldrían macizos).
+      skip: (p, m) => m === 'Display' || /^Radials/.test(m),
+      // Llantas de un solo caucho (el costado trae los tacos en transparencia) y frenos de acero.
+      color: (m) => (/^Tire/.test(m) ? [24, 24, 24] : /^Brake/.test(m) ? [118, 120, 124] : null),
+      key: (m) => {
+        // Plásticos grandes (guardabarros, laterales, tapas del radiador): pintura. Las tapas
+        // del motor (Side.004/005/007/008/009) conservan su gris.
+        if (/^(Plastic(\.00[1-4])?|Side\.(001|002|003|006|010)|Front(\.\d+)?)$/.test(m)) return 'pintura';
+        if (m === 'Mirror') return 'cromo';
+        return undefined;
+      },
+      budget: 12000,
+    }),
   tucson: () => carro({ src: 'tucson', out: 'suv_mediana', rotY: Math.PI, length: 4.48, wheel: razorWheel, key: (m) => RAZOR[m], budget: 13000, badge: /chrome|metal|black_plastic/, badgeOpts: { max: 0.3 } }),
 };
 
-function credits() {
-  const lines = [
-    'Modelos 3D de vehículos (public/models/vehiculos/*.glb)',
-    'Licencia de todos: Creative Commons Attribution 4.0 International (CC BY 4.0)',
-    'https://creativecommons.org/licenses/by/4.0/',
-    'Modificados para el juego: reorientados, escalados, materiales reagrupados,',
-    'ruedas separadas, texturas reducidas y comprimidas, logos y placas quitados,',
-    'mallas simplificadas y colores pasados a color de vértice (scripts/assets/vehiculos.mjs).',
-    '',
-  ];
-  const uses = {
+/** Archivo y uso de cada fuente (CREDITOS.txt y manifest.json). */
+const USOS = {
     ace: 'hatchback.glb (taxi)',
     kiri: 'sedan.glb (sedán)',
     urban: 'suv.glb (camioneta y patrulla)',
@@ -1213,11 +1448,55 @@ function credits() {
     dt125b: 'moto_enduro.glb (moto enduro)',
     akttt: 'moto_tt.glb (moto doble propósito)',
     dio: 'scooter.glb (scooter)',
-  };
+    lct: 'camion.glb (camión liviano de furgón)',
+    carry: 'van.glb (minivan de carga y pasajeros)',
+    hiluxsc: 'platon.glb (camioneta de platón)',
+    swift: 'hatch_moderno.glb (hatchback moderno)',
+    mazda3: 'sedan_moderno.glb (sedán moderno)',
+    naked125: 'moto_urbana.glb (moto urbana de 125)',
+    xr125: 'moto_xr.glb (moto doble propósito 125)',
+};
+
+function credits() {
+  const lines = [
+    'Modelos 3D de vehículos (public/models/vehiculos/*.glb)',
+    'Licencia de todos: Creative Commons Attribution 4.0 International (CC BY 4.0)',
+    'https://creativecommons.org/licenses/by/4.0/',
+    'Modificados para el juego: reorientados, escalados, materiales reagrupados,',
+    'ruedas separadas, texturas reducidas y comprimidas, logos y placas quitados,',
+    'mallas simplificadas y colores pasados a color de vértice (scripts/assets/vehiculos.mjs).',
+    '',
+  ];
   for (const [k, s] of Object.entries(SOURCES)) {
-    lines.push(`${uses[k]}: "${s.title}" por ${s.author}`, `  ${s.url}`, `  This work is based on "${s.title}" (${s.url}) by ${s.author} licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)`, '');
+    lines.push(`${USOS[k]}: "${s.title}" por ${s.author}`, `  ${s.url}`, `  This work is based on "${s.title}" (${s.url}) by ${s.author} licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)`, '');
   }
   fs.writeFileSync(path.join(OUT, 'CREDITOS.txt'), lines.join('\n'));
+}
+
+/** manifest.json de la carpeta: por archivo, su uso, fuentes, autores, licencia, triángulos y peso. */
+async function manifiesto() {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  await MeshoptDecoder.ready;
+  const out = {};
+  for (const [k, s] of Object.entries(SOURCES)) {
+    const [, file, use] = /^(\S+) \((.*)\)$/.exec(USOS[k]);
+    const ruta = path.join(OUT, file);
+    if (!fs.existsSync(ruta)) continue;
+    const doc = await io.read(ruta);
+    let triangles = 0;
+    for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) triangles += (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3;
+    out[file.replace(/\.glb$/, '')] = {
+      file: `models/vehiculos/${file}`,
+      use,
+      name: s.title,
+      sources: [s.url, `${OBJAVERSE}${s.path}`],
+      authors: [s.author],
+      license: 'CC-BY-4.0',
+      triangles,
+      bytes: fs.statSync(ruta).size,
+    };
+  }
+  fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(out, null, 2)}\n`);
 }
 
 async function main() {
@@ -1244,6 +1523,7 @@ async function main() {
   }
   if (fallos.length) process.exitCode = 1;
   credits();
+  await manifiesto();
   const total = res.reduce((a, r) => a + r.bytes, 0);
   console.log('total', (total / 1e6).toFixed(2), 'MB');
 }

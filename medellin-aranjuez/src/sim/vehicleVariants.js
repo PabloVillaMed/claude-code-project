@@ -67,6 +67,25 @@ export const VEHICLE_VARIANTS = {
     traffic: 2,
     parked: 2,
   },
+  // Modernos (dic. 2026): hatchback tipo Swift y sedán tipo Mazda 3.
+  hatch_moderno: {
+    type: 'sedan',
+    model: 'hatch_moderno',
+    name: 'Hatchback',
+    spec: { length: 3.85, width: 1.69, height: 1.5, mass: 1000, wheelBase: 2.47, maxSpeed: 42, accel: 8.5, steerMax: 0.62 },
+    engine: 'carro_pequeno',
+    traffic: 3,
+    parked: 3,
+  },
+  sedan_moderno: {
+    type: 'sedan',
+    model: 'sedan_moderno',
+    name: 'Sedán',
+    spec: { length: 4.58, width: 1.8, height: 1.45, mass: 1280, wheelBase: 2.7, maxSpeed: 46, accel: 9 },
+    engine: 'carro',
+    traffic: 3,
+    parked: 3,
+  },
   clasico: {
     type: 'sedan',
     model: 'clasico',
@@ -95,6 +114,41 @@ export const VEHICLE_VARIANTS = {
     engine: 'camioneta',
     traffic: 2,
     parked: 2,
+  },
+  // ------------------------------------------------------------- de trabajo
+  // Camioneta de platón de cabina sencilla (trasteos, plaza, obras).
+  platon: {
+    type: 'camioneta',
+    model: 'platon',
+    name: 'Camioneta de platón',
+    spec: { length: 4.6, width: 1.7, height: 1.69, mass: 1500, maxSpeed: 40, accel: 7, wheelBase: 2.66, seats: 2 },
+    engine: 'camioneta',
+    traffic: 2,
+    parked: 2,
+  },
+  // Minivan de carga y pasajeros (tipo Chevrolet N300): surtido de tiendas,
+  // rutas escolares. Casi siempre blanca.
+  van: {
+    type: 'camioneta',
+    model: 'van',
+    name: 'Minivan',
+    spec: { length: 3.4, width: 1.48, height: 1.93, mass: 1000, maxSpeed: 34, accel: 6, wheelBase: 1.91, steerMax: 0.62, mu: 0.9, seats: 2 },
+    engine: 'carro_pequeno',
+    colors: 'trabajo',
+    traffic: 2,
+    parked: 2,
+  },
+  // Camión liviano de furgón (tipo NHR/NPR), el del reparto a las tiendas:
+  // pesado, lento y aguanta mucho. El furgón es blanco; la cabina, del color.
+  camion: {
+    type: 'camioneta',
+    model: 'camion',
+    name: 'Camión de furgón',
+    spec: { length: 5.5, width: 2.0, height: 2.43, mass: 3800, maxSpeed: 28, accel: 4.2, brake: 11, wheelBase: 3.17, steerMax: 0.5, grip: 8, mu: 0.8, health: 3400, seats: 2 },
+    engine: 'diesel',
+    colors: 'trabajo',
+    traffic: 1,
+    parked: 1,
   },
   // ------------------------------------------------------------- servicio
   policia: { type: 'policia', model: 'suv', engine: 'camioneta', traffic: 1, parked: 1 },
@@ -136,6 +190,26 @@ export const VEHICLE_VARIANTS = {
     engine: 'scooter',
     traffic: 3,
     parked: 3,
+  },
+  // Urbana de 125 (tipo CB110 / NKD): la de trabajo de todos los días.
+  moto_urbana: {
+    type: 'moto',
+    model: 'moto_urbana',
+    name: 'Moto urbana 125',
+    spec: { length: 1.98, width: 0.71, height: 1.1, mass: 112, maxSpeed: 33, accel: 9.5 },
+    engine: 'moto4t',
+    traffic: 4,
+    parked: 4,
+  },
+  // Doble propósito 125 (tipo XR / XTZ).
+  moto_xr: {
+    type: 'moto',
+    model: 'moto_xr',
+    name: 'Moto doble propósito 125',
+    spec: { length: 2.05, width: 0.86, height: 1.25, mass: 118, maxSpeed: 34, accel: 10, mu: 1.0 },
+    engine: 'moto4t',
+    traffic: 2,
+    parked: 2,
   },
   // Moto de domicilios: la de siempre con la caja en la parrilla.
   domicilio: { type: 'moto', model: 'moto', name: 'Moto de domicilios', spec: { mass: 190, maxSpeed: 40 }, engine: 'moto4t', box: true, traffic: 3, parked: 2 },
@@ -219,6 +293,15 @@ const MOTO_COLORS = [
   [0x2a9d5f, 5],
   [0xe07b10, 5],
 ];
+// Vehículos de trabajo (camión, minivan): casi todos blancos.
+const WORK_COLORS = [
+  [0xf2f2f0, 70],
+  [0xc3c7cb, 12],
+  [0x1c2f5e, 6],
+  [0xa3171b, 6],
+  [0x3f5a45, 3],
+  [0xd9b51c, 3],
+];
 // Cajas de domicilios: colores de las plataformas y tiendas (sin logos).
 export const BOX_COLORS = [0xff5a1f, 0xff5a1f, 0xe6231f, 0x1f9d4c, 0xf2b705, 0x1b1b1b];
 
@@ -232,7 +315,8 @@ function weighted(list, rand) {
   return list[0][0];
 }
 
-/** Color de pintura al azar para un tipo (taxi, patrulla y buseta tienen el suyo). */
-export function randomPaint(type, rand) {
-  return weighted(type === 'moto' ? MOTO_COLORS : CAR_COLORS, rand);
+/** Color de pintura al azar para un tipo (taxi, patrulla y buseta tienen el suyo); la variante puede pedir su paleta (`colors`). */
+export function randomPaint(type, rand, variant = null) {
+  const pal = VEHICLE_VARIANTS[variant]?.colors === 'trabajo' ? WORK_COLORS : type === 'moto' ? MOTO_COLORS : CAR_COLORS;
+  return weighted(pal, rand);
 }

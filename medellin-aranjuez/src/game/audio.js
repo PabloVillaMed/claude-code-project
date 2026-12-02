@@ -311,7 +311,7 @@ export class AudioSystem {
     for (const v of this.voces) {
       if (v.arma === weaponId && v.fin > now && now - v.t0 < 0.5 && pos && v.pos && Math.hypot(v.pos.x - pos.x, v.pos.y - pos.y, v.pos.z - pos.z) < 2.5) this._soltar(v, v.t0 + 0.07);
     }
-    const vr = 1 + (Math.random() - 0.5) * 0.06;
+    const vr = (cfg.rate ?? 1) * (1 + (Math.random() - 0.5) * 0.06);
     const vg = cfg.gain * (0.88 + Math.random() * 0.12);
     const capas = [{ buf: cerca, gain: lejos ? mz.cerca : 1 }];
     if (lejos) capas.push({ buf: lejos, gain: mz.lejos * 0.9 });
@@ -378,6 +378,7 @@ export class AudioSystem {
     if (esArma(de)) this._uno(['enfundar'], null, { gain: 0.3, envio: 0 });
     if (esArma(a)) this._uno(GRUPOS.desenfundar, null, { gain: 0.4, delay: esArma(de) ? 0.14 : 0, envio: 0 });
     else if (a === 'machete') this._uno(GRUPOS.silbido, null, { gain: 0.18, rate: 0.6, delay: 0.1, envio: 0 });
+    else if (a === 'navaja') this._uno(GRUPOS.silbido, null, { gain: 0.1, rate: 1.3, delay: 0.08, envio: 0 });
   }
 
   _recarga(inv) {
@@ -516,8 +517,10 @@ export class AudioSystem {
     this._golpe = { id: weaponId, t: this.ctx.currentTime };
     const pos = who && who.x !== undefined ? { x: who.x, y: (who.y ?? 0) + 1.3, z: who.z } : null;
     const mach = weaponId === 'machete';
-    const r = mach ? 0.72 + Math.random() * 0.12 : 1.15 + Math.random() * 0.15;
-    if (this._uno(GRUPOS.silbido, pos, { gain: mach ? 0.45 : 0.2, ref: 6, rate: r, envio: 0.03 })) return;
+    // Navaja: silbido corto y agudo, entre el del machete y el del puño.
+    const nav = weaponId === 'navaja';
+    const r = mach ? 0.72 + Math.random() * 0.12 : nav ? 1.05 + Math.random() * 0.12 : 1.15 + Math.random() * 0.15;
+    if (this._uno(GRUPOS.silbido, pos, { gain: mach ? 0.45 : nav ? 0.28 : 0.2, ref: 6, rate: r, envio: 0.03 })) return;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuf;
@@ -545,7 +548,7 @@ export class AudioSystem {
     if (!this.ctx) return;
     if (soft) {
       // Golpe cuerpo a cuerpo: tajo de machete o puñetazo (según el último swing).
-      const mach = this._golpe?.id === 'machete' && this.ctx.currentTime - this._golpe.t < 0.3;
+      const mach = (this._golpe?.id === 'machete' || this._golpe?.id === 'navaja') && this.ctx.currentTime - this._golpe.t < 0.3;
       const p = pos && { x: pos.x, y: pos.y + 1.2, z: pos.z };
       if (this._uno(mach ? GRUPOS.tajo : GRUPOS.puno, p, { gain: mach ? 0.6 : 0.55, ref: 6, delay: 0.06, rate: 0.92 + Math.random() * 0.16, envio: 0.04 })) return;
     } else if (this._uno(GRUPOS.metal, pos, { gain: 0.5, ref: 7, rate: 0.9 + Math.random() * 0.25, envio: 0.12 })) {
