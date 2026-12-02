@@ -190,6 +190,13 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   - monumento estilizado (pedestal y dos figuras con palomas, sin copiar la escultura);
   - segunda versión del monumento (`assets-src/parque/monumento_parque.py`): pedestal escalonado con zócalo, paneles rehundidos, cornisa y placa con renglones en relieve; dos figuras de bronce hechas con Skin (él y ella, con falda), inclinadas hacia atrás con las palmas abiertas, y seis palomas que alzan vuelo desde las manos. 7 010 triángulos cerca y 1 048 lejos (nivel 'lejos' nuevo), 154 KB;
   - faroles blancos de brazo curvo con lámpara colgante (`assets-src/utileria/farol_parque_aranjuez.py`) en lugar del farol negro de Poly Haven; el brazo apunta a la plaza y la luz de noche sale de la lámpara.
+  - bancas observadas en Street View (3 dic.; desde la entrada de la Carrera 49 y la esquina de la Calle 93 con la 49A), en lugar del anillo de diez bancas genéricas alrededor del monumento:
+    - banca larga de tablillas de madera café oscuro con costados de platina negra (324 triángulos, 9 KB) y silla metálica individual color carbón con brazos en arco (456 triángulos, 11 KB), las dos en `assets-src/utileria/banca_parque_aranjuez.py`;
+    - `src/sim/bancasParque.js` las reparte sin azar: de espaldas a los muretes de las jardineras mirando al sendero (dos bancas largas y luego un par de sillas, cada 15 m y a 7 m como mínimo una de otra) y cuatro pares de sillas en las diagonales de la plazoleta mirando al monumento. Las posiciones exactas no se ven bajo los mangos: el reparto es aproximado.
+  - piso de losas de concreto gris claro con juntas (`render/losasParque.js`): la foto de `concrete_floor_02` era café y bajo los mangos se leía como tierra; ahora el color va en un canvas y la foto solo da el relieve.
+  - canecas rojas en poste con la bolsa negra doblada (200 triángulos, 6 KB) al lado de una de cada dos bancas largas y de dos pares de sillas de la plazoleta, y dos casetas de venta de acero con toldo de franjas rojas y blancas (576 triángulos, 11 KB) en el sendero del costado de la Carrera 49, al norte de la entrada, con el ventero adentro; delante de cada caseta quedan 2,6 m libres. Las dos piezas están en `assets-src/utileria/caseta_parque_aranjuez.py`.
+  - en las bancas y sillas se sienta a veces un vecino (como en las sillas plásticas, `game/world.js`).
+  - visto y pendiente: el tótem informativo de la esquina de la Calle 93 con la Carrera 49A.
 - **Calle 92 entre la Carrera 50 y la Carrera 49** (zona `calle-92`):
   - catastro en los dos costados;
   - levantamiento de 14 predios en `src/data/levantamiento/calle-92.json`, con confianza media;
