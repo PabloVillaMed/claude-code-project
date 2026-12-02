@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { glowSprite } from './cityRenderer.js';
 import { groundHeight } from '../sim/terrain.js';
+import { Basura } from './basura.js';
 
 const MAX_SKIDS = 900;
 
@@ -213,6 +214,8 @@ export class Effects {
     this.scene = scene;
     this._initSkids();
     this._initQuemados();
+    // Papeles, periódico, vasos y envolturas de las bolsas que revientan (render/basura.js).
+    this.piezasBasura = new Basura(scene);
     const atlas = smokeAtlas();
 
     // Partículas aditivas: puntos de luz (cell < 0) y lenguas de fuego (celda del atlas).
@@ -622,29 +625,13 @@ export class Effects {
   }
 
   /**
-   * Basura que sale de una bolsa (game/bolsas.js): pedazos de colores (papel,
-   * cartón, plástico, cáscaras) que saltan hacia (dx, dz) según `vel`, caen al
-   * piso, se arrastran y se quedan un rato; y una bocanada de polvo.
+   * Basura que sale de una bolsa (game/bolsas.js): papeles, hojas de
+   * periódico, vasos y envolturas que saltan hacia (dx, dz) según `vel`,
+   * caen girando, se quedan un rato en el piso (render/basura.js); y una
+   * bocanada de polvo. (`colores` ya no se usa: cada clase trae los suyos.)
    */
-  basura(pos, n, dx, dz, vel, colores) {
-    const k = Math.min(1, 0.35 + vel / 12);
-    const piso = pos.y - 0.22;
-    for (let i = 0; i < n; i++) {
-      const c = colores[i % colores.length];
-      const a = Math.random() * Math.PI * 2;
-      const h = (0.5 + Math.random() * 1.8) * k;
-      const size = 0.08 + Math.random() * 0.11;
-      const at = { x: pos.x + (Math.random() - 0.5) * 0.25, y: pos.y + Math.random() * 0.15, z: pos.z + (Math.random() - 0.5) * 0.25 };
-      this.puff(at, size, c, 1, 1 + Math.random() * 2.4 * k, 3.5 + Math.random() * 2.5, {
-        liso: true,
-        grav: 9.8,
-        drag: 0.5,
-        grow: size * 0.05,
-        piso,
-        vx: Math.cos(a) * h + dx * vel * 0.22,
-        vz: Math.sin(a) * h + dz * vel * 0.22,
-      });
-    }
+  basura(pos, n, dx, dz, vel, _colores) {
+    this.piezasBasura.soltar(pos, n, dx, dz, vel, pos.y - 0.22);
     this.puff(pos, 0.32, [0.36, 0.33, 0.29], 0.3, 0.2, 0.8, { vx: dx * 0.6, vz: dz * 0.6 });
   }
 
@@ -740,6 +727,7 @@ export class Effects {
   update(dt) {
     this._t += dt;
     this.markerTime += dt;
+    this.piezasBasura.update(dt);
     for (const m of this.markers.values()) {
       m.arrow.position.y = m.arrow.position.y * 0 + 4.3 + Math.sin(this.markerTime * 3) * 0.25;
       m.arrow.rotation.y += dt * 2;
