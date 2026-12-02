@@ -108,6 +108,31 @@ const ARMAS = {
     manoIzq: [0, 0.026, -0.043],
     materiales: m4Materiales,
   },
+  revolver: {
+    // Revólver .38 de cañón corto — Ashe (Ashe52), CC BY 4.0. Las tres
+    // balas sueltas del modelo se quitan.
+    fuente: () => objaverse('revolver', 'glbs/000-060/ec633e69247e4ab29c8a38783027e8fb.glb'),
+    quitar: /^Bullet/,
+    rot: [0, 180, 0],
+    largo: 0.18,
+    agarre: [0, 0.004, 0.05],
+    boca: [0, 0.011, -0.09],
+    materiales: opacos,
+    texturas: 512,
+  },
+  navaja: {
+    // Navaja plegable abierta — Sunny (sunny7610), CC BY 4.0. Como el
+    // machete: hoja hacia +Y y filo hacia -Z.
+    fuente: () => objaverse('navaja', 'glbs/000-038/907a33ad522a44b9ac9a0a237a9013d2.glb'),
+    rot: [0, -90, -90],
+    ejeLargo: 'y',
+    largo: 0.22,
+    agarre: [0, -0.04, 0],
+    boca: [0, 0.11, 0],
+    materiales: opacos,
+    simplificar: 0.12,
+    texturas: 512,
+  },
 };
 
 const isHtml = (buf) => /^\s*<(!doctype|html)/i.test(buf.subarray(0, 64).toString('latin1'));
@@ -232,6 +257,7 @@ async function procesar(id) {
 
   // 1. Solo los nodos pedidos; todo en espacio mundo y sin jerarquía.
   if (cfg.quedar) for (const n of R.listNodes()) if (!cfg.quedar.includes(n.getName())) n.dispose();
+  if (cfg.quitar) for (const n of R.listNodes()) if (cfg.quitar.test(n.getName())) n.dispose();
   await doc.transform(flatten());
   for (const n of R.listNodes()) clearNodeTransform(n);
 
@@ -291,7 +317,7 @@ async function procesar(id) {
 // transparente, 256×96 px. Se dibuja con three.js en Chromium (Playwright).
 const ICONO = { w: 256, h: 96, color: '#eceff1' };
 // Rotación extra para la vista del ícono (el machete se acuesta: hoja a la derecha, filo abajo).
-const ROT_ICONO = { machete: [-90, 0, 0] };
+const ROT_ICONO = { machete: [-90, 0, 0], navaja: [-90, 0, 0] };
 
 function paginaIconos(ids) {
   return `<!doctype html><html><body style="margin:0;background:transparent">
