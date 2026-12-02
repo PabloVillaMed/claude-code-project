@@ -411,3 +411,89 @@ function wallBreaks(ax, az, tx, tz, l, yFn, step, tol, maxStep) {
   rec(0, yFn(ax, az), l, yFn(ax + tx * l, az + tz * l), 0);
   return ts;
 }
+
+/**
+ * Franja horizontal a lo largo del contorno `poly`: del borde hacia el lado
+ * `sign` (+1 = afuera según polyWall con el mismo outwardSign, -1 = adentro)
+ * `ancho` m, a la altura yFn(x, z) + dy, con inglete en las esquinas (la
+ * franja es continua). `solo(x, z)`: por tramo, si se dibuja (la cuneta, solo
+ * donde hay vía). Normal hacia arriba. Sirve para la piedra del sardinel y la
+ * cuneta: el escalón del andén se lee como volumen y no como una raya.
+ */
+export function polyBand(g, poly, sign, ancho, yFn, { step = 4, dy = 0, color, solo = null, uvScale = 2 } = {}) {
+  const n = poly.length;
+  if (n < 3) return;
+  // Normal de cada lado hacia donde crece la franja.
+  const nx = new Float64Array(n);
+  const nz = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = poly[i];
+    const [bx, bz] = poly[(i + 1) % n];
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    nx[i] = ((bz - az) / l) * sign;
+    nz[i] = (-(bx - ax) / l) * sign;
+  }
+  // Desplazamiento de cada vértice: bisectriz de sus dos lados (inglete, con tope).
+  const ox = new Float64Array(n);
+  const oz = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const j = (i - 1 + n) % n;
+    let mx = nx[i] + nx[j];
+    let mz = nz[i] + nz[j];
+    const ml = Math.hypot(mx, mz);
+    if (ml < 1e-6) {
+      mx = nx[i];
+      mz = nz[i];
+    } else {
+      mx /= ml;
+      mz /= ml;
+    }
+    const cos = mx * nx[i] + mz * nz[i];
+    const k = Math.min(2.5, 1 / Math.max(0.2, cos));
+    ox[i] = mx * k * ancho;
+    oz[i] = mz * k * ancho;
+  }
+  const up = [0, 1, 0];
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    const i1 = (i + 1) % n;
+    const [ax, az] = poly[i];
+    const [bx, bz] = poly[i1];
+    const l = Math.hypot(bx - ax, bz - az);
+    if (l < 1e-3) continue;
+    const k = Math.max(1, Math.ceil(l / step));
+    for (let j = 0; j < k; j++) {
+      const t0 = j / k;
+      const t1 = (j + 1) / k;
+      const x0 = ax + (bx - ax) * t0;
+      const z0 = az + (bz - az) * t0;
+      const x1 = ax + (bx - ax) * t1;
+      const z1 = az + (bz - az) * t1;
+      const qx0 = x0 + ox[i] + (ox[i1] - ox[i]) * t0;
+      const qz0 = z0 + oz[i] + (oz[i1] - oz[i]) * t0;
+      const qx1 = x1 + ox[i] + (ox[i1] - ox[i]) * t1;
+      const qz1 = z1 + oz[i] + (oz[i1] - oz[i]) * t1;
+      if (solo && !solo((x0 + x1 + qx0 + qx1) / 4, (z0 + z1 + qz0 + qz1) / 4)) continue;
+      const u0 = (acc + l * t0) / uvScale;
+      const u1 = (acc + l * t1) / uvScale;
+      orientedQuad(
+        g,
+        [
+          [x0, yFn(x0, z0) + dy, z0],
+          [x1, yFn(x1, z1) + dy, z1],
+          [qx1, yFn(qx1, qz1) + dy, qz1],
+          [qx0, yFn(qx0, qz0) + dy, qz0],
+        ],
+        up,
+        [
+          [u0, 0],
+          [u1, 0],
+          [u1, ancho / uvScale],
+          [u0, ancho / uvScale],
+        ],
+        color,
+      );
+    }
+    acc += l;
+  }
+}

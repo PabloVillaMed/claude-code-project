@@ -12,11 +12,11 @@ import { facadeMaterial, hasPhotoTextures, photoMaterial } from './photoMaterial
 import { GEO_REF, riverX, urbanAmount } from '../sim/geography.js';
 import { albedoAt } from './horizon.js';
 import { makeRng } from '../sim/rng.js';
-import { GRID, MAPA, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, RIVER, alturaVia, backdropHeight, deckAt, terrainHeight } from '../sim/terrain.js';
+import { GRID, MAPA, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, RIVER, alturaVia, backdropHeight, deckAt, onRoad, terrainHeight } from '../sim/terrain.js';
 import { buildViaductoMesh } from './viaducto.js';
 import { faceFrame } from '../sim/facades.js';
 import { pointAlong, pointInPoly, polyArea } from '../sim/geom2d.js';
-import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polylineFrames, polyWall, ribbon } from './drape.js';
+import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polyBand, polylineFrames, polyWall, ribbon } from './drape.js';
 import { buildRoof, roofParapet } from './roofs.js';
 import { buildMetro } from './metro.js';
 import { applyGroundLights } from './groundLights.js';
@@ -25,6 +25,12 @@ import { wireLines } from './wires.js';
 import { addBuildingBase, roomCuts } from './baseBuilder.js';
 
 const FACADE_M = 12; // metros que cubre una textura de fachada
+
+/**
+ * Sardinel del andén: colores (por vértice, sobre el concreto) de la cara, de
+ * la piedra de arriba y de la cuneta, y anchos (m) de la piedra y la cuneta.
+ */
+export const SARDINEL = { cara: [0.6, 0.58, 0.55], piedra: 0.16, colorPiedra: [0.92, 0.9, 0.86], cuneta: 0.32, colorCuneta: [0.66, 0.65, 0.62] };
 
 export class CityRenderer {
   constructor(scene, city, tex, quality) {
@@ -453,6 +459,8 @@ export class CityRenderer {
     const th = lastValue(terrainHeight);
     const hf = (x, z) => th(x, z) + GRID.curb;
     const hLot = (x, z) => th(x, z) + GRID.curb + 0.01;
+    // (Las calzadas van 3 cm sobre el terreno: render/cityRenderer.js _roads.)
+    const hRoad = (x, z) => terrainHeight(x, z) + 0.03;
     // En Baja y Media (quality.groundTol, m) andenes, patios, prados y
     // sardineles se subdividen solo donde la ladera se curva: en lo parejo van
     // con triángulos grandes. Sin la clave (Alta, Ultra) queda como siempre.
@@ -466,7 +474,12 @@ export class CityRenderer {
     const greenAreas = this.city.areas.filter((a) => ['verde', 'parque', 'colegio', 'salud', 'cancha'].includes(a.kind));
     for (const b of this.city.blocks) {
       const out = polyArea(b.curb) > 0 ? -1 : 1;
-      polyWall(curb(b.cx, b.cz), b.curb, out, hLow, hf, { step: 4, uvScale: 2, color: [0.85, 0.83, 0.8], ...adapt });
+      // Sardinel con volumen: la cara (más oscura, en sombra), la piedra de
+      // arriba (franja clara a lo largo del borde) y la cuneta de concreto al
+      // pie, solo donde hay vía: el andén se lee como un escalón, no como una raya.
+      polyWall(curb(b.cx, b.cz), b.curb, out, hLow, hf, { step: 4, uvScale: 2, color: SARDINEL.cara, ...adapt });
+      polyBand(curb(b.cx, b.cz), b.curb, -out, SARDINEL.piedra, hf, { step: 4, dy: 0.006, color: SARDINEL.colorPiedra });
+      polyBand(curb(b.cx, b.cz), b.curb, out, SARDINEL.cuneta, hRoad, { step: 4, dy: 0.012, color: SARDINEL.colorCuneta, solo: onRoad });
       if (b.type !== 'residencial') {
         // Separadores y orillas del río: prado.
         drapePolygon(green(b.cx, b.cz), b.curb, hf, { step: 8, uv: (x, z) => [x / 10, -z / 10], ...adapt });
