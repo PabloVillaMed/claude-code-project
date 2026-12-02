@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RIDER_HIT, riderHitbox } from '../../src/sim/riders.js';
 import { traceShot } from '../../src/sim/ballistics.js';
-import { MOTO_FALL, createVehicleState, emptyDriveInput, standUpMoto, startMotoFall, stepVehicle } from '../../src/sim/vehiclePhysics.js';
+import { MOTO, MOTO_FALL, createVehicleState, emptyDriveInput, standUpMoto, startMotoFall, stepVehicle } from '../../src/sim/vehiclePhysics.js';
 import { flatEnv } from './helpers.js';
 
 // Dispararle al que va en moto: cajas de impacto del piloto y del parrillero
@@ -110,6 +110,6 @@ describe('moto sin piloto: se ladea, cae y se desliza', () => {
     const v = createVehicleState('moto', 0, 0, 0, () => 0);
     for (let t = 0; t < 3; t += 1 / 60) stepVehicle(v, { throttle: 1, brake: 0, steer: 1, handbrake: false, wheelie: false }, 1 / 60, env);
     expect(v.fallen).toBe(0);
-    expect(Math.abs(v.lean)).toBeLessThan(0.31);
+    expect(Math.abs(v.lean)).toBeLessThanOrEqual(MOTO.leanMax + 1e-9);
   });
 });

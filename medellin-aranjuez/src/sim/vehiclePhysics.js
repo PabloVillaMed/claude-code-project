@@ -80,13 +80,16 @@ export const BODY = {
 export const MOTO = {
   /**
    * Inclinación = atan(aLateral / g) × leanGain, con tope suave (tanh) en leanMax
-   * rad (~17°: v3.5 llegaba a 34° y estorbaba para ir centrado); entra y sale
-   * como un resorte críticamente amortiguado de frecuencia leanRate (1/s: ~90 %
-   * en 3,9 / leanRate s ≈ 0,9 s), sin pasarse ni ir y volver.
+   * rad (~25°: punto medio entre la v3.5, que llegaba a 34° y estorbaba para ir
+   * centrado, y la v3.6, de 17°, que casi no se notaba). Como sale de la
+   * aceleración lateral (rapidez × giro), crece con la velocidad y con el
+   * manubrio. Entra y sale como un resorte críticamente amortiguado de
+   * frecuencia leanRate (1/s: ~90 % en 3,9 / leanRate s ≈ 0,87 s), sin pasarse
+   * ni ir y volver.
    */
-  leanGain: 0.55,
-  leanMax: 0.3,
-  leanRate: 4.2,
+  leanGain: 0.75,
+  leanMax: 0.44,
+  leanRate: 4.5,
   /** Detenida (por debajo de stopSpeed m/s) se recuesta stopLean rad hacia la izquierda, sobre el pie del piloto. */
   stopSpeed: 1.2,
   stopLean: 0.06,

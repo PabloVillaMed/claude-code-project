@@ -30,15 +30,16 @@ function hold(m, env, V, steer, n) {
 }
 
 describe('moto: inclinación', () => {
-  it('tope visual ~15-18° (antes 34°) con la tecla a fondo a 12, 22 y 35 m/s', () => {
-    expect(MOTO.leanMax).toBeLessThanOrEqual(18 * DEG);
+  it('tope visual ~25° (v3.5: 34°, v3.6: 17°) con la tecla a fondo a 12, 22 y 35 m/s', () => {
+    expect(MOTO.leanMax).toBeLessThanOrEqual(26 * DEG);
+    expect(MOTO.leanMax).toBeGreaterThanOrEqual(22 * DEG);
     for (const V of [12, 22, 35]) {
       for (const isPlayer of [true, false]) {
         const { m, env } = rolling(V, isPlayer);
         const r = hold(m, env, V, 1, 90);
         const max = Math.max(...r.map((q) => Math.abs(q.lean)));
         expect(max, `${V} m/s`).toBeLessThanOrEqual(MOTO.leanMax + 1e-9);
-        expect(max, `${V} m/s`).toBeGreaterThan(12 * DEG); // todavía se ve que se inclina
+        expect(max, `${V} m/s`).toBeGreaterThan(17 * DEG); // se nota más que en la v3.6
         expect(r.at(-1).lean).toBeLessThan(0); // hacia adentro (derecha)
       }
     }
