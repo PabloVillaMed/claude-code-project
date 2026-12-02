@@ -62,6 +62,13 @@ export const FP_BOB_WEAPON = 0.03;
 export const FP_BOB_CAMERA = 0.022;
 /** Vaivén: el arma se atrasa al girar (m por rad/s de giro) hasta FP_SWAY_MAX (m). */
 export const FP_SWAY = 0.012;
+/**
+ * Corriendo sin apuntar el arma va baja y ladeada (como en los juegos de mundo
+ * abierto): desde FP_RUN_FROM m/s, con su rapidez de mezcla. La usa
+ * render/characterRig.js fpArms (fp.run 0..1).
+ */
+export const FP_RUN_FROM = 4.6;
+export const FP_RUN_RATE = 7;
 export const FP_SWAY_MAX = 0.045;
 /** Retroceso del arma por unidad de `kick` (el mismo que levanta la cámara): hacia atrás (m) y cabeceo (rad). */
 export const FP_KICK_BACK = 3;
@@ -237,7 +244,7 @@ export class CameraRig {
     this.baseNear = camera.near;
     // Primera persona: lo que characterRig.fpArms necesita para el arma en
     // las manos (ads 0 cadera … 1 mira; bob/sway en m; kick; retract 0…1).
-    this.fp = { ads: 0, bobPhase: 0, bobAmp: 0, bobX: 0, bobY: 0, swayX: 0, swayY: 0, kick: 0, kickBack: 0, kickPitch: 0, retract: 0 };
+    this.fp = { ads: 0, run: 0, bobPhase: 0, bobAmp: 0, bobX: 0, bobY: 0, swayX: 0, swayY: 0, kick: 0, kickBack: 0, kickPitch: 0, retract: 0 };
     // Primera persona con esqueleto: la cabeza filtrada ([lado, alto,
     // adelante] y su velocidad) y los ojos que salen de ella (fpEye).
     this.fpHead = { pos: [0, 0, 0], vel: [0, 0, 0], on: false };
@@ -580,6 +587,7 @@ export class CameraRig {
     const F = this.fp;
     F.ads = damp(F.ads, ctx.aiming ? 1 : 0, FP_ADS_RATE, dt);
     const sp = Math.min(Math.abs(ctx.speed ?? 0), 8);
+    F.run = damp(F.run, !ctx.aiming && sp > FP_RUN_FROM ? 1 : 0, FP_RUN_RATE, dt);
     // Un paso cada medio ciclo: ~1,8 pasos/s caminando, ~2,8 corriendo.
     F.bobPhase = (F.bobPhase + dt * (sp > 0.2 ? 4.2 + sp * 0.75 : 0)) % (Math.PI * 2);
     F.bobAmp = damp(F.bobAmp, Math.min(1.2, sp / 5), 6, dt);
