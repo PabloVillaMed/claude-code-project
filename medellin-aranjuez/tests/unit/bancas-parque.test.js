@@ -72,3 +72,47 @@ describe('bancas del Parque de Aranjuez', () => {
     for (const p of asientos) expect(c.collision.pointBlocked(p.x, p.z)).toBe(true);
   });
 });
+
+describe('canecas y casetas del Parque de Aranjuez', () => {
+  const canecas = c.props.filter((p) => p.type === 'canecaParque');
+  const casetas = c.props.filter((p) => p.type === 'casetaParque');
+
+  it('cada caneca está al lado de una banca o de un par de sillas, en el sendero', () => {
+    expect(canecas.length).toBeGreaterThanOrEqual(6);
+    for (const k of canecas) {
+      expect(pointInPoly(k.x, k.z, parque.poly)).toBe(true);
+      expect(isJ(k.x, k.z)).toBe(false);
+      expect(asientos.some((a) => Math.hypot(a.x - k.x, a.z - k.z) < 1.9)).toBe(true);
+      expect(c.collision.pointBlocked(k.x, k.z)).toBe(true);
+    }
+  });
+
+  it('dos casetas sobre el costado de la Carrera 49, al norte de la entrada, mirando al parque', () => {
+    expect(casetas.length).toBe(2);
+    for (const k of casetas) {
+      expect(k.x).toBeGreaterThan(J.cx + 10);
+      expect(k.z).toBeLessThan(J.cz - 3);
+      expect(Math.sin(k.rot)).toBeLessThan(-0.99);
+      // La huella dentro del parque y sin jardinera.
+      for (const [dx, dz] of [[0.55, 0.75], [0.55, -0.75], [-0.55, 0.75], [-0.55, -0.75]]) {
+        expect(pointInPoly(k.x + dx, k.z + dz, parque.poly)).toBe(true);
+        expect(isJ(k.x + dx, k.z + dz)).toBe(false);
+      }
+      expect(c.collision.pointBlocked(k.x, k.z)).toBe(true);
+    }
+  });
+
+  it('delante de cada caseta queda libre el paso', () => {
+    for (const k of casetas) {
+      const fx = Math.sin(k.rot);
+      const fz = Math.cos(k.rot);
+      for (const a of [...asientos, ...canecas]) {
+        const dx = a.x - k.x;
+        const dz = a.z - k.z;
+        const v = dx * fx + dz * fz;
+        const u = Math.abs(dx * fz - dz * fx);
+        expect(v > 0.5 && v < 2.6 && u < 0.75).toBe(false);
+      }
+    }
+  });
+});

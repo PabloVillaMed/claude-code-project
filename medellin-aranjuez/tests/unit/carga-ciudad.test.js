@@ -120,28 +120,29 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // de diez bancas genéricas: cambian la utilería (33 piezas más en la semilla 4
 // y 34 en la 7) y sus colisiones; edificios, carros, manzanas, lugares y metro
 // iguales. El lote de la manzana del parque va de losas (block.piso): cambian
-// solo las manzanas.
+// solo las manzanas. Las canecas y las dos casetas del parque (que corren un par
+// de sillas) cambian otra vez la utilería y sus colisiones (10 piezas más).
 const EXPECTED = {
   4: {
-    all: '0c89695d437a700f',
-    counts: [16572, 20618, 260],
+    all: '36fdce60e5a3a845',
+    counts: [16572, 20628, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: 'b9fb64bd977c8fd3',
+    props: 'a558a2bd0e765c79',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
-    collision: '599e1fae00c74e3a',
+    collision: '14bbf2161c73044f',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'c953f72a5b1ca6f4',
-    counts: [16565, 21066, 255],
+    all: '9c50bb10f9d6138f',
+    counts: [16565, 21076, 255],
     buildings: '086917a2829d41eb',
-    props: '260f7741da9d7949',
+    props: '259cae8402634a64',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',
-    collision: '2535c1154749970b',
+    collision: '0f22d13734d0400d',
     metro: '8ef5eeef08119bb0',
   },
 };

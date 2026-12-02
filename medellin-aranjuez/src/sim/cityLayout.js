@@ -11,7 +11,7 @@ import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
 import { esDelViaducto } from './viaducto.js';
-import { BANCA, bancasParque } from './bancasParque.js';
+import { BANCA, CASETA, bancasParque } from './bancasParque.js';
 import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
 import { buildMetroStation } from './metroStation.js';
@@ -1011,11 +1011,15 @@ function placeBancasParque(city, a, g) {
       return Math.abs(x - p.x) < (c.hx ?? 0) + r && Math.abs(z - p.z) < (c.hz ?? 0) + r;
     });
   for (const b of bancasParque({ ...g, poly: a.poly, ocupado })) {
-    const maxY = terrainHeight(b.x, b.z) + GRID.curb + 0.85;
-    const collider =
-      b.type === 'bancaParque'
-        ? { obb: [b.x, b.z, Math.cos(b.rot), -Math.sin(b.rot), BANCA.largo / 2, 0.28], maxY }
-        : { hx: 0.32, hz: 0.32, maxY };
+    const y0 = terrainHeight(b.x, b.z) + GRID.curb;
+    const ux = Math.cos(b.rot);
+    const uz = -Math.sin(b.rot);
+    const collider = {
+      bancaParque: { obb: [b.x, b.z, ux, uz, BANCA.largo / 2, 0.28], maxY: y0 + 0.85 },
+      sillaParque: { hx: 0.32, hz: 0.32, maxY: y0 + 0.85 },
+      canecaParque: { hx: 0.2, hz: 0.2, maxY: y0 + 1.0 },
+      casetaParque: { obb: [b.x, b.z, ux, uz, CASETA.ancho / 2 + 0.02, CASETA.fondo / 2 + 0.02], maxY: y0 + CASETA.alto },
+    }[b.type];
     city.props.push({ ...b, collider, survey: true });
   }
 }

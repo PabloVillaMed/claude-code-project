@@ -3,7 +3,9 @@
 // - bancas largas de tablillas contra los muretes de las jardineras, mirando
 //   al sendero;
 // - sillas metálicas individuales de a dos, en las esquinas y alrededor de la
-//   plazoleta del monumento.
+//   plazoleta del monumento;
+// - canecas rojas en poste al lado de algunas bancas, y dos casetas de venta
+//   de acero sobre el costado de la Carrera 49, al norte de la entrada.
 // Todo sale de la rejilla de jardineras de cityLayout (celdas de 1 m): sin
 // azar, para no mover nada del resto del mapa.
 
@@ -60,22 +62,81 @@ function tramos(g) {
   });
 }
 
+/** Caseta de venta (assets-src/utileria/caseta_parque_aranjuez.py): ancho, fondo y alto. */
+export const CASETA = { ancho: 1.5, fondo: 1.1, alto: 2.1 };
+
 /**
- * Puestos del parque. `g`: la rejilla (x0, z0, nx, nz, es), el polígono, el
+ * Casetas de venta: en el sendero del costado de la Carrera 49 (oriente),
+ * al norte de la entrada, de espaldas a la calle y mirando al parque, como
+ * se ven desde la entrada en Street View. Hasta `cuantas`, a 5 m una de otra.
+ */
+function casetas(g, isJ, poner, cuantas = 2) {
+  const { poly, cz } = g;
+  // Borde oriente del polígono a la altura z (el cruce más al oriente).
+  const borde = (z) => {
+    let xm = -Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, z1] = poly[j];
+      const [x2, z2] = poly[i];
+      if (z1 <= z !== z2 <= z) xm = Math.max(xm, x1 + ((z - z1) * (x2 - x1)) / (z2 - z1));
+    }
+    return xm;
+  };
+  let n = 0;
+  for (let dz = -8; dz >= -30 && n < cuantas; dz -= 5) {
+    const z = cz + dz;
+    const xe = borde(z);
+    if (!Number.isFinite(xe)) continue;
+    const x = xe - CASETA.fondo / 2 - 0.25;
+    // La huella y 1,2 m de sendero al frente: dentro del parque y sin jardinera.
+    const libre = [-CASETA.ancho / 2, 0, CASETA.ancho / 2].every((o) => [x + CASETA.fondo / 2, x, x - CASETA.fondo / 2, x - CASETA.fondo / 2 - 1.2].every((px) => pointInPoly(px, z + o, poly) && !isJ(px, z + o)));
+    if (libre && poner('casetaParque', x, z, -Math.PI / 2, 1.0)) n++;
+  }
+}
+
+/**
+ * Utilería del parque. `g`: la rejilla (x0, z0, nx, nz, es), el polígono, el
  * centro y el radio de la plazoleta, y `ocupado(x, z, r)` para no caer sobre
- * otra utilería. Devuelve [{type: 'bancaParque'|'sillaParque', x, z, rot}].
+ * otra utilería. Devuelve [{type, x, z, rot}] con type 'bancaParque',
+ * 'sillaParque', 'canecaParque' o 'casetaParque'.
  */
 export function bancasParque(g) {
   const { cx, cz, plazoleta, ocupado = () => false } = g;
   const enPlazoleta = (x, z) => Math.hypot(x - cx, z - cz) < plazoleta + 1.5;
   const tr = tramos({ ...g, fuera: enPlazoleta });
+  const isJ = (x, z) => {
+    const i = Math.floor(x - g.x0);
+    const j = Math.floor(z - g.z0);
+    return i >= 0 && j >= 0 && i < g.nx && j < g.nz && g.es[j * g.nx + i] === 1;
+  };
   const out = [];
-  // Cada puesto ocupa un círculo de radio r (banca 0,95 m, silla 0,4 m).
+  // Delante de una caseta queda libre el paso de los que compran (2,6 m).
+  const frenteCaseta = (x, z, r) =>
+    out.some((q) => {
+      if (q.type !== 'casetaParque') return false;
+      const dx = x - q.x;
+      const dz = z - q.z;
+      const u = dx * Math.cos(q.rot) - dz * Math.sin(q.rot);
+      const v = dx * Math.sin(q.rot) + dz * Math.cos(q.rot);
+      return Math.abs(u) < CASETA.ancho / 2 + r + 0.3 && v > 0 && v < CASETA.fondo / 2 + 2.6 + r;
+    });
+  // Cada pieza ocupa un círculo de radio r (banca 0,95 m, silla 0,4 m, caneca 0,25 m).
   const poner = (type, x, z, rot, r) => {
-    if (ocupado(x, z, r) || out.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r - 0.05)) return false;
+    if (ocupado(x, z, r) || frenteCaseta(x, z, r) || out.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r - 0.05)) return false;
     out.push({ type, x, z, rot, r });
     return true;
   };
+  casetas(g, isJ, poner);
+  // Caneca al lado de una banca: a lo largo de ella, con el tubo contra el murete.
+  const caneca = (x, z, rot, lado) => {
+    const ux = Math.cos(rot);
+    const uz = -Math.sin(rot);
+    const fx = Math.sin(rot);
+    const fz = Math.cos(rot);
+    const d = BANCA.largo / 2 + 0.45;
+    poner('canecaParque', x + ux * d * lado - fx * 0.06, z + uz * d * lado - fz * 0.06, rot, 0.25);
+  };
+  let largas = 0;
   // A lo largo de los muretes: dos bancas largas y luego un par de sillas.
   // Los tramos que miran al norte o al occidente van corridos medio espacio,
   // para que a los dos lados de un sendero queden alternadas.
@@ -94,7 +155,8 @@ export function bancasParque(g) {
       const par = k % 3 === 2;
       k++;
       if (!par) {
-        poner('bancaParque', x, z, t.rot, 0.95);
+        // Una de cada dos bancas largas con su caneca al lado.
+        if (poner('bancaParque', x, z, t.rot, 0.95) && largas++ % 2 === 0) caneca(x, z, t.rot, 1);
         continue;
       }
       // Par de sillas, una al lado de la otra.
@@ -110,11 +172,6 @@ export function bancasParque(g) {
     const sa = Math.sin(ang);
     // Primer borde de jardinera en esa dirección.
     let r = plazoleta - 2;
-    const isJ = (x, z) => {
-      const i = Math.floor(x - g.x0);
-      const j = Math.floor(z - g.z0);
-      return i >= 0 && j >= 0 && i < g.nx && j < g.nz && g.es[j * g.nx + i] === 1;
-    };
     while (r < plazoleta + 4 && !isJ(cx + ca * r, cz + sa * r)) r += 0.1;
     if (r >= plazoleta + 4) continue;
     const rc = r - RESPALDO - 0.1;
@@ -124,6 +181,13 @@ export function bancasParque(g) {
       const x = cx + Math.cos(ang + t) * rc;
       const z = cz + Math.sin(ang + t) * rc;
       poner('sillaParque', x, z, Math.atan2(cx - x, cz - z), 0.4);
+    }
+    // En dos de las diagonales, una caneca al lado del par.
+    if (q % 2 === 0) {
+      const t = 1.25 / rc;
+      const x = cx + Math.cos(ang + t) * (rc + 0.06);
+      const z = cz + Math.sin(ang + t) * (rc + 0.06);
+      poner('canecaParque', x, z, Math.atan2(cx - x, cz - z), 0.25);
     }
   }
   return out.map(({ type, x, z, rot }) => ({ type, x, z, rot }));
