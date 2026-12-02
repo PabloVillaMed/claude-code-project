@@ -1307,6 +1307,28 @@
       "escultura": "#6B5A48"
     },
     "faroles": "postes blancos de brazo curvo en el perímetro y en los senderos",
+    "bancas": {
+      "tipos": [
+        {
+          "modelo": "banca_parque_aranjuez",
+          "descripcion": "banca larga (~1,8 m) de tablillas de madera café oscuro (cuatro de asiento y dos anchas de espaldar) sobre costados de platina negra con brazo",
+          "madera": "#4E3628",
+          "marco": "#1D1E20"
+        },
+        {
+          "modelo": "silla_parque_aranjuez",
+          "descripcion": "silla metálica individual (~0,65 m) color carbón, asiento y espaldar de tablillas y brazos en arco",
+          "color": "#2D3034"
+        }
+      ],
+      "ubicacion": "de espaldas a los muretes de las jardineras, mirando al sendero; sillas de a dos en la esquina de la Calle 93 con la Carrera 49A y junto a la plazoleta del monumento",
+      "nota": "observadas desde la entrada de la Carrera 49 y desde la Calle 93; las posiciones exactas no se ven bajo los mangos: se reparten a lo largo de los muretes (sim/bancasParque.js)",
+      "fuente": [
+        "sv"
+      ],
+      "fecha": "2026-12-03"
+    },
+    "otros": "canecas rojas en poste con bolsa, casetas de venta de acero con toldo rojo y blanco en el costado de la Carrera 49 y un tótem informativo oscuro en la esquina de la Calle 93 con la Carrera 49A",
     "fuente": [
       "sv"
     ],

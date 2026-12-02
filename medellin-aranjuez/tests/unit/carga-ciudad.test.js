@@ -116,27 +116,31 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // del final de la lista (su fachada y sus escalones), cuatro casas viejas que
 // pisan los lotes del borde de sus cajas y sus matas; vendedores, carros,
 // lugares y metro iguales.
+// Las bancas del Parque de Aranjuez (sim/bancasParque.js) reemplazan el anillo
+// de diez bancas genéricas: cambian la utilería (33 piezas más en la semilla 4
+// y 34 en la 7) y sus colisiones; edificios, carros, manzanas, lugares y metro
+// iguales.
 const EXPECTED = {
   4: {
-    all: '04f15f159d4e068e',
-    counts: [16572, 20585, 260],
+    all: 'd459d323afc6f9fc',
+    counts: [16572, 20618, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: 'd71b89751115a4ad',
+    props: 'b9fb64bd977c8fd3',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: '7235efc8f8b15c92',
     pois: '9128ba9dab3b48ab',
-    collision: '5c82f49faa87ea47',
+    collision: '599e1fae00c74e3a',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '12cbba9873d4987a',
-    counts: [16565, 21032, 255],
+    all: 'eb5bf0801a627d26',
+    counts: [16565, 21066, 255],
     buildings: '086917a2829d41eb',
-    props: '7a3acbecba4be93c',
+    props: '260f7741da9d7949',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: '7235efc8f8b15c92',
     pois: '8fe2228e1e02b2da',
-    collision: 'db87de8b59e0eeee',
+    collision: '2535c1154749970b',
     metro: '8ef5eeef08119bb0',
   },
 };

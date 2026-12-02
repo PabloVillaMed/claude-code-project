@@ -11,6 +11,7 @@ import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
 import { esDelViaducto } from './viaducto.js';
+import { BANCA, bancasParque } from './bancasParque.js';
 import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
 import { buildMetroStation } from './metroStation.js';
@@ -980,6 +981,39 @@ function placeParqueLevantamiento(city) {
       const z = z0 + j + 0.5;
       city.props.push({ type: 'shrub', kind: plantas[k % plantas.length], x, z, y: terrainHeight(x, z) + GRID.curb + (J.alto_m ?? 0.45) - 0.05, rot: (k * 2.39) % 6.28, scale: 0.9 + ((k * 37) % 5) / 10, survey: true });
     });
+    if (P.bancas) placeBancasParque(city, a, { x0, z0, nx, nz, es, cx, cz, plazoleta: S.plazoleta_radio_m ?? 12 });
+  }
+}
+
+/**
+ * Bancas observadas del parque (sim/bancasParque.js) en lugar del anillo de
+ * bancas genéricas: largas contra los muretes y sillas individuales de a dos.
+ * Sin azar; no caen sobre faroles, la estación ni otra utilería sólida.
+ */
+function placeBancasParque(city, a, g) {
+  for (let k = city.props.length - 1; k >= 0; k--) {
+    const p = city.props[k];
+    if (p.type === 'bench' && pointInPoly(p.x, p.z, a.poly)) city.props.splice(k, 1);
+  }
+  const solidos = city.props.filter((p) => p.collider && Math.abs(p.x - g.cx) < 90 && Math.abs(p.z - g.cz) < 90);
+  const ocupado = (x, z, r) =>
+    solidos.some((p) => {
+      const c = p.collider;
+      if (c.obb) {
+        const [ox, oz, ux, uz, hu, hv] = c.obb;
+        const dx = x - ox;
+        const dz = z - oz;
+        return Math.abs(dx * ux + dz * uz) < hu + r && Math.abs(dz * ux - dx * uz) < hv + r;
+      }
+      return Math.abs(x - p.x) < (c.hx ?? 0) + r && Math.abs(z - p.z) < (c.hz ?? 0) + r;
+    });
+  for (const b of bancasParque({ ...g, poly: a.poly, ocupado })) {
+    const maxY = terrainHeight(b.x, b.z) + GRID.curb + 0.85;
+    const collider =
+      b.type === 'bancaParque'
+        ? { obb: [b.x, b.z, Math.cos(b.rot), -Math.sin(b.rot), BANCA.largo / 2, 0.28], maxY }
+        : { hx: 0.32, hz: 0.32, maxY };
+    city.props.push({ ...b, collider, survey: true });
   }
 }
 
