@@ -926,6 +926,9 @@ function placeParqueLevantamiento(city) {
     const [cx, cz] = a.c;
     const S = P.senderos ?? {};
     for (const p of city.props) if (p.type === 'plazaPoly' && p.poly === a.poly) p.piso = 'losas';
+    // Lo que queda entre el polígono de OSM y el andén (la franja de las casetas
+    // sobre la Carrera 49) también es losa, no prado.
+    if (a.block && typeof a.block === 'object') a.block.piso = 'losas';
     const fu = city.props.find((p) => p.type === 'fountain' && Math.hypot(p.x - cx, p.z - cz) < 1);
     if (fu) Object.assign(fu, { type: 'monumentoParque', rot: Math.PI / 2, collider: { hx: 1.15, hz: 1.15, maxY: terrainHeight(cx, cz) + GRID.curb + 5 } });
     // Rejilla de jardineras.
