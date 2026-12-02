@@ -1,0 +1,119 @@
+{
+  "machete": {
+    "file": "models/armas/machete.glb",
+    "icon": "models/armas/iconos/machete.png",
+    "use": "machete",
+    "name": "Machete",
+    "sources": [
+      "https://polyhaven.com/a/machete"
+    ],
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0",
+    "triangles": 3032,
+    "bytes": 147916
+  },
+  "pistol": {
+    "file": "models/armas/pistol.glb",
+    "icon": "models/armas/iconos/pistol.png",
+    "use": "pistola 9 mm",
+    "name": "Beretta 92 Fs",
+    "sources": [
+      "https://sketchfab.com/3d-models/beretta-92-fs-e529e0dc704f4f7fb47d632ac9aa7f1e"
+    ],
+    "authors": [
+      "Ecler (ecler)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 5953,
+    "bytes": 164676
+  },
+  "smg": {
+    "file": "models/armas/smg.glb",
+    "icon": "models/armas/iconos/smg.png",
+    "use": "subametralladora",
+    "name": "HK MP5 (9mm submachine gun)",
+    "sources": [
+      "https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78"
+    ],
+    "authors": [
+      "quick_loop (so_O)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 7968,
+    "bytes": 297520
+  },
+  "shotgun": {
+    "file": "models/armas/shotgun.glb",
+    "icon": "models/armas/iconos/shotgun.png",
+    "use": "escopeta",
+    "name": "Remington 870 Shotgun",
+    "sources": [
+      "https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b"
+    ],
+    "authors": [
+      "Andrei Milin (milinam2002)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 6202,
+    "bytes": 195620
+  },
+  "rifle": {
+    "file": "models/armas/rifle.glb",
+    "icon": "models/armas/iconos/rifle.png",
+    "use": "fusil de asalto",
+    "name": "M4A1 Assault Rifle",
+    "sources": [
+      "https://opengameart.org/content/m4a1-assault-rifle"
+    ],
+    "authors": [
+      "nisu / 3dmodelscc0.com"
+    ],
+    "license": "CC0",
+    "triangles": 9236,
+    "bytes": 256484
+  },
+  "revolver": {
+    "file": "models/armas/revolver.glb",
+    "icon": "models/armas/iconos/revolver.png",
+    "use": "revólver .38 de cañón corto",
+    "name": ".38 Snub Nose Revolver",
+    "sources": [
+      "https://sketchfab.com/3d-models/38-snub-nose-revolver-ec633e69247e4ab29c8a38783027e8fb"
+    ],
+    "authors": [
+      "Ashe (Ashe52)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 3331,
+    "bytes": 172856
+  },
+  "navaja": {
+    "file": "models/armas/navaja.glb",
+    "icon": "models/armas/iconos/navaja.png",
+    "use": "navaja plegable",
+    "name": "Folding knife PBR",
+    "sources": [
+      "https://sketchfab.com/3d-models/folding-knife-pbr-907a33ad522a44b9ac9a0a237a9013d2"
+    ],
+    "authors": [
+      "Sunny (sunny7610)"
+    ],
+    "license": "CC-BY-4.0",
+    "triangles": 6720,
+    "bytes": 199568
+  },
+  "fists": {
+    "icon": "models/armas/iconos/fists.png",
+    "use": "ícono de los puños",
+    "name": "Puño (silueta SVG)",
+    "sources": [
+      "scripts/assets/armas.mjs"
+    ],
+    "authors": [
+      "Proyecto"
+    ],
+    "license": "Propio"
+  }
+}
