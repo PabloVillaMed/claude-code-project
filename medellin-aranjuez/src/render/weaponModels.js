@@ -15,7 +15,7 @@ import { assets } from './assets.js';
 import { registerAssets } from './assetManifest.js';
 import { buildWeaponMesh } from './proceduralRig.js';
 
-export const WEAPON_MODELS = ['machete', 'pistol', 'smg', 'shotgun', 'rifle'];
+export const WEAPON_MODELS = ['machete', 'pistol', 'smg', 'shotgun', 'rifle', 'navaja', 'revolver'];
 
 /** Íconos laterales del HUD (silueta clara sobre transparente, 256×96). */
 export const WEAPON_ICONS = Object.fromEntries(['fists', ...WEAPON_MODELS].map((id) => [id, `models/armas/iconos/${id}.png`]));

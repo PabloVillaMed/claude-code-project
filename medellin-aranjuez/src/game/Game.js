@@ -1310,7 +1310,7 @@ export class Game {
     const inv = p.inventory;
     inv.update(dt, true);
     p.aiming = a.aim && inv.current.kind === 'gun';
-    if (p.aiming && ['pistol', 'smg'].includes(inv.currentId)) {
+    if (p.aiming && ['pistol', 'smg', 'revolver'].includes(inv.currentId)) {
       const shot = inv.tryFire(a.fire, Math.random, true, true);
       if (shot) this.combat.playerFire(shot, this.camRig.aimRay());
     }

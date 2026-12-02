@@ -38,6 +38,7 @@ import { assets } from './assets.js';
 import { registerAssets } from './assetManifest.js';
 import { ProceduralRig, randomLook as proceduralLook, PLAYER_LOOK as PROCEDURAL_PLAYER, buildWeaponMesh } from './proceduralRig.js';
 import { weaponModel } from './weaponModels.js';
+import { holdAs } from '../sim/weapons.js';
 import { skipWhenStill } from './staticScene.js';
 import { applyOutfit } from './outfit.js';
 import { pintaDiaria } from '../sim/ropa.js';
@@ -584,6 +585,7 @@ export class SkinnedRig {
     }
     this.weaponMesh = null;
     this.weaponId = null;
+    this.holdId = null;
     this.aimBlend = 0;
     this.punchTimer = 0;
     this.deadBlend = 0;
@@ -621,6 +623,8 @@ export class SkinnedRig {
   setWeapon(id) {
     if (id === this.weaponId) return;
     this.weaponId = id;
+    // Agarre: el revólver como la pistola, la navaja como el machete.
+    this.holdId = holdAs(id);
     this._poseDirty = true; // (personaje congelado: el arma nueva necesita sus matrices)
     if (this.weaponMesh) this.weaponMount.remove(this.weaponMesh);
     // Modelo real (o procedural de respaldo) con el cañón en -Z y la
@@ -1190,11 +1194,11 @@ export class SkinnedRig {
     if (!B.Bip01_R_UpperArm) return;
     const { fwd, right } = this._frame(pitch);
     const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-    const twoHanded = this.weaponId && !['pistol', 'machete', 'fists'].includes(this.weaponId);
+    const twoHanded = this.holdId && !['pistol', 'machete', 'fists'].includes(this.holdId);
     // Torso y cabeza acompañan la mira arriba/abajo. Con arma larga el torso
     // además gira a la derecha (hombro izquierdo adelante) para que la mano
     // izquierda alcance el guardamanos; la cabeza compensa el giro.
-    const twist = twoHanded ? (this.weaponId === 'smg' ? 0.3 : 0.45) * w : 0;
+    const twist = twoHanded ? (this.holdId === 'smg' ? 0.3 : 0.45) * w : 0;
     if (B.Bip01_Spine1) {
       _q.setFromAxisAngle(right, pitch * 0.35 * w);
       if (twist) _q.premultiply(_qt.setFromAxisAngle(Y_AXIS, -twist));
@@ -1212,7 +1216,7 @@ export class SkinnedRig {
     let gripL;
     if (twoHanded) {
       // Culata al hombro derecho, mano izquierda en el guardamanos.
-      gripR = shR.clone().addScaledVector(fwd, this.weaponId === 'smg' ? 0.26 : 0.21).addScaledVector(up, -0.01).addScaledVector(right, 0.01);
+      gripR = shR.clone().addScaledVector(fwd, this.holdId === 'smg' ? 0.26 : 0.21).addScaledVector(up, -0.01).addScaledVector(right, 0.01);
       const lh = this.weaponMesh?.userData.leftHand;
       if (lh && this.tpl.grip) {
         // Mano izquierda donde la pide el modelo ("mano_izq"): origen del arma
@@ -1223,7 +1227,7 @@ export class SkinnedRig {
         gripL = gripR.clone().add(_v.copy(this.tpl.grip.p).applyQuaternion(hq)).add(_v.copy(lh).applyQuaternion(wq));
         gripL.addScaledVector(up, -0.03).addScaledVector(right, -0.03);
       } else {
-        gripL = gripR.clone().addScaledVector(fwd, this.weaponId === 'smg' ? 0.2 : 0.32).addScaledVector(up, 0.02).addScaledVector(right, -0.02);
+        gripL = gripR.clone().addScaledVector(fwd, this.holdId === 'smg' ? 0.2 : 0.32).addScaledVector(up, 0.02).addScaledVector(right, -0.02);
       }
     } else {
       // Pistola a dos manos, brazos extendidos al frente.
@@ -1239,7 +1243,7 @@ export class SkinnedRig {
       const hq = wq.multiply(this.tpl.grip.q.clone().invert());
       setWorldQuat(B.Bip01_R_Hand, hq, w);
     }
-    if (this.weaponId && this.weaponId !== 'machete') {
+    if (this.holdId && this.holdId !== 'machete') {
       ik2(B.Bip01_L_UpperArm, B.Bip01_L_Forearm, B.Bip01_L_Hand, gripL, poleL, w);
     }
   }
@@ -1252,7 +1256,7 @@ export class SkinnedRig {
     const { flat, right } = this._frame();
     const sh = B.Bip01_R_UpperArm.getWorldPosition(new THREE.Vector3());
     let target;
-    if (this.weaponId === 'machete') {
+    if (this.holdId === 'machete') {
       // Machetazo: de arriba-atrás a adelante-abajo.
       const ang = lerp(2.3, -0.5, t);
       target = sh.clone().addScaledVector(flat, Math.cos(ang) * 0.5).add(new THREE.Vector3(0, Math.sin(ang) * 0.5, 0));
@@ -1515,7 +1519,7 @@ export class SkinnedRig {
     this.rendered = this.frame;
     this.root.updateMatrixWorld(true);
     const armed = this.weaponMesh && this.tpl.grip;
-    const id = armed ? this.weaponId : 'fists';
+    const id = armed ? this.holdId : 'fists';
     const P = FP_POSES[id] ?? FP_POSES.pistol;
     const q = camera.quaternion;
     const right = FPT.r.set(1, 0, 0).applyQuaternion(q);
