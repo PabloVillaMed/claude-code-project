@@ -196,6 +196,8 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   - piso de losas de concreto gris claro con juntas (`render/losasParque.js`): la foto de `concrete_floor_02` era café y bajo los mangos se leía como tierra; ahora el color va en un canvas y la foto solo da el relieve.
   - canecas rojas en poste con la bolsa negra doblada (200 triángulos, 6 KB) al lado de una de cada dos bancas largas y de dos pares de sillas de la plazoleta, y dos casetas de venta de acero con toldo de franjas rojas y blancas (576 triángulos, 11 KB) en el sendero del costado de la Carrera 49, al norte de la entrada, con el ventero adentro; delante de cada caseta quedan 2,6 m libres. Las dos piezas están en `assets-src/utileria/caseta_parque_aranjuez.py`.
   - en las bancas y sillas se sienta a veces un vecino (como en las sillas plásticas, `game/world.js`).
+  - vegetación en su sitio (3 dic.): la manzana del parque contaba como solar y le sembraban plátanos, pasto y maleza en los senderos y el lote, y la estación del Metroplús tenía una mata de plátanos adentro. Ahora en el parque solo hay plantas en las jardineras, en el andén solo árboles de calle junto al sardinel (menos los que caían sobre el sendero del parque) y ningún árbol a menos de 2,5 m de la estación.
+  - jardineras con colisión: rectángulos de celdas medio metro más altos que el murete (el jugador sube escalones de 0,45 m).
   - visto y pendiente: el tótem informativo de la esquina de la Calle 93 con la Carrera 49A.
 - **Calle 92 entre la Carrera 50 y la Carrera 49** (zona `calle-92`):
   - catastro en los dos costados;

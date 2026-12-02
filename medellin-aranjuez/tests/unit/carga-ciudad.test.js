@@ -122,27 +122,31 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // iguales. El lote de la manzana del parque va de losas (block.piso): cambian
 // solo las manzanas. Las canecas y las dos casetas del parque (que corren un par
 // de sillas) cambian otra vez la utilería y sus colisiones (10 piezas más).
+// Sin vegetación dentro de la estación del Metroplús (ni árboles pegados a su
+// techo) ni suelta en los senderos y el lote de losas del parque (24 piezas
+// menos en la semilla 4 y 14 en la 7), y las jardineras con colisión: cambian la
+// utilería y las colisiones.
 const EXPECTED = {
   4: {
-    all: '36fdce60e5a3a845',
-    counts: [16572, 20628, 260],
+    all: '6106abb8405ddc5a',
+    counts: [16572, 20604, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: 'a558a2bd0e765c79',
+    props: 'a8190cfc1181e1d7',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
-    collision: '14bbf2161c73044f',
+    collision: '690a3c0d3b392ee5',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '9c50bb10f9d6138f',
-    counts: [16565, 21076, 255],
+    all: '1b932fdbf09de441',
+    counts: [16565, 21062, 255],
     buildings: '086917a2829d41eb',
-    props: '259cae8402634a64',
+    props: '7e626246c6439872',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',
-    collision: '0f22d13734d0400d',
+    collision: '87d451897be87efa',
     metro: '8ef5eeef08119bb0',
   },
 };

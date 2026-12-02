@@ -287,6 +287,11 @@ function blockFinder(city) {
 function addPropCollider(city, p) {
   if (!p.collider) return;
   const c = p.collider;
+  // Varias cajas (las jardineras del parque, fundidas en rectángulos).
+  if (c.boxes) {
+    for (const b of c.boxes) city.collision.add({ ...b, minY: c.minY ?? -1000, kind: p.type });
+    return;
+  }
   // Caja orientada (estaciones): la misma huella que el edificio que reemplazan.
   if (c.obb) {
     city.collision.add({ obb: obbFromAxis(...c.obb), minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
@@ -906,7 +911,30 @@ function placeEstaciones(city) {
     // El modelo mira a +Z (lado del bus) y su largo va en X: giro según la normal del frente.
     const rot = Math.atan2(f.nx, f.nz);
     city.props.push({ type: e.type, x: f.x, z: f.z, rot, collider: { obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv], minY: b.baseY, maxY: b.groundY + e.alto }, survey: true });
+    // La vegetación se sembró antes, cuando aquí había un edificio cualquiera:
+    // nada dentro de la estación, y ningún árbol cuya copa le llegue al techo.
+    quitarProps(city, (p) => {
+      if (!VEGETACION.has(p.type)) return false;
+      const dx = p.x - f.x;
+      const dz = p.z - f.z;
+      const m = p.type === 'tree' ? ARBOL_COPA : 0.3;
+      return Math.abs(dx * f.ux + dz * f.uz) < f.hu + m && Math.abs(dz * f.ux - dx * f.uz) < f.hv + m;
+    });
   }
+}
+
+/** Vegetación suelta de city.props (árboles, matas, pasto, enredaderas). */
+const VEGETACION = new Set(['tree', 'shrub', 'grass', 'climber']);
+/** Radio de copa con el que un árbol ya estorba a un techo bajo (m). */
+const ARBOL_COPA = 2.5;
+
+/** Quita de city.props lo que cumpla `quitar` (sin gastar azar). Devuelve cuántos. */
+function quitarProps(city, quitar) {
+  const antes = city.props.length;
+  let k = 0;
+  for (const p of city.props) if (!quitar(p)) city.props[k++] = p;
+  city.props.length = k;
+  return antes - k;
 }
 
 /**
@@ -984,8 +1012,65 @@ function placeParqueLevantamiento(city) {
       const z = z0 + j + 0.5;
       city.props.push({ type: 'shrub', kind: plantas[k % plantas.length], x, z, y: terrainHeight(x, z) + GRID.curb + (J.alto_m ?? 0.45) - 0.05, rot: (k * 2.39) % 6.28, scale: 0.9 + ((k * 37) % 5) / 10, survey: true });
     });
+    limpiarManzanaParque(city, a, { x0, z0, nx, nz, es });
+    // Colisión de las jardineras: rectángulos de celdas, un poco más altos que
+    // el murete (el jugador sube escalones de 0,45 m: así no se trepa).
+    const cajas = cajasDeRejilla(es, nx, nz).map(([i0, j0, i1, j1]) => ({ minX: x0 + i0, maxX: x0 + i1, minZ: z0 + j0, maxZ: z0 + j1, maxY: terrainHeight(x0 + (i0 + i1) / 2, z0 + (j0 + j1) / 2) + GRID.curb + (J.alto_m ?? 0.45) + 0.5 }));
+    const jardineras = city.props.find((p) => p.type === 'jardineras' && p.x === cx && p.z === cz);
+    if (jardineras) jardineras.collider = { boxes: cajas };
     if (P.bancas) placeBancasParque(city, a, { x0, z0, nx, nz, es, cx, cz, plazoleta: S.plazoleta_radio_m ?? 12 });
   }
+}
+
+/**
+ * La manzana del parque es de losas (block.piso): la vegetación que el
+ * generador sembró cuando era un solar (matas de plátano, pasto, maleza) no
+ * va en los senderos ni en el lote. Quedan las plantas de las jardineras y
+ * los árboles de calle pegados al sardinel que no caen sobre el sendero del
+ * parque (en el costado de la Carrera 49 el andén es angosto).
+ */
+function limpiarManzanaParque(city, a, g) {
+  const { x0, z0, nx, nz, es } = g;
+  const isJ = (x, z) => {
+    const i = Math.floor(x - x0);
+    const j = Math.floor(z - z0);
+    return i >= 0 && j >= 0 && i < nx && j < nz && es[j * nx + i] === 1;
+  };
+  const blk = a.block && typeof a.block === 'object' ? a.block : null;
+  quitarProps(city, (p) => {
+    if (!VEGETACION.has(p.type) || isJ(p.x, p.z)) return false;
+    const enParque = pointInPoly(p.x, p.z, a.poly);
+    if (!enParque && !(blk && pointInPoly(p.x, p.z, blk.curb))) return false;
+    if (p.type !== 'tree' || enParque) return true;
+    return !(distToPolyEdge(p.x, p.z, blk.curb) < 1.0 && distToPolyEdge(p.x, p.z, a.poly) > 1.8);
+  });
+}
+
+/**
+ * Rectángulos que cubren las celdas marcadas de una rejilla (de a filas y
+ * luego hacia abajo, sin repetir celdas): [[i0, j0, i1, j1], ...], fin exclusivo.
+ */
+function cajasDeRejilla(es, nx, nz) {
+  const usada = new Uint8Array(nx * nz);
+  const libre = (i, j) => es[j * nx + i] === 1 && !usada[j * nx + i];
+  const out = [];
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      if (!libre(i, j)) continue;
+      let i1 = i;
+      while (i1 < nx && libre(i1, j)) i1++;
+      let j1 = j + 1;
+      while (j1 < nz) {
+        let fila = true;
+        for (let k = i; k < i1 && fila; k++) fila = libre(k, j1);
+        if (!fila) break;
+        j1++;
+      }
+      for (let jj = j; jj < j1; jj++) for (let k = i; k < i1; k++) usada[jj * nx + k] = 1;
+      out.push([i, j, i1, j1]);
+    }
+  }
+  return out;
 }
 
 /**
@@ -1002,6 +1087,7 @@ function placeBancasParque(city, a, g) {
   const ocupado = (x, z, r) =>
     solidos.some((p) => {
       const c = p.collider;
+      if (c.boxes) return false; // las jardineras: las bancas ya van solo en los senderos
       if (c.obb) {
         const [ox, oz, ux, uz, hu, hv] = c.obb;
         const dx = x - ox;
