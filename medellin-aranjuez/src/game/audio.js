@@ -534,6 +534,13 @@ export class AudioSystem {
     src.stop(t + 0.2);
   }
 
+  /** Bolsa de basura (game/bolsas.js): reventada (el tajo húmedo, más agudo) o abollada por un tiro (golpe sordo). */
+  bolsa(pos, revienta) {
+    if (!this.ctx) return;
+    if (revienta) this._uno(GRUPOS.tajo, pos, { gain: 0.5, ref: 6, rate: 1.15 + Math.random() * 0.2, envio: 0.05 });
+    else this._uno(GRUPOS.puno, pos, { gain: 0.3, ref: 5, rate: 1.3 + Math.random() * 0.2, envio: 0.04 });
+  }
+
   hit(pos, soft = false) {
     if (!this.ctx) return;
     if (soft) {

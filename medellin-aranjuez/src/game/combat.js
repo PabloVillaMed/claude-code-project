@@ -154,9 +154,16 @@ export class Combat {
     g.effects.muzzleFlash(muzzle, base);
     g.audio.gunshot(w.id, muzzle);
     g.events?.emit('shot', { x: muzzle.x, z: muzzle.z, by: 'player', weapon: w.id });
+    let bolsasTocadas = null;
     for (const pel of shot.pellets) {
       const d = deviate(base, pel.dYaw, pel.dPitch);
       const hit = traceShot(muzzle, d, w.range, scene);
+      // Una bolsa de basura en el camino (game/bolsas.js): se abolla o revienta; la bala sigue.
+      const bo = g.bolsas?.rayo(muzzle, d, hit.t ?? w.range);
+      if (bo && !(bolsasTocadas ??= new Set()).has(bo.b)) {
+        bolsasTocadas.add(bo.b);
+        g.bolsas.disparo(bo.b, d, w.id === 'shotgun');
+      }
       const end = new THREE.Vector3(hit.x, hit.y, hit.z);
       g.effects.tracer(muzzle, end);
       this._applyHit(hit, w, 'player', muzzle);
@@ -249,6 +256,17 @@ export class Combat {
         const a = an.a;
         this.hitAnimal(a, w.damage, 'player', { x: ax, z: az }, { x: a.x, y: a.y + ANIMAL_HITBOX[a.kind].h * 0.6 * a.scale, z: a.z }, { x: -fx, y: 0.3, z: -fz }, 'melee');
         g.audio.hit({ x: a.x, y: a.y, z: a.z }, true);
+      } else if (!best && g.bolsas) {
+        // Nadie a la mano: una bolsa de basura enfrente (el machete y la navaja la abren; el puño la empuja).
+        for (const b of g.bolsas.cerca(ax + fx * 0.9, az + fz * 0.9, w.range)) {
+          const dx = b.x - ax;
+          const dz = b.z - az;
+          const d = Math.hypot(dx, dz);
+          if (d > w.range + 0.3 || (dx * fx + dz * fz) / (d || 1) < 0.5) continue;
+          if (w.id === 'fists') g.bolsas.empujar(b, fx * 2.2, fz * 2.2);
+          else g.bolsas.reventar(b, fx, fz, 3);
+          break;
+        }
       } else if (best) {
         this.damagePed(best, w.damage, 'player', { x: ax, y: attacker.y + 1.2, z: az }, false, 'melee');
         g.effects.impact({ x: best.x, y: best.y + 1.3, z: best.z }, { x: fx, y: 0, z: fz }, 'blood');
