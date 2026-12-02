@@ -49,6 +49,12 @@ describe('vegetación del parque y de la estación', () => {
     }
   });
 
+  it('no hay parches de pasto suelto en la manzana del parque (se regaban sobre el sendero)', () => {
+    const blk = parque.block;
+    const pasto = veg.filter((p) => p.type === 'grass' && !p.survey && (pointInPoly(p.x, p.z, parque.poly) || pointInPoly(p.x, p.z, blk.curb)));
+    expect(pasto.map((p) => `${p.kind} (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`)).toEqual([]);
+  });
+
   it('el parque conserva sus mangos', () => {
     const mangos = veg.filter((p) => p.type === 'tree' && pointInPoly(p.x, p.z, parque.poly));
     expect(mangos.length).toBeGreaterThan(30);

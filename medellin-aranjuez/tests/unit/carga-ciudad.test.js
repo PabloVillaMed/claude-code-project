@@ -126,12 +126,14 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // techo) ni suelta en los senderos y el lote de losas del parque (24 piezas
 // menos en la semilla 4 y 14 en la 7), y las jardineras con colisión: cambian la
 // utilería y las colisiones.
+// Sin parches de pasto suelto en la manzana del parque (se regaban sobre el
+// sendero): cambia solo la utilería (7 piezas menos en la semilla 4 y 10 en la 7).
 const EXPECTED = {
   4: {
-    all: '6106abb8405ddc5a',
-    counts: [16572, 20604, 260],
+    all: '1eba49e0f089398a',
+    counts: [16572, 20597, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: 'a8190cfc1181e1d7',
+    props: 'cdef37b1e9b786f9',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
@@ -139,10 +141,10 @@ const EXPECTED = {
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '1b932fdbf09de441',
-    counts: [16565, 21062, 255],
+    all: '946b95bb2fac00cf',
+    counts: [16565, 21052, 255],
     buildings: '086917a2829d41eb',
-    props: '7e626246c6439872',
+    props: '72225a5ef96cf705',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',

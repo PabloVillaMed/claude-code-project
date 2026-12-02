@@ -1038,7 +1038,12 @@ function limpiarManzanaParque(city, a, g) {
   };
   const blk = a.block && typeof a.block === 'object' ? a.block : null;
   quitarProps(city, (p) => {
-    if (!VEGETACION.has(p.type) || isJ(p.x, p.z)) return false;
+    if (!VEGETACION.has(p.type)) return false;
+    const enManzana = pointInPoly(p.x, p.z, a.poly) || (blk && pointInPoly(p.x, p.z, blk.curb));
+    // El pasto suelto es un parche de 2 a 4 m: aunque su centro caiga en una
+    // jardinera se riega sobre el sendero. Las jardineras tienen sus matas.
+    if (p.type === 'grass' && !p.survey && enManzana) return true;
+    if (isJ(p.x, p.z)) return false;
     const enParque = pointInPoly(p.x, p.z, a.poly);
     if (!enParque && !(blk && pointInPoly(p.x, p.z, blk.curb))) return false;
     if (p.type !== 'tree' || enParque) return true;
