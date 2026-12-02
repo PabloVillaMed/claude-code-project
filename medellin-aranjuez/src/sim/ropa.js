@@ -194,10 +194,11 @@ export function pintaDiaria(rng, female) {
 }
 
 /**
- * La pinta con la que arranca el jugador: paisa de ciudad, con camisa blanca
- * de manga larga, jean, tenis blancos, poncho al hombro y carriel.
+ * La pinta con la que arranca el jugador: la de la calle en Medellín, buso
+ * gris con capota, jean azul y tenis blancos. (El poncho, el carriel y la
+ * camisa de arriero se consiguen en El Arriero y la talabartería.)
  */
-export const DEFAULT_OUTFIT = Object.freeze({ torso: 'camisa-blanca-larga', piernas: 'jean-azul', pies: 'tenis-blancos', hombro: 'poncho-blanco', cintura: 'carriel' });
+export const DEFAULT_OUTFIT = Object.freeze({ torso: 'buso-gris', piernas: 'jean-azul', pies: 'tenis-blancos' });
 
 /**
  * Almacenes de ropa: qué vende cada uno (por id o por tipo) y a qué precio

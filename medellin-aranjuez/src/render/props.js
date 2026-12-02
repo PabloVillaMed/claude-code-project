@@ -682,7 +682,8 @@ const SMALL = {
   senalPare: { model: 'senal_pare', fb: [0.75, 2.7, 0.07, 0xc1121f], fixed: true },
   senalVelocidad: { model: 'senal_velocidad', fb: [0.75, 2.7, 0.07, 0xf4f4f0], fixed: true },
   barandaPeatonal: { model: 'baranda_peatonal', fb: [2.5, 0.9, 0.06, 0xf2c318], fixed: true },
-  jardinera: { model: 'jardinera', fb: [1.4, 0.55, 0.6, 0x9c9a94], fixed: true },
+  // (Con su instancia: un carro la voltea, game/destructibles.js.)
+  jardinera: { model: 'jardinera', fb: [1.4, 0.55, 0.6, 0x9c9a94], far: 180, rot: 0 },
   // Monumento del Parque de Aranjuez (estilizado), en lugar de la fuente.
   monumentoParque: { model: 'monumento_parque', fb: [2.2, 5.2, 2.2, 0xb98c7a], fixed: true },
   // Bancas observadas del Parque de Aranjuez (sim/bancasParque.js): miran a +Z.
@@ -747,6 +748,9 @@ function buildFixedProps(r, byType) {
   }
 }
 
+/** Tipos de SMALL que guardan su instancia (para moverla después). */
+const CON_INSTANCIA = new Set(['trashbag', 'jardinera']);
+
 function buildSmallProps(r, byType) {
   buildFixedProps(r, byType);
   for (const [type, cfg] of Object.entries(SMALL)) {
@@ -760,8 +764,9 @@ function buildSmallProps(r, byType) {
       tint: cfg.tint ? () => true : null,
       name: `utileria-${type}`,
       perInstance: true,
-      // Las bolsas reaccionan a carros y tiros (game/bolsas.js): cada una con su instancia.
-      refs: type === 'trashbag' ? (r.propInstances ??= new Map()) : null,
+      // Las bolsas reaccionan a carros y tiros (game/bolsas.js) y las jardineras
+      // se voltean (game/destructibles.js): cada una con su instancia.
+      refs: CON_INSTANCIA.has(type) ? (r.propInstances ??= new Map()) : null,
     });
     const lodChunks = r.lodChunks;
     const col = new THREE.Color();
@@ -779,7 +784,7 @@ function buildSmallProps(r, byType) {
         for (let k = 0; k < (p.stack ?? 1); k++) set.add(p.x, y + k * h * 0.98, p.z, p.rot + (k % 2) * 0.08, s);
         continue;
       }
-      set.add(p.x, y, p.z, (p.rot ?? 0) + cfg.rot, s, s, s, p.color ? col.set(p.color) : null, null, type === 'trashbag' ? p : null);
+      set.add(p.x, y, p.z, (p.rot ?? 0) + cfg.rot, s, s, s, p.color ? col.set(p.color) : null, null, CON_INSTANCIA.has(type) ? p : null);
     }
     set.build(r.root, lodChunks);
   }

@@ -15,6 +15,8 @@
 // ------------------------------------------------------------------ ajustes
 /** Velocidad mínima (m/s) con la que cualquier vehículo (carro o moto) tumba postes, faroles y placas. */
 export const VEL_TUMBA_POSTE = 6;
+/** Velocidad mínima (m/s) con la que un vehículo voltea una jardinera de la calle (~13 km/h). */
+export const VEL_TUMBA_JARDINERA = 3.5;
 /** Velocidad mínima (m/s) con la que un CARRO tumba un árbol (las motos nunca los tumban). */
 export const VEL_TUMBA_ARBOL = 9;
 /** Árboles con escala (prop.scale) desde este valor no se caen: son muy grandes. */
@@ -80,6 +82,10 @@ export const TUMBABLES = {
   parkLamp: { h: 4.4, minVel: VEL_TUMBA_POSTE, soloCarro: false, perdida: 0.12, empuje: 1.1, arrastre: 1, reposo: 0.03, luz: true, material: 'metal' },
   streetSign: { h: 2.9, minVel: VEL_TUMBA_POSTE, soloCarro: false, perdida: 0.06, empuje: 1.4, arrastre: 1.2, reposo: 0.02, material: 'metal' },
   tree: { h: 8, minVel: VEL_TUMBA_ARBOL, soloCarro: true, perdida: 0.35, empuje: 0.55, arrastre: 0, reposo: 0.32, material: 'madera' },
+  // Jardinera de concreto de la calle (levantamiento): un carro (o una moto
+  // rápida) la voltea y sigue de largo, en vez de quedar parado en seco.
+  // `caja`: medio largo y medio fondo (m) para que se voltee sobre su borde.
+  jardinera: { h: 0.55, minVel: VEL_TUMBA_JARDINERA, soloCarro: false, perdida: 0.1, empuje: 2.6, arrastre: 1.6, reposo: 0, material: 'concreto', caja: [0.7, 0.3] },
 };
 
 // Estados de un objeto.
@@ -251,6 +257,16 @@ export class Destructibles {
   /** Tumba una entrada hacia (dx, dz) como si la golpearan a `vel` m/s. */
   tumbar(e, dx, dz, vel, lado = 1, porJugador = false) {
     if (e.estado !== DE_PIE) return false;
+    // Caja larga (jardinera): se va de lado, sobre su canto largo, hacia el
+    // costado que más mira al golpe (de punta quedaría parada como un pilar).
+    if (e.cfg.caja) {
+      const r = e.prop.rot ?? 0;
+      const wx = Math.sin(r);
+      const wz = Math.cos(r);
+      const sg = Math.sign(dx * wx + dz * wz) || 1;
+      dx = wx * sg;
+      dz = wz * sg;
+    }
     if (this.nCayendo >= MAX_CAYENDO) this._asentar(this.cayendo[0], 0);
     this.collision.remove(e.box);
     const cfg = e.cfg;
@@ -269,6 +285,15 @@ export class Destructibles {
     e.porJugador = porJugador;
     e.reposo = this._reposo(e);
     if (e.reposo < Math.PI / 2 - 0.4) e.vDesliz = 0; // contra una pared: la base no se arrastra
+    // Caja (jardinera): se voltea sobre el borde de adelante, no sobre el centro
+    // de la base (se hundiría media en el piso). Medio ancho en la dirección de la caída.
+    if (cfg.caja) {
+      e.vGiro = 0; // una caja que se voltea no se tuerce sobre su eje (descuadraría el borde)
+      const r = e.prop.rot ?? 0;
+      const c = Math.cos(r);
+      const sn = Math.sin(r);
+      e.pivote = cfg.caja[0] * Math.abs(dx * c - dz * sn) + cfg.caja[1] * Math.abs(dx * sn + dz * c);
+    }
     this.cayendo[this.nCayendo++] = e;
     this.total++;
     this._marcar(e);

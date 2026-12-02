@@ -43,6 +43,7 @@ import { skipWhenStill } from './staticScene.js';
 import { applyOutfit } from './outfit.js';
 import { pintaDiaria } from '../sim/ropa.js';
 import { makeRng } from '../sim/rng.js';
+import { suavizarPesos } from './pesosSuaves.js';
 
 export { ProceduralRig, buildWeaponMesh };
 // Utilidades de pose para las actividades (render/activityPoses.js).
@@ -64,6 +65,14 @@ export const FP_POSES = {
   machete: { hip: [0.22, -0.17, 0.36], ads: [0.15, -0.11, 0.38], left: [-0.19, -0.17, 0.34] },
   fists: { hip: [0.16, -0.15, 0.34], ads: [0.11, -0.08, 0.32], left: [-0.16, -0.13, 0.38] },
 };
+/**
+ * Pantallas más angostas que esta proporción (ancho / alto; celular en
+ * vertical): el corrimiento lateral de las manos y el arma se encoge en la
+ * misma medida. Si no, la pistola quedaba cortada en el borde derecho (a 0,5
+ * de proporción, al 97 % del medio ancho visible) y las armas largas se
+ * salían del cuadro. De 4:3 para arriba no cambia nada.
+ */
+export const FP_ASPECTO_REF = 1.25;
 /** Pared delante: cuánto se recoge el arma (m) y cuánto sube la punta (rad) con la retracción completa. */
 export const FP_RETRACT_BACK = 0.16;
 export const FP_RETRACT_TILT = 0.95;
@@ -245,6 +254,9 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Prepara (una vez por avatar) la escena fuente, los clips disponibles y el agarre del arma. */
+/** Avatares a los que se les suavizan los pesos de los brazos al cargar. */
+const SUAVIZAR = new Set(['jugador']);
+
 function getTemplate(id) {
   if (templates.has(id)) return templates.get(id);
   const gltf = assets.gltf(`personajes/${id}`);
@@ -263,6 +275,10 @@ function getTemplate(id) {
       if (pre === `${g}_` || (pre === 'm_' && !src.has(name))) src.set(name, { raw: c, meta: meta[c.name] ?? {} });
     }
     gltf.scene.traverse((o) => {
+      // Hombros, codos y muñecas sin pliegues ni torceduras (render/pesosSuaves.js).
+      if (o.isSkinnedMesh && SUAVIZAR.has(id) && !o.geometry.userData.pesosSuaves) {
+        o.geometry.userData.pesosSuaves = suavizarPesos(o.geometry, o.skeleton?.bones);
+      }
       if (o.isMesh) {
         o.castShadow = true;
         o.receiveShadow = false;
@@ -1617,6 +1633,9 @@ export class SkinnedRig {
       z += hit * 0.3;
       tilt += 0.25;
     }
+    // Pantalla angosta: las manos y el arma más hacia el centro (FP_ASPECTO_REF).
+    const angosta = Math.min(1, (camera.aspect || FP_ASPECTO_REF) / FP_ASPECTO_REF);
+    x *= angosta;
     const cam = camera.position;
     const G = FPT.g.copy(cam).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(fwd, z);
     FPT.q1.setFromAxisAngle(right, tilt);
@@ -1645,7 +1664,7 @@ export class SkinnedRig {
     } else if (id === 'pistol') {
       L.copy(hand.getWorldPosition(FPT.t)).addScaledVector(right, -0.05).addScaledVector(wup, -0.03).addScaledVector(dir, -0.02);
     } else {
-      const lx = lerp(P.left[0], -P.ads[0], a) + fp.bobX + fp.swayX;
+      const lx = (lerp(P.left[0], -P.ads[0], a) + fp.bobX + fp.swayX) * angosta;
       const ly = lerp(P.left[1], P.ads[1], a) - fp.bobY + fp.swayY;
       const lz = lerp(P.left[2], P.ads[2] + 0.04, a) - r * FP_RETRACT_BACK;
       L.copy(cam).addScaledVector(right, lx).addScaledVector(up, ly).addScaledVector(fwd, lz);
