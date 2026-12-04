@@ -357,33 +357,40 @@ function capGeo(m, it) {
 function hoodGeo(m, it) {
   const n = m.neck;
   const parts = [];
-  // Cuello del buso: un anillo entero, grueso atrás (la capota recogida) y
-  // delgado adelante (la costura del escote). Antes era un arco abierto y sus
-  // puntas se veían como ganchos a los lados del cuello.
-  const R = 0.085;
-  const ring = new THREE.TorusGeometry(R, 0.03, 12, 40);
-  ring.rotateX(Math.PI / 2);
+  // Capota recogida en la nuca: un arco que abraza el cuello solo por detrás
+  // y se afina hasta cerrarse a los lados, sin nada adelante. El anillo
+  // entero de antes atravesaba el cuello y se veía al frente (y en primera
+  // persona); un arco de grosor parejo dejaba ganchos en las puntas.
+  const R = 0.086;
+  const A = Math.PI * 0.9; // de un costado del cuello al otro, pasando por la nuca
+  const ring = new THREE.TorusGeometry(R, 0.028, 12, 40, A);
   const rp = ring.attributes.position;
   for (let i = 0; i < rp.count; i++) {
     const x = rp.getX(i);
     const y = rp.getY(i);
     const z = rp.getZ(i);
-    const d = Math.hypot(x, z) || 1;
-    const cx = (x / d) * R;
-    const cz = (z / d) * R;
-    const atras = (1 - z / d) / 2; // 1 en la nuca (-Z), 0 adelante
-    const f = 0.28 + 0.72 * atras ** 0.8;
-    rp.setXYZ(i, cx + (x - cx) * f, y * f, cz + (z - cz) * f);
+    let u = Math.atan2(y, x);
+    if (u < 0) u += Math.PI * 2;
+    if (u > A + 0.01) u = 0; // el redondeo de atan2 en la punta inicial
+    const cx = Math.cos(u) * R;
+    const cy = Math.sin(u) * R;
+    const f = Math.max(0.04, Math.sin((Math.PI * u) / A)) ** 0.6; // 1 en la nuca, ~0 en las puntas
+    rp.setXYZ(i, cx + (x - cx) * f, cy + (y - cy) * f, z * f);
   }
+  ring.rotateX(Math.PI / 2);
+  ring.rotateY(A / 2 + Math.PI / 2); // el medio del arco atrás (-Z)
   ring.computeVertexNormals();
   ring.scale(1.15, 0.8, 1.0);
-  ring.translate(n.x, n.y - 0.035, (m.collar.front + m.collar.back) / 2 - 0.01);
+  // Centrado en el hueso del cuello, no en la franja del escote: la malla es
+  // rala ahí y la medida del escote quedaba casi en la garganta, así que el
+  // anillo se corría hacia adelante y su parte de atrás se enterraba.
+  ring.translate(n.x, n.y - 0.025, n.z - 0.008);
   parts.push(paint(ring, it.color));
   // La capota recostada en la espalda: una bolsa aplanada que cae de la nuca.
   const back = new THREE.SphereGeometry(1, 24, 16);
-  back.scale(0.115, 0.1, 0.035);
-  back.rotateX(0.22);
-  back.translate(n.x, n.y - 0.06, m.collar.back - 0.028);
+  back.scale(0.095, 0.08, 0.026);
+  back.rotateX(0.3);
+  back.translate(n.x, n.y - 0.075, n.z - 0.092);
   parts.push(paint(back, it.color));
   // Cordones con su puntera.
   for (const sx of [-0.035, 0.035]) {
