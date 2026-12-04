@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { groundHeight } from '../sim/terrain.js';
 import { groundLights, lampColor } from './groundLights.js';
+import { FOLLAJE_NOCHE } from './vegetation.js';
 
 export class NightLights {
   constructor(scene, quality, lampHeads = []) {
@@ -90,6 +91,7 @@ export class NightLights {
   }
 
   update(dt, camPos, night, vehicles, playerVehicle) {
+    FOLLAJE_NOCHE.value = night; // copa de los árboles bajo los faroles (render/vegetation.js)
     this.setEnabled(night > 0.04);
     groundLights.update(camPos, this.heads, vehicles, night, { lampScale: this._lampScale });
     // (Contados sin filter: nada nuevo por cuadro.)
