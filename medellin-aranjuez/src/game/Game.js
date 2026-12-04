@@ -498,7 +498,7 @@ export class Game {
   }
 
   /**
-   * Calidad automática en partida: tras 20 s jugando mide 15 s de FPS (la
+   * Calidad automática en partida: tras 20 s de juego libre mide 15 s de FPS (la
    * resolución dinámica ya bajó lo que podía) y, si no llega a 24, guarda un
    * nivel menos para la próxima vez que se abra el juego (no se recarga en
    * medio de una partida). Una vez por sesión. También da los avisos: la
@@ -507,9 +507,12 @@ export class Game {
    */
   _watchQuality(realDt) {
     if (this.state !== 'playing' || this.opts.autotest || !(realDt > 0) || realDt > 0.5) return;
+    // Solo cuenta el juego libre: ni las cinemáticas (los avisos quedarían
+    // debajo y los FPS de una toma no dicen nada) ni la entrada aérea.
+    if (this.storyDir?.cinematic || this.intro) return;
     const w = (this._qw ??= { t: 0, frames: 0, time: 0, done: false, told: false });
     w.t += realDt;
-    if (!w.told && w.t > 3) {
+    if (!w.told && w.t > 6) {
       w.told = true;
       const label = (k) => QUALITY_PRESETS[k]?.label ?? k;
       if (this.qualityNotice?.kind === 'gpu') this.hud?.toast?.(`Calidad <b>${label(this.qualityNotice.to)}</b> para tu tarjeta de video. Puedes cambiarla en Pausa › Configuración.`, 6);
