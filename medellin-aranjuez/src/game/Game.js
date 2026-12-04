@@ -58,7 +58,7 @@ import { playerStyle, purchaseGestures, EMOTES, nextEmote } from '../sim/animSel
 import { Hud } from '../ui/hud.js';
 import { WeaponWheel } from '../ui/weaponWheel.js';
 import { buildWarmupSamples, pinPrograms, revealHidden } from '../render/warmupSamples.js';
-import { defaultQuality } from '../web/platform.js';
+import { autoQuality, defaultQuality, gpuClass, probeGpuName, qualityStepDown } from '../web/platform.js';
 
 // Tomas del menú principal (relativas al punto de interés, en metros; y sobre el suelo).
 const MENU_SHOTS = [
@@ -72,8 +72,11 @@ const MENU_SHOTS = [
 const SETTINGS_KEY = 'aranjuez.settings.v1';
 const UP = { x: 0, y: 1, z: 0 };
 const SAVE_KEY = 'aranjuez.save.v1';
+const GPU_TIP_KEY = 'aranjuez.aviso-gpu.v1';
+/** Aviso (una vez) cuando el navegador corre en la gráfica integrada: en los portátiles con dos, Windows suele darle la integrada a Chrome. */
+export const GPU_TIP = 'Tu navegador está usando la <b>gráfica integrada</b>. Si tu equipo también tiene NVIDIA o AMD, en Windows ve a <b>Configuración › Sistema › Pantalla › Gráficos</b>, elige tu navegador, ponlo en <b>Alto rendimiento</b> y vuelve a abrirlo.';
 
-export const DEFAULT_SETTINGS = { quality: 'alta', sensitivity: 1, volume: 0.7, musicVolume: 0.8, fov: 65, invertY: false, showFps: false, dynamicRes: true, brightness: 1, fullscreen: false, subtitles: true, vehicleView: 'cerca', camSmoothing: 0.5, firstPerson: false };
+export const DEFAULT_SETTINGS = { quality: 'alta', sensitivity: 1, volume: 0.7, musicVolume: 0.8, fov: 65, invertY: false, showFps: false, dynamicRes: true, brightness: 1, fullscreen: false, subtitles: true, vehicleView: 'cerca', camSmoothing: 0.5, firstPerson: false, qualityAuto: true, qualityAutoFor: '' };
 
 function safeStorage(fn, fallback = null) {
   try {
@@ -87,7 +90,12 @@ export function loadSettings() {
   const raw = safeStorage(() => localStorage.getItem(SETTINGS_KEY));
   // Sin configuración guardada, los celulares y tabletas arrancan en Baja (con resolución dinámica).
   if (!raw) return { ...DEFAULT_SETTINGS, quality: defaultQuality() };
-  return { ...DEFAULT_SETTINGS, ...safeStorage(() => JSON.parse(raw), {}) };
+  const saved = safeStorage(() => JSON.parse(raw), {}) ?? {};
+  const s = { ...DEFAULT_SETTINGS, ...saved };
+  // Antes no se guardaba si la calidad la escogió el jugador: si es la de
+  // fábrica, se trata como automática (web/platform.js autoQuality).
+  if (saved.qualityAuto === undefined) s.qualityAuto = s.quality === defaultQuality();
+  return s;
 }
 
 export function saveSettings(s) {
@@ -149,7 +157,19 @@ export class Game {
     this.canvas = canvas;
     this.opts = opts;
     this.settings = loadSettings();
+    this.qualityNotice = null;
+    if (!opts.quality && !opts.autotest && this.settings.qualityAuto) {
+      const gpu = probeGpuName();
+      const a = autoQuality(this.settings, gpu);
+      if (a.changed && a.lower) this.qualityNotice = { kind: 'gpu', to: a.quality };
+      if (gpu) {
+        this.settings.quality = a.quality;
+        this.settings.qualityAutoFor = gpu;
+        saveSettings(this.settings);
+      }
+    }
     const qKey = opts.quality ?? this.settings.quality;
+    this.qualityKey = qKey;
     this.quality = { ...(QUALITY_PRESETS[qKey] ?? QUALITY_PRESETS.alta) };
     this.state = 'loading';
     this.stats = { kills: 0, missions: 0, distance: 0, playTime: 0 };
@@ -213,7 +233,9 @@ export class Game {
     const gl = this.renderer.getContext();
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpuName = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '?');
-    this.softwareGpu = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpuName);
+    this.softwareGpu = gpuClass(this.gpuName) === 'software';
+    this.gpuIntegrated = gpuClass(this.gpuName) === 'integrada';
+    this.isDesktopApp = typeof window !== 'undefined' && !!window.desktop;
     console.info(`GPU: ${this.gpuName}${this.softwareGpu ? ' (render por software)' : ''}`);
     if (this.softwareGpu && !opts.autotest && !opts.quality && qKey !== 'baja') {
       this.quality = { ...QUALITY_PRESETS.baja };
@@ -475,6 +497,42 @@ export class Game {
     } else d.good = 0;
   }
 
+  /**
+   * Calidad automática en partida: tras 20 s jugando mide 15 s de FPS (la
+   * resolución dinámica ya bajó lo que podía) y, si no llega a 24, guarda un
+   * nivel menos para la próxima vez que se abra el juego (no se recarga en
+   * medio de una partida). Una vez por sesión. También da los avisos: la
+   * calidad que se escogió por la GPU y, con la gráfica integrada en un
+   * navegador, cómo pasar a la dedicada si la hay.
+   */
+  _watchQuality(realDt) {
+    if (this.state !== 'playing' || this.opts.autotest || !(realDt > 0) || realDt > 0.5) return;
+    const w = (this._qw ??= { t: 0, frames: 0, time: 0, done: false, told: false });
+    w.t += realDt;
+    if (!w.told && w.t > 3) {
+      w.told = true;
+      const label = (k) => QUALITY_PRESETS[k]?.label ?? k;
+      if (this.qualityNotice?.kind === 'gpu') this.hud?.toast?.(`Calidad <b>${label(this.qualityNotice.to)}</b> para tu tarjeta de video. Puedes cambiarla en Pausa › Configuración.`, 6);
+      if (this.gpuIntegrated && !this.isDesktopApp && !safeStorage(() => localStorage.getItem(GPU_TIP_KEY))) {
+        safeStorage(() => localStorage.setItem(GPU_TIP_KEY, '1'));
+        setTimeout(() => this.hud?.toast?.(GPU_TIP, 12), 6500);
+      }
+    }
+    if (w.done || !this.settings.qualityAuto || this.opts.quality) return;
+    if (w.t < 20) return;
+    w.frames++;
+    w.time += realDt;
+    if (w.time < 15) return;
+    w.done = true;
+    const fps = w.frames / w.time;
+    const step = qualityStepDown(this.qualityKey, fps);
+    if (!step) return;
+    this.settings.quality = step;
+    saveSettings(this.settings);
+    const label = QUALITY_PRESETS[step]?.label ?? step;
+    this.hud?.toast?.(`El juego va a ${Math.round(fps)} FPS: la próxima vez que lo abras arrancará en calidad <b>${label}</b>. Puedes cambiarla en Pausa › Configuración.`, 8);
+  }
+
   /** Activa/desactiva la resolución dinámica (al desactivarla vuelve a la resolución completa). */
   /** Cámara según la configuración: vista de vehículo por defecto, suavizado y primera persona. */
   applyCameraSettings() {
@@ -624,6 +682,7 @@ export class Game {
     let dt = Math.min(0.05, realDt);
     this.last = t;
     this._adaptResolution(realDt);
+    this._watchQuality(realDt);
     if (!(dt > 0)) dt = 1 / 60;
     // Pruebas automáticas: cada cuadro avanza el máximo (0,05 s), como cuando
     // se dibuja por software: "N cuadros" es el mismo tiempo de juego en

@@ -125,7 +125,7 @@ game.onStateChange = (s) => {
   else if (s === 'paused') {
     showOverlay('pause');
     const st = game.stats;
-    $('stats').innerHTML = `Misiones completadas: <b>${game.missions.completed.size}/3</b><br>Lugares descubiertos: <b>${game.discovered.size}/${game.city.pois.length}</b><br>Bajas: <b>${st.kills}</b> · Distancia: <b>${(st.distance / 1000).toFixed(1)} km</b><br>Tiempo jugado: <b>${Math.floor(st.playTime / 60)} min</b><br><small style="opacity:.6">GPU: ${escapeHtml(game.gpuName ?? '?')}${game.softwareGpu ? ' (por software: revisa los controladores de video)' : ''}</small>`;
+    $('stats').innerHTML = `Misiones completadas: <b>${game.missions.completed.size}/3</b><br>Lugares descubiertos: <b>${game.discovered.size}/${game.city.pois.length}</b><br>Bajas: <b>${st.kills}</b> · Distancia: <b>${(st.distance / 1000).toFixed(1)} km</b><br>Tiempo jugado: <b>${Math.floor(st.playTime / 60)} min</b><br><small style="opacity:.6">GPU: ${escapeHtml(game.gpuName ?? '?')}${game.softwareGpu ? ' (por software: revisa los controladores de video)' : ''}${game.gpuIntegrated && !game.isDesktopApp ? '<br>Gráfica integrada: si tu equipo tiene NVIDIA o AMD, pon el navegador en «Alto rendimiento» (Windows › Pantalla › Gráficos).' : ''}</small>`;
     $('pause').querySelector('button').focus();
   } else if (s === 'menu') {
     showOverlay('menu');
@@ -324,7 +324,11 @@ $('set-full').addEventListener('change', () => setFullscreen($('set-full').check
 
 function applySettings() {
   const s = game.settings;
-  s.quality = $('set-quality').value;
+  // Escoger la calidad a mano apaga la automática (game/Game.js autoQuality).
+  if ($('set-quality').value !== s.quality) {
+    s.quality = $('set-quality').value;
+    s.qualityAuto = false;
+  }
   s.sensitivity = +$('set-sens').value;
   s.volume = +$('set-vol').value;
   s.musicVolume = +$('set-music').value;
