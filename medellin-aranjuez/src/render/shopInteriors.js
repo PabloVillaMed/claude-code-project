@@ -26,6 +26,21 @@ export const INTERIOR_KINDS = ['tienda', 'panaderia', 'drogueria', 'carniceria',
 // (La discoteca, la 13.ª: fondo en la fila 3 del atlas y lado en la fila 5,
 // casillas que estaban libres.)
 
+/**
+ * Luz propia de los locales vistos desde la calle (los materiales los arma
+ * render/facadeBuilder.js): color de la luz, la emisión de día y la que se
+ * le suma de noche, para el cuarto (atlas) y para la utilería 3D. Cálida y
+ * por debajo del blanco puro. Antes, de noche, el cuarto llegaba a 0,87 de
+ * blanco frío (0,62 la utilería) y, con la exposición de la noche, cada
+ * vitrina era una caja blanca sin sombras que desde lejos parecía una
+ * pantalla.
+ */
+export const LUZ_INTERIOR = {
+  color: 0xffe2bd,
+  cuarto: { dia: 0.32, noche: 0.14 },
+  utileria: { dia: 0.22, noche: 0.1 },
+};
+
 // ------------------------------------------------------------------ atlas
 const CS = 256; // píxeles por casilla
 const COLS = 8;

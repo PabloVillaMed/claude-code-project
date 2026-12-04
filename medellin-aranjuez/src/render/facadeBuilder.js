@@ -16,7 +16,7 @@ import { CURTAIN_COLORS, FACADE, FRAME_COLORS, METAL_COLORS, SIGN_NAMES, ZOCALO_
 import { MAP_MIN_X, MAP_MIN_Z } from '../sim/terrain.js';
 import { makeRng } from '../sim/rng.js';
 import { AWNING_SLOTS, DOOR_SLOTS, GRILLE_SLOTS, SIGN_COLS, SIGN_ROWS, STONE_M, awningAtlas, doorAtlas, grilleAtlas, signAtlas, slot, stoneVeneer, wallDirt } from './facadeTextures.js';
-import { ATLAS, BACK_M, INTERIOR_KINDS, SIDE_M, interiorAtlas, shopProps } from './shopInteriors.js';
+import { ATLAS, BACK_M, INTERIOR_KINDS, LUZ_INTERIOR as LUZ, SIDE_M, interiorAtlas, shopProps } from './shopInteriors.js';
 
 const CHUNK = 360; // m por lado de cada trozo (menos llamadas de dibujo en el mapa grande)
 // Utilería de adentro de los locales: celdas más chicas, que solo se dibujan
@@ -142,9 +142,10 @@ export class FacadeBuilder {
       door: std({ map: doorAtlas(), vertexColors: true, metalness: 0.3, roughness: 0.5 }),
       shutter: photoMaterial('painted_metal_shutter', { uvMeters: 1, vertexColors: true, extra: { metalness: 0.35 } }) ?? std({ vertexColors: true, metalness: 0.4, roughness: 0.5 }),
       // Cuarto de cada local (atlas pintado) y la utilería de adentro; los
-      // tubos del cielo raso los alumbran de día y de noche.
-      interior: night(selfLit(std({ map: interiorTex, emissiveMap: interiorTex, vertexColors: true, emissive: 0xfff6ea, emissiveIntensity: 0.32, roughness: 0.8 }), 'interior-local'), 0.55, 0.32),
-      shopProps: night(selfLit(std({ vertexColors: true, emissive: 0xfff6ea, emissiveIntensity: 0.22, roughness: 0.65, metalness: 0.1 }), 'utileria-local'), 0.4, 0.22),
+      // tubos del cielo raso los alumbran de día y de noche (color e
+      // intensidades: shopInteriors.js LUZ_INTERIOR).
+      interior: night(selfLit(std({ map: interiorTex, emissiveMap: interiorTex, vertexColors: true, emissive: LUZ.color, emissiveIntensity: LUZ.cuarto.dia, roughness: 0.8 }), 'interior-local'), LUZ.cuarto.noche, LUZ.cuarto.dia),
+      shopProps: night(selfLit(std({ vertexColors: true, emissive: LUZ.color, emissiveIntensity: LUZ.utileria.dia, roughness: 0.65, metalness: 0.1 }), 'utileria-local'), LUZ.utileria.noche, LUZ.utileria.dia),
 
       sign: night(std({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.7 }), 0.45),
       awning: std({ map: awningAtlas(), side: THREE.DoubleSide, roughness: 0.92 }),

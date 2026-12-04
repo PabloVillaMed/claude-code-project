@@ -129,6 +129,42 @@ function foliageShading(m) {
   m.customProgramCacheKey = () => 'follaje-doble';
 }
 
+/**
+ * Noche (0..1) para la copa de los árboles; lo pone render/nightLights.js en
+ * cada cuadro. Es un uniforme compartido: nada que recompilar.
+ */
+export const FOLLAJE_NOCHE = { value: 0 };
+/** Luz de la copa (lineal) desde la que se comprime de noche. */
+const RODILLA_COPA = 0.2;
+
+/**
+ * Copa de noche: la luz de un farol a 2-4 m (PointLight y luz del piso)
+ * llegaba a varias veces la del sol sobre las hojas. Una copa clara, como la
+ * del guayacán amarillo, se veía casi fluorescente. De noche se comprime lo
+ * que pasa de RODILLA_COPA, canal por canal: lo poco iluminado no cambia y lo
+ * muy iluminado queda claro, sin quemarse y algo menos saturado. De día
+ * (FOLLAJE_NOCHE = 0) la copa queda igual que antes.
+ */
+function copaDeNoche(m) {
+  if (m.userData.copaNoche) return;
+  m.userData.copaNoche = true;
+  const prev = m.onBeforeCompile;
+  const key = m.customProgramCacheKey(); // (antes de cambiar onBeforeCompile: la de three lo lee)
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.uniforms.uFollajeNoche = FOLLAJE_NOCHE;
+    sh.fragmentShader = `uniform float uFollajeNoche;\n${sh.fragmentShader}`.replace(
+      '#include <opaque_fragment>',
+      `{
+        vec3 sobra = max( outgoingLight - ${RODILLA_COPA.toFixed(2)}, 0.0 );
+        outgoingLight = mix( outgoingLight, min( outgoingLight, ${RODILLA_COPA.toFixed(2)} ) + sobra / ( 1.0 + sobra * 1.5 ), uFollajeNoche );
+      }
+      #include <opaque_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => `${key}-noche`;
+}
+
 /** Prepara los materiales de hoja de una plantilla (una sola vez por modelo). */
 function prepareLeaves(tpl) {
   const isLeaf = (m) => m.name === 'follaje' || m.alphaTest > 0;
@@ -147,6 +183,7 @@ function prepareLeaves(tpl) {
       m.alphaTest = Math.max(0.35, m.alphaTest);
       m.side = THREE.FrontSide;
     }
+    copaDeNoche(m);
   }
   return isLeaf;
 }
