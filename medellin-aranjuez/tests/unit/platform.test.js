@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { defaultQuality, detectPlatform, hasWebGL2, isHandheld, platform } from '../../src/web/platform.js';
+import { autoQuality, defaultQuality, detectPlatform, gpuClass, hasWebGL2, isHandheld, lowerQuality, platform, qualityForGpu, qualityStepDown } from '../../src/web/platform.js';
 
 // Ventana falsa: agente de usuario, puntos táctiles, consultas de medios y lo
 // que haya de pantalla completa / pointer lock en el documento.
@@ -108,5 +108,60 @@ describe('plataforma: WebGL 2', () => {
       ),
     ).toBe(false);
     expect(hasWebGL2(undefined)).toBe(false);
+  });
+});
+
+describe('calidad según la GPU', () => {
+  const UHD = 'ANGLE (Intel, Intel(R) UHD Graphics (0x00009BC4) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const RTX = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 with Max-Q Design (0x00001F12) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const IRIS = 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const RYZEN = 'ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const RX = 'ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const ARC = 'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics (0x000056A0) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const SW = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)';
+  const escritorio = detectPlatform({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 0 }, matchMedia: () => ({ matches: false }) });
+
+  it('clasifica las gráficas', () => {
+    expect(gpuClass(UHD)).toBe('integrada');
+    expect(gpuClass(IRIS)).toBe('integrada');
+    expect(gpuClass(RYZEN)).toBe('integrada');
+    expect(gpuClass('Radeon 780M Graphics')).toBe('integrada');
+    expect(gpuClass('Mali-G78')).toBe('integrada');
+    expect(gpuClass(RTX)).toBe('dedicada');
+    expect(gpuClass(RX)).toBe('dedicada');
+    expect(gpuClass(ARC)).toBe('dedicada');
+    expect(gpuClass(SW)).toBe('software');
+    expect(gpuClass('Apple M2')).toBe('desconocida');
+  });
+
+  it('Intel HD/UHD arranca en Baja, otras integradas en Media, las dedicadas no cambian', () => {
+    expect(qualityForGpu(UHD)).toBe('baja');
+    expect(qualityForGpu('ANGLE (Intel, Intel(R) HD Graphics 620 Direct3D11 vs_5_0 ps_5_0)')).toBe('baja');
+    expect(qualityForGpu(IRIS)).toBe('media');
+    expect(qualityForGpu(RYZEN)).toBe('media');
+    expect(qualityForGpu(SW)).toBe('baja');
+    expect(qualityForGpu(RTX)).toBeNull();
+    expect(qualityForGpu(ARC)).toBeNull();
+  });
+
+  it('automática: decide con una GPU nueva, respeta lo guardado con la misma y nunca pisa lo escogido a mano', () => {
+    const auto = { quality: 'alta', qualityAuto: true, qualityAutoFor: '' };
+    expect(autoQuality(auto, UHD, escritorio)).toMatchObject({ quality: 'baja', changed: true, lower: true });
+    // Misma GPU: lo guardado (p. ej. una bajada en partida) se queda.
+    expect(autoQuality({ quality: 'media', qualityAuto: true, qualityAutoFor: RTX }, RTX, escritorio)).toEqual({ quality: 'media', changed: false });
+    // Cambió a la dedicada (Chrome en «Alto rendimiento»): vuelve a la de fábrica.
+    expect(autoQuality({ quality: 'baja', qualityAuto: true, qualityAutoFor: UHD }, RTX, escritorio)).toMatchObject({ quality: 'alta', changed: true, lower: false });
+    expect(autoQuality({ quality: 'ultra', qualityAuto: false }, UHD, escritorio)).toEqual({ quality: 'ultra', changed: false });
+    expect(autoQuality(auto, '', escritorio)).toEqual({ quality: 'alta', changed: false });
+  });
+
+  it('en partida baja un nivel si no llega a 24 FPS, y nunca por debajo de Baja', () => {
+    expect(qualityStepDown('alta', 14)).toBe('media');
+    expect(qualityStepDown('media', 20)).toBe('baja');
+    expect(qualityStepDown('baja', 10)).toBeNull();
+    expect(qualityStepDown('alta', 40)).toBeNull();
+    expect(qualityStepDown('alta', NaN)).toBeNull();
+    expect(lowerQuality('alta', 'media')).toBe('media');
+    expect(lowerQuality('baja', 'ultra')).toBe('baja');
   });
 });
