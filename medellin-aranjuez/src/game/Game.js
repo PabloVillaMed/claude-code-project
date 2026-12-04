@@ -17,6 +17,7 @@ import { assets } from '../render/assets.js';
 import '../render/assetManifest.js';
 import { CityRenderer } from '../render/cityRenderer.js';
 import { NightLights } from '../render/nightLights.js';
+import { setWeaponNightFill } from '../render/weaponModels.js';
 import { checkStatic, freezeStatic, sceneSkipsHidden } from '../render/staticScene.js';
 import { releaseStaticGeometry } from '../render/releaseGeometry.js';
 import { Environment } from '../render/environment.js';
@@ -669,6 +670,7 @@ export class Game {
     this._updateBirds(running ? dt : 0);
     this._updateAnimals(running ? dt : 0);
     this.postfx.setNight(this.env.night);
+    setWeaponNightFill(this.env.night);
     this.player.damageFlash = Math.max(0, this.player.damageFlash - dt * 1.5);
     this.postfx.setDamage(this.player.damageFlash + (this.player.health < 25 && !this.player.dead ? 0.25 : 0));
     const tRender0 = performance.now();
