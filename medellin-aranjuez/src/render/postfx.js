@@ -50,6 +50,36 @@ const GradeShader = {
   `,
 };
 
+/**
+ * Luminancia máxima que entra al bloom de noche. Un reflejo especular del
+ * farol en una vitrina o en una ventana (vidrio casi espejo) llega a decenas:
+ * sin tope, por bajo que sea el umbral, hacía un halo enorme sobre la
+ * fachada y tapaba el letrero de al lado.
+ */
+const TOPE_BLOOM_NOCHE = 2.5;
+
+/** Filtro de luminancia del bloom con tope (uniforme uTope). */
+function topeBloom(bloom) {
+  bloom.highPassUniforms.uTope = { value: 1e6 };
+  bloom.materialHighPassFilter.fragmentShader = /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform vec3 defaultColor;
+    uniform float defaultOpacity;
+    uniform float luminosityThreshold;
+    uniform float smoothWidth;
+    uniform float uTope;
+    varying vec2 vUv;
+    void main() {
+      vec4 texel = texture2D( tDiffuse, vUv );
+      float v = luminance( texel.xyz );
+      texel.rgb *= min( 1.0, uTope / max( v, 1e-4 ) );
+      float alpha = smoothstep( luminosityThreshold, luminosityThreshold + smoothWidth, v );
+      gl_FragColor = mix( vec4( defaultColor.rgb, defaultOpacity ), texel, alpha );
+    }
+  `;
+  bloom.materialHighPassFilter.needsUpdate = true;
+}
+
 export class PostFX {
   constructor(renderer, scene, camera, quality) {
     this.renderer = renderer;
@@ -89,6 +119,7 @@ export class PostFX {
     }
     // Umbral alto: solo brillan luces y reflejos intensos, no el cielo.
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.2, 0.35, 5);
+    topeBloom(this.bloom);
     composer.addPass(this.bloom);
     composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -111,9 +142,17 @@ export class PostFX {
 
   setNight(n) {
     if (this.bloom) {
-      // De día solo destellos muy intensos; de noche brillan ventanas y postes.
-      this.bloom.strength = 0.15 + n * 0.5;
-      this.bloom.threshold = 5 - n * 3.9; // de noche brillan las luces, no el andén iluminado
+      // De día solo destellos muy intensos. De noche brillan los lentes de los
+      // faroles, los tubos y los avisos, con un halo corto: con el umbral en
+      // 1,1, la fuerza en 0,65 y el radio de día (0,35), también pasaban las
+      // vitrinas y las paredes que alumbra el farol. Quedaba una neblina
+      // blanca sobre los letreros, y el halo de un farol a 10 m ocupaba
+      // ~22 % del alto de la pantalla (ahora ~9 %, con la luminaria incluida).
+      this.bloom.strength = 0.15 + n * 0.1;
+      this.bloom.threshold = 5 - n * 2.8; // 2,2 de noche: ni las vitrinas ni lo que alumbra el farol
+      this.bloom.radius = 0.35 - n * 0.27; // de noche solo los niveles finos: halo pequeño
+      // Tope de lo que aporta un píxel (de día sin tope: igual que antes).
+      this.bloom.highPassUniforms.uTope.value = n > 0.01 ? TOPE_BLOOM_NOCHE / n : 1e6;
     }
     if (this.grade) this.grade.uniforms.uNight.value = n;
   }
