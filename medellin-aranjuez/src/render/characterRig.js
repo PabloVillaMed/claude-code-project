@@ -56,15 +56,42 @@ export { ik2, pointBone, setWorldQuat };
  * la empuñadura (origen del modelo); con `ads.y` null el arma sube hasta que
  * el alza queda en la línea de los ojos (la mira del centro de la pantalla).
  * Puños y machete: la mano derecha (la izquierda va en espejo, `left`).
+ *
+ * Armas largas: los hombros quedan ~14 cm detrás de la cámara y el brazo
+ * mide ~0,54 m, así que la mano izquierda llega a unos 0,4 m adelante. Con la
+ * empuñadura más lejos el guardamanos quedaba fuera de alcance (la mano
+ * flotaba) y la culata, ~0,3 m detrás de la empuñadura, llegaba a la cámara:
+ * en perspectiva cruzaba media pantalla, negra y "girada". Van cerca y bajas,
+ * con la culata al hombro: la parte de atrás sale por debajo del cuadro y se
+ * ve del cajón hacia adelante (FP_TWIST adelanta además el hombro izquierdo).
  */
 export const FP_POSES = {
-  pistol: { hip: [0.13, -0.15, 0.42], ads: [0, null, 0.46] },
-  smg: { hip: [0.14, -0.16, 0.36], ads: [0, null, 0.3] },
-  shotgun: { hip: [0.15, -0.17, 0.34], ads: [0, null, 0.28] },
-  rifle: { hip: [0.15, -0.17, 0.34], ads: [0, null, 0.28] },
-  machete: { hip: [0.22, -0.17, 0.36], ads: [0.15, -0.11, 0.38], left: [-0.19, -0.17, 0.34] },
+  pistol: { hip: [0.13, -0.15, 0.42], ads: [0, null, 0.4] },
+  smg: { hip: [0.11, -0.22, 0.22], ads: [0, null, 0.2] },
+  shotgun: { hip: [0.12, -0.21, 0.08], ads: [0, null, 0.22] },
+  rifle: { hip: [0.12, -0.21, 0.17], ads: [0, null, 0.19] },
+  machete: { hip: [0.2, -0.2, 0.32], ads: [0.15, -0.14, 0.36], left: [-0.17, -0.24, 0.3] },
   fists: { hip: [0.16, -0.15, 0.34], ads: [0.11, -0.08, 0.32], left: [-0.16, -0.13, 0.38] },
 };
+/** Armas largas: cuánto gira el torso a la derecha (rad) para que la mano izquierda alcance el guardamanos (como en tercera persona). */
+export const FP_TWIST = { smg: 0.3, shotgun: 0.45, rifle: 0.4 };
+/**
+ * Armas largas: si el guardamanos queda fuera del alcance del brazo, la mano
+ * izquierda se corre hacia atrás por el arma hasta esto (m). Sin el tope el
+ * brazo estirado cruzaba la parte de abajo de la pantalla.
+ */
+export const FP_LEFT_SLIDE = 0.12;
+/**
+ * Machete en reposo: inclinación de la hoja (rad; negativo = la punta hacia
+ * adelante) a la cadera y en guardia, y giro (rad; negativo = la punta hacia
+ * afuera, a la derecha).
+ */
+export const FP_MACHETE = { tilt: { hip: -1.3, ads: -1.0 }, turn: { hip: -0.25, ads: -0.15 } };
+/**
+ * Pistola: la mano izquierda respecto a la derecha (m: a la derecha, arriba y
+ * adelante del arma) y hacia dónde apuntan sus dedos (mismos ejes).
+ */
+export const FP_PISTOL_LEFT = { at: [-0.035, -0.03, 0], point: [0.8, -0.15, 0.55] };
 /**
  * Pantallas más angostas que esta proporción (ancho / alto; celular en
  * vertical): el corrimiento lateral de las manos y el arma se encoge en la
@@ -86,7 +113,7 @@ export const FP_FIST_CURL = 1.25;
  */
 export const FP_HIDE_SLOTS = [];
 // Temporales de fpArms (sin asignar memoria por cuadro).
-const FPT = Object.fromEntries(['r', 'u', 'f', 'g', 'd', 'w', 'p', 'h', 't', 'l'].map((k) => [k, new THREE.Vector3()]));
+const FPT = Object.fromEntries(['r', 'u', 'f', 'g', 'd', 'w', 'p', 'h', 't', 'l', 's', 'e'].map((k) => [k, new THREE.Vector3()]));
 for (const k of ['q1', 'q2', 'wq', 'hq', 'qi']) FPT[k] = new THREE.Quaternion();
 
 // ------------------------------------- nivel de detalle de la animación (ajustables)
@@ -1602,6 +1629,13 @@ export class SkinnedRig {
     const r = fp.retract;
     // Suave al salir y al llegar; contra una pared no se puede apuntar.
     const a = fp.ads * fp.ads * (3 - 2 * fp.ads) * (1 - r);
+    // Arma larga: el torso gira a la derecha (hombro izquierdo adelante) para
+    // que la mano izquierda alcance el guardamanos (FP_TWIST).
+    const twist = armed ? (FP_TWIST[id] ?? 0) : 0;
+    if (twist && B.Bip01_Spine1) {
+      B.Bip01_Spine1.getWorldQuaternion(FPT.q2);
+      setWorldQuat(B.Bip01_Spine1, FPT.q1.setFromAxisAngle(Y_AXIS, -twist).multiply(FPT.q2), 1);
+    }
     // Golpe (puño adelante) o machetazo (de arriba a abajo, cruzando).
     const t = this.punchTimer > 0 ? 1 - this.punchTimer / 0.35 : 0;
     const hit = t > 0 ? Math.sin(t * Math.PI) : 0;
@@ -1623,7 +1657,10 @@ export class SkinnedRig {
       turn += run * (larga ? 0.5 : 0.3);
     }
     if (id === 'machete') {
-      tilt += t > 0 ? lerp(1.3, -0.8, t) : 0.3 * (1 - a) + 0.6 * a;
+      // La hoja va en +Y del modelo: inclinada hacia adelante, abajo a la
+      // derecha. Antes subía casi vertical y cruzaba el centro de la pantalla.
+      tilt += t > 0 ? lerp(1.3, -1.2, t) : lerp(FP_MACHETE.tilt.hip, FP_MACHETE.tilt.ads, a);
+      turn += t > 0 ? 0 : lerp(FP_MACHETE.turn.hip, FP_MACHETE.turn.ads, a);
       x += t > 0 ? lerp(0.06, -0.16, t) : 0;
       y += t > 0 ? lerp(0.1, -0.08, t) : 0;
       z += hit * 0.12;
@@ -1661,8 +1698,14 @@ export class SkinnedRig {
       if (lh) L.copy(this.weaponMount.getWorldPosition(FPT.t)).add(FPT.t.copy(lh).applyQuaternion(wq));
       else L.copy(G).addScaledVector(dir, id === 'smg' ? 0.2 : 0.32);
       L.addScaledVector(wup, -0.03).addScaledVector(right, -0.03);
+      // Fuera de alcance: más atrás por el guardamanos (FP_LEFT_SLIDE).
+      const S = B.Bip01_L_UpperArm.getWorldPosition(FPT.s);
+      this._fpReachL ??= 0.98 * (S.distanceTo(B.Bip01_L_Forearm.getWorldPosition(FPT.t)) + FPT.t.distanceTo(B.Bip01_L_Hand.getWorldPosition(FPT.e)));
+      for (let k = 0; k < FP_LEFT_SLIDE / 0.01 && L.distanceTo(S) > this._fpReachL; k++) L.addScaledVector(dir, -0.01);
     } else if (id === 'pistol') {
-      L.copy(hand.getWorldPosition(FPT.t)).addScaledVector(right, -0.05).addScaledVector(wup, -0.03).addScaledVector(dir, -0.02);
+      // Debajo y a la izquierda de la mano derecha (abajo apoya, arriba quedan la corredera y la mira).
+      const o = FP_PISTOL_LEFT.at;
+      L.copy(hand.getWorldPosition(FPT.t)).addScaledVector(right, o[0]).addScaledVector(wup, o[1]).addScaledVector(dir, o[2]);
     } else {
       const lx = (lerp(P.left[0], -P.ads[0], a) + fp.bobX + fp.swayX) * angosta;
       const ly = lerp(P.left[1], P.ads[1], a) - fp.bobY + fp.swayY;
@@ -1672,6 +1715,13 @@ export class SkinnedRig {
     const poleL = FPT.p.copy(right).multiplyScalar(-0.7).addScaledVector(up, -1);
     ik2(B.Bip01_L_UpperArm, B.Bip01_L_Forearm, B.Bip01_L_Hand, L, poleL, 1);
     if (!armed || id === 'machete') pointBone(B.Bip01_L_Hand, FPT.t.copy(dir).addScaledVector(right, 0.25).normalize(), 1);
+    // Pistola: los dedos de la izquierda envuelven la derecha por debajo, hacia
+    // adelante y a la derecha (antes seguían el antebrazo hacia arriba y la
+    // palma tapaba la corredera y la mira).
+    else if (id === 'pistol') {
+      const k = FP_PISTOL_LEFT.point;
+      pointBone(B.Bip01_L_Hand, FPT.t.copy(right).multiplyScalar(k[0]).addScaledVector(wup, k[1]).addScaledVector(dir, k[2]).normalize(), 1);
+    }
     // Dedos cerrados: puños, empuñadura y guardamanos.
     this._curl('R', armed ? 0.85 : FP_FIST_CURL);
     this._curl('L', !armed || id === 'machete' ? FP_FIST_CURL : 0.7);

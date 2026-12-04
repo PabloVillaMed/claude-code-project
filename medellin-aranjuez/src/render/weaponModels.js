@@ -22,7 +22,57 @@ export const WEAPON_ICONS = Object.fromEntries(['fists', ...WEAPON_MODELS].map((
 
 registerAssets(WEAPON_MODELS.map((id) => ({ key: `armas/${id}`, type: 'gltf', url: `models/armas/${id}.glb` })));
 
+/**
+ * Tope del factor metálico de los materiales de las armas (los GLB traen 1).
+ * Un metal puro no recibe luz difusa: solo refleja el entorno, y de noche el
+ * entorno es casi negro (environmentIntensity 0,2), así que las armas salían
+ * como siluetas negras planas, sobre todo en calidad Baja (sin el brillo de
+ * los faroles). Con el tope la luz del cielo y de los faroles las sombrea y
+ * de día conservan el reflejo. 1 = como venían.
+ */
+export const WEAPON_METALNESS_MAX = 0.45;
+
+/**
+ * Relleno de noche: el color de la textura de cada arma se suma como emisión,
+ * escalado para que de noche del todo agregue en promedio este brillo (lineal;
+ * escala con env.night, de día nada). Las armas son casi negras y de noche,
+ * sin el brillo de los faroles (calidad Baja: sin luces de farol), no tenían
+ * ni forma. Cada material se escala con el promedio de su textura (la de la
+ * subametralladora es diez veces más oscura que la de la pistola), hasta
+ * WEAPON_NIGHT_FILL_MAX veces. Solo cambia un uniforme: no recompila nada.
+ */
+export const WEAPON_NIGHT_GLOW = 0.0175;
+export const WEAPON_NIGHT_FILL_MAX = 3;
+
 const prepared = new Set();
+/** Materiales con relleno de noche (compartidos por todos los clones): material → factor. */
+const fillMats = new Map();
+let nightNow = 0;
+
+/** Relleno de noche de las armas según `night` (0 de día … 1 de noche: Environment.night). */
+export function setWeaponNightFill(night) {
+  const n = Math.min(1, Math.max(0, night || 0));
+  if (Math.abs(n - nightNow) < 0.01) return;
+  nightNow = n;
+  for (const [m, k] of fillMats) m.emissiveIntensity = k * n;
+}
+
+/** Brillo promedio (luminancia lineal) de una textura, o null si no se puede leer. */
+function meanLuminance(tex) {
+  const img = tex?.image;
+  if (!img || typeof OffscreenCanvas === 'undefined') return null;
+  try {
+    const c = new OffscreenCanvas(16, 16).getContext('2d');
+    c.drawImage(img, 0, 0, 16, 16);
+    const d = c.getImageData(0, 0, 16, 16).data;
+    const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+    return s / 256;
+  } catch {
+    return null;
+  }
+}
 
 /** Ajustes de una sola vez sobre la escena cargada (compartida por los clones). */
 function prepare(id, scene) {
@@ -33,7 +83,17 @@ function prepare(id, scene) {
     o.castShadow = true;
     o.receiveShadow = false;
     const m = o.material;
-    if (m) m.envMapIntensity = 0.9;
+    if (!m) return;
+    m.envMapIntensity = 0.9;
+    if (m.metalness > WEAPON_METALNESS_MAX) m.metalness = WEAPON_METALNESS_MAX;
+    // Relleno de noche (setWeaponNightFill): la textura de color como emisión.
+    if (m.map && !m.emissiveMap && m.emissive && !fillMats.has(m)) {
+      const k = Math.min(WEAPON_NIGHT_FILL_MAX, WEAPON_NIGHT_GLOW / Math.max(1e-3, meanLuminance(m.map) ?? 0.05));
+      m.emissiveMap = m.map;
+      m.emissive.setRGB(1, 1, 1);
+      m.emissiveIntensity = k * nightNow;
+      fillMats.set(m, k);
+    }
   });
 }
 
