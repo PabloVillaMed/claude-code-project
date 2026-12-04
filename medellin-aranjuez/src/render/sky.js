@@ -104,6 +104,10 @@ const DOME_FRAG = /* glsl */ `
 
     // Noche: estrellas (pocas: la luz de la ciudad las apaga cerca del horizonte) y luna.
     if ( uNight > 0.02 ) {
+      // Fondo azul oscuro (la dispersión horneada casi no da nada con el sol
+      // tan abajo): sin él, el resplandor de la ciudad teñía todo el cielo de
+      // marrón.
+      col += mix( vec3( 0.016, 0.022, 0.042 ), vec3( 0.005, 0.008, 0.02 ), smoothstep( 0.0, 0.6, d.y ) ) * uNight;
       vec3 p = d * 230.0;
       vec3 ci = floor( p );
       float h = hash13( ci );
@@ -123,13 +127,16 @@ const DOME_FRAG = /* glsl */ `
         float maria = texture2D( uNoise, mu * 0.22 + 0.37 ).r;
         float limb = sqrt( max( 0.0, 1.0 - dot( mu, mu ) ) );
         float disk = smoothstep( 1.02, 0.96, length( mu ) );
-        col = mix( col, vec3( 1.0, 0.97, 0.9 ) * ( 1.1 + 0.9 * limb ) * ( 0.7 + 0.45 * maria ), disk * uMoonVis );
+        // (Por debajo del umbral del bloom de noche, render/postfx.js: un disco, no un halo blanco.)
+        col = mix( col, vec3( 1.0, 0.97, 0.9 ) * ( 0.9 + 0.6 * limb ) * ( 0.7 + 0.45 * maria ), disk * uMoonVis );
       }
-      col += vec3( 0.35, 0.42, 0.6 ) * pow( max( md, 0.0 ), 900.0 ) * 0.25 * uMoonVis;
-      // Resplandor de la ciudad (sodio) en la bruma: fuerte en el horizonte, más hacia el centro.
+      col += vec3( 0.35, 0.42, 0.6 ) * pow( max( md, 0.0 ), 900.0 ) * 0.12 * uMoonVis;
+      // Resplandor de la ciudad (sodio) en la bruma: naranja solo cerca del
+      // horizonte (unos 6°), más hacia el centro. Antes se extendía hasta
+      // media altura con un tono café y el cielo de las 20:00 se veía marrón.
       float hy = max( d.y, 0.0 );
-      float g = exp( -hy * 9.0 ) * ( 0.75 + 0.25 * max( 0.0, -d.x * 0.6 + d.z * 0.4 ) );
-      col += mix( vec3( 0.16, 0.12, 0.10 ), vec3( 0.55, 0.32, 0.16 ), exp( -hy * 16.0 ) ) * g * uNight;
+      float g = exp( -hy * 16.0 ) * ( 0.75 + 0.25 * max( 0.0, -d.x * 0.6 + d.z * 0.4 ) );
+      col += vec3( 0.42, 0.24, 0.1 ) * g * uNight;
     }
 
     // Nubes: capas de ruido proyectadas sobre un techo plano, movidas por el viento.
@@ -156,8 +163,10 @@ const DOME_FRAG = /* glsl */ `
       float edge = dens * ( 1.0 - thick ) * 2.0;
       float silver = clamp( 0.36 / pow( 1.64 - cs * 1.6, 1.5 ), 0.0, 4.0 );
       vec3 cc = uAmbient * ( 1.15 - 0.35 * thick ) + uSunLight * ( mix( 0.32, 1.0, shade ) * ( 1.0 - 0.3 * thick ) + silver * edge * 0.5 );
-      // De noche la bruma de la ciudad las alumbra de naranja por debajo.
-      cc += vec3( 0.075, 0.05, 0.035 ) * uNight + vec3( 0.012, 0.016, 0.024 ) * uMoonVis;
+      // De noche: gris azulado, un poco más claras que el cielo, y la bruma
+      // de la ciudad las toca de naranja por debajo (más cerca del horizonte).
+      // Antes eran sepia y muy claras: parecían de atardecer.
+      cc += ( vec3( 0.014, 0.018, 0.03 ) + vec3( 0.045, 0.026, 0.012 ) * exp( -d.y * 5.0 ) ) * uNight + vec3( 0.012, 0.016, 0.024 ) * uMoonVis;
       // Perspectiva aérea: las lejanas se funden con el cielo.
       cc = mix( cc, col, ( 1.0 - smoothstep( 0.03, 0.4, d.y ) ) * 0.65 );
       cloudA = dens * fade * 0.96;
@@ -166,7 +175,7 @@ const DOME_FRAG = /* glsl */ `
         // Cirros: vetas altas y delgadas.
         float ci = texture2D( uNoise, cpl * vec2( 0.035, 0.11 ) + uWind.wz ).b;
         float cir = smoothstep( 0.55, 0.95, ci ) * uCirrus * fade * ( 1.0 - dens );
-        col = mix( col, uAmbient * 1.3 + uSunLight * 0.8 + vec3( 0.05, 0.035, 0.03 ) * uNight, cir * 0.45 );
+        col = mix( col, uAmbient * 1.3 + uSunLight * 0.8 + vec3( 0.014, 0.017, 0.026 ) * uNight, cir * 0.45 );
       #endif
     }
 
