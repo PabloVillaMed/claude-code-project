@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { generateCity } from '../sim/cityLayout.js';
 import { groundHeight } from '../sim/terrain.js';
+import { piezasCamara } from '../sim/piezasCamara.js';
 import { dist2D } from '../sim/math.js';
 import { circleVsObb } from '../sim/collision.js';
 import { createPlayerState, stepPlayer } from '../sim/playerController.js';
@@ -268,7 +269,7 @@ export class Game {
     this.input = new Input(this.canvas);
     this.input.sensitivity = this.settings.sensitivity;
     this.input.invertY = this.settings.invertY;
-    this.camRig = new CameraRig(this.camera, this.city.collision);
+    this.camRig = new CameraRig(this.camera, this.city.collision, piezasCamara(this.city));
     this.camRig.baseFov = this.settings.fov;
     this.applyCameraSettings();
     this.wanted = new WantedSystem();
