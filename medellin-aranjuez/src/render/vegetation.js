@@ -328,12 +328,13 @@ export function buildTrees(r, trees) {
 /**
  * VIS-04: alcorque de los árboles de andén. Antes el tronco salía directo del
  * piso y las raíces del modelo quedaban sobre el andén como una mancha oscura
- * y dentada. Ahora hay un cuadro de concreto un poco más alto que el andén,
- * con tierra adentro algo abombada hacia el tronco (tapa las puntas de las
- * raíces). Va girado con el sardinel (t.alcorque, de sim/cityLayout.js) e
- * inclinado con la pendiente; solo se ve cerca (no proyecta sombra).
+ * y dentada. Ahora hay un bordillo de concreto de 12 cm alrededor de un cuadro
+ * de tierra casi a ras del andén: se ve hundida, con profundidad (la sombra de
+ * contacto oscurece el pie del bordillo por dentro y la orilla de la tierra).
+ * Va girado con el sardinel (t.alcorque, de sim/cityLayout.js) e inclinado con
+ * la pendiente; solo se ve cerca (no proyecta sombra). Algunos tienen pasto.
  */
-const ALCORQUE = { lado: 1.0, borde: 0.08, alto: 0.06, tierra: 0.025, loma: 0.05, fondo: 0.3 };
+const ALCORQUE = { lado: 1.0, borde: 0.1, alto: 0.12, tierra: 0.012, loma: 0.015, fondo: 0.3 };
 /** Largo (a lo largo del sardinel, × lado) según qué tanto abren las raíces del modelo. */
 const ALCORQUE_LARGO = { almendro: 1.45, carbonero: 1.35, guayacan: 1.3, mango: 1.2, aguacate: 1.1, palma: 0.95 };
 let _alcorque = null;
@@ -377,20 +378,39 @@ function alcorqueTemplate() {
   if (_alcorque) return _alcorque;
   const { lado, borde, alto, tierra, loma, fondo } = ALCORQUE;
   const h = lado / 2;
-  const caja = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const marco = mergeGeometries([caja(-h, h, -fondo, alto, -h, -h + borde), caja(-h, h, -fondo, alto, h - borde, h), caja(-h, -h + borde, -fondo, alto, -h + borde, h - borde), caja(h - borde, h, -fondo, alto, -h + borde, h - borde)]);
+  // Cada lado del bordillo en dos cajas (bajo tierra y a la vista) para que el
+  // color de vértice oscurezca el pie (sombra de contacto) y no lo enterrado.
+  const caja = (x0, x1, y0, y1, z0, z1) => {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const p = g.attributes.position;
+    const c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const t = Math.min(1, Math.max(0, p.getY(i) / alto));
+      c.fill(0.58 + 0.42 * t, i * 3, i * 3 + 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    return g;
+  };
+  const lados = [[-h, h, -h, -h + borde], [-h, h, h - borde, h], [-h, -h + borde, -h + borde, h - borde], [h - borde, h, -h + borde, h - borde]];
+  const marco = mergeGeometries(lados.flatMap(([x0, x1, z0, z1]) => [caja(x0, x1, -fondo, 0, z0, z1), caja(x0, x1, 0, alto, z0, z1)]));
   const a = lado - 2 * borde;
-  const suelo = new THREE.PlaneGeometry(a, a, 8, 8).rotateX(-Math.PI / 2);
+  const suelo = new THREE.PlaneGeometry(a, a, 10, 10).rotateX(-Math.PI / 2);
   const p = suelo.attributes.position;
+  const cs = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const q = Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / (a / 2));
     p.setY(i, tierra + loma * (1 - q * q));
+    // Más oscura contra el bordillo (la tierra queda abajo, en su sombra).
+    const e = 1 - Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))) / (a / 2);
+    const t = Math.min(1, e / 0.22);
+    cs.fill(0.6 + 0.4 * t * t * (3 - 2 * t), i * 3, i * 3 + 3);
   }
+  suelo.setAttribute('color', new THREE.BufferAttribute(cs, 3));
   suelo.computeVertexNormals();
   const uv = suelo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.9, uv.getY(i) * 0.9);
-  const concreto = new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.95, name: 'alcorque-concreto' });
-  const tierraM = new THREE.MeshStandardMaterial({ map: texturaTierra(), roughness: 1, name: 'alcorque-tierra' });
+  const concreto = new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.95, vertexColors: true, name: 'alcorque-concreto' });
+  const tierraM = new THREE.MeshStandardMaterial({ map: texturaTierra(), roughness: 1, vertexColors: true, name: 'alcorque-tierra' });
   const cerca = [
     { geometry: marco, material: concreto },
     { geometry: suelo, material: tierraM },
@@ -626,6 +646,11 @@ export function buildVegetation(r, trees = [], gardens = [], extra = []) {
     for (const p of gardenPlants(g, i)) by[p.type].push(p);
   });
   for (const p of extra) by[p.type]?.push(p);
+  // Matas de pasto en uno de cada tres alcorques (fijo por la posición).
+  for (const t of by.tree) {
+    if (t.alcorque == null || Math.abs(Math.sin(t.x * 5.13 + t.z * 2.71) * 24634.6345) % 1 > 0.35) continue;
+    by.grass.push({ type: 'grass', kind: 'pasto', x: t.x, z: t.z, r: 0.36, density: 10, scale: 0.5 });
+  }
   const leftovers = buildTrees(r, by.tree);
   buildShrubs(r, by.shrub);
   buildGrass(r, by.grass);
