@@ -105,6 +105,8 @@ export const FP_RETRACT_BACK = 0.16;
 export const FP_RETRACT_TILT = 0.95;
 /** Puños: cuánto se cierran los dedos (rad por falange) en primera persona. */
 export const FP_FIST_CURL = 1.25;
+/** Doblez de cada falange (rad) antes de cerrar la mano: la del clip de reposo (_curl). */
+export const FP_DEDO_BASE = 0.3;
 /**
  * Primera persona: ranuras de la ropa (sim/ropa.js) que, además de la cabeza
  * y lo que va en ella, no se dibujan para la cámara (sí dan sombra). Vacía:
@@ -523,6 +525,13 @@ export const RUN_LEAN = { from: 2.4, perMs: 0.02, max: 0.07, perAccel: 0.01, fwd
  * clips; los codos se cierran un poco hacia el cuerpo.
  */
 export const RUN_ARMS = { adelante: 0.3, cerrar: 0.08 };
+/**
+ * Empujón (no hay clip: por código, empujon()): el cuerpo se va hacia donde lo
+ * empujan (`inclina` rad), llega en `sube` s y vuelve oscilando (`frec` rad/s,
+ * `amort` 1/s); los brazos se abren para no caerse (`brazos` rad) y la
+ * cabeza se va un poco para atrás. Dura `dur` s.
+ */
+export const EMPUJON = { dur: 0.95, inclina: 0.26, sube: 0.09, frec: 10, amort: 4.2, brazos: 0.85, cabeza: 0.25 };
 
 // Nodos de la mezcla de locomoción: [ranura, velocidad en el juego (m/s)].
 const LOCO = [
@@ -1148,6 +1157,7 @@ export class SkinnedRig {
     this.body.position.y = d > 0.001 ? d * 0.13 : 0;
     if (st.bodyShift) this.body.position.z = st.bodyShift;
     else if (this.body.position.z) this.body.position.z = 0;
+    if (this.tamb) this._tambaleo(step, d);
 
     // ---------------------------------------------- capas por código
     const a = this.aimBlend;
@@ -1176,6 +1186,58 @@ export class SkinnedRig {
       if (!this.postLocal) this.root.updateMatrixWorld(true);
       this.post(this, step);
     }
+  }
+
+  /**
+   * Empujón: `adelante` y `derecha` (de −1 a 1) dicen hacia dónde lo empujan,
+   * en el marco del personaje; `fuerza` de 0 a 1 (EMPUJON).
+   */
+  empujon(adelante, derecha, fuerza = 1) {
+    const l = Math.hypot(adelante, derecha) || 1;
+    this.tamb = { t: 0, a: adelante / l, r: derecha / l, k: clamp(fuerza, 0, 1) };
+  }
+
+  /** ¿Se está tambaleando por un empujón? */
+  get tambaleando() {
+    return !!this.tamb;
+  }
+
+  _tambaleo(step, muerto) {
+    const T = this.tamb;
+    T.t += step;
+    if (T.t >= EMPUJON.dur || muerto > 0.01) {
+      this.tamb = null;
+      return;
+    }
+    const E = EMPUJON;
+    const t = T.t;
+    // Ida rápida y vuelta con un rebote que se apaga.
+    const s = t < E.sube ? Math.sin((t / E.sube) * (Math.PI / 2)) : Math.exp(-(t - E.sube) * E.amort) * Math.cos((t - E.sube) * E.frec);
+    const ang = E.inclina * T.k * s;
+    // Empujado por detrás (a > 0): se va adelante (x negativo); hacia su derecha: z negativo.
+    this.body.rotation.x -= T.a * ang;
+    this.body.rotation.z -= T.r * ang;
+    // Brazos abiertos para el equilibrio: suben rápido y bajan despacio.
+    const env = (t < 0.12 ? t / 0.12 : Math.exp(-(t - 0.12) * 3.2)) * T.k;
+    for (const side of ['L', 'R']) {
+      const b = this.bones[`Bip01_${side}_UpperArm`];
+      if (!b) continue;
+      const qp = _qa.identity();
+      for (let o = b.parent; o && o !== this.model; o = o.parent) qp.premultiply(o.quaternion);
+      const inv = _qb.copy(qp).invert();
+      // En el modelo la izquierda es +X: girando sobre +Z la mano izquierda sube hacia +X.
+      const lado = side === 'L' ? 1 : -1;
+      b.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(0, 0, 1).applyQuaternion(inv), E.brazos * env * lado));
+    }
+    // La cabeza, al revés del cuerpo (latigazo).
+    const h = this.bones.Bip01_Head;
+    if (h) {
+      const qp = _qa.identity();
+      for (let o = h.parent; o && o !== this.model; o = o.parent) qp.premultiply(o.quaternion);
+      const inv = _qb.copy(qp).invert();
+      h.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(1, 0, 0).applyQuaternion(inv), -T.a * E.cabeza * T.k * s));
+    }
+    this._poseDirty = true;
   }
 
   /** Gira los brazos hacia adelante (eje de los hombros) y los cierra un poco: RUN_ARMS. */
@@ -1727,17 +1789,34 @@ export class SkinnedRig {
     this._curl('L', !armed || id === 'machete' ? FP_FIST_CURL : 0.7);
   }
 
-  /** Cierra los dedos de una mano (`side` 'R' o 'L') `amt` rad por falange. */
+  /**
+   * Cierra los dedos de una mano (`side` 'R' o 'L'): cada falange queda
+   * doblada FP_DEDO_BASE + `amt` rad (× 0,8 la de la base), sin importar cómo
+   * los traiga el clip (FP-03: trotando, el clip ya los doblaba y, sumando
+   * encima, cada dedo pasaba del puño y quedaba abierto, como señalando). El
+   * pulgar, desde la pose del clip (animPose): llamado dos veces sin animar
+   * en medio, no se suma.
+   */
   _curl(side, amt) {
     const B = this.bones;
+    this._poseIdx ??= new Map(this.poseBones.map((b, i) => [b, i]));
+    const e = (this._curlE ??= new THREE.Euler());
     for (let f = 1; f <= 4; f++) {
       for (const k of ['', '1', '2']) {
         const b = B[`Bip01_${side}_Finger${f}${k}`];
-        if (b) b.rotateZ(amt * (k === '' ? 0.8 : 1));
+        if (!b) continue;
+        // (Se conserva cuánto se abren los dedos hacia los lados: x e y.)
+        e.setFromQuaternion(b.quaternion, 'XYZ');
+        e.z = FP_DEDO_BASE + amt * (k === '' ? 0.8 : 1);
+        b.quaternion.setFromEuler(e);
       }
     }
     const th = B[`Bip01_${side}_Finger01`];
-    if (th) th.rotateZ(amt * 0.3);
+    if (th) {
+      const i = this._poseIdx.get(th);
+      if (i !== undefined) th.quaternion.copy(this.animPose[i]);
+      th.rotateZ(amt * 0.3);
+    }
     this.bones[`Bip01_${side}_Hand`]?.updateMatrixWorld(true);
   }
 
