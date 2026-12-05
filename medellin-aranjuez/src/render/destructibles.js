@@ -80,7 +80,9 @@ export class DestructiblesView {
       const cables = this.cables ? r.poleCables?.get(e.prop) ?? null : null;
       // Poste de redes con luminaria: su brazo (otro conjunto de instancias) cae con él.
       const arm = h ? r.propArms?.get(e.prop) ?? null : null;
-      sim.enlazar(e, { h, sign, arm, head: r.propLights?.get(e.prop) ?? null, cables, m0: null, bl: null, bw: null, ma0: null, abl: null, c0: null, p0: null, n0: null, off: false }, h?.h ?? 0);
+      // Afiches pegados al poste (render/publicidad.js): sus vértices caen con él.
+      const peg = h ? r.pegados?.get(e.prop) ?? null : null;
+      sim.enlazar(e, { h, sign, arm, peg, head: r.propLights?.get(e.prop) ?? null, cables, m0: null, bl: null, bw: null, ma0: null, abl: null, c0: null, p0: null, n0: null, gp0: null, gn0: null, gb: null, off: false }, h?.h ?? 0);
       // Cada tramo sabe qué entrada tiene en cada punta (si se tumba, baja).
       for (const t of cables ?? []) {
         if (t.a === e.prop) t.ea = e;
@@ -119,6 +121,7 @@ export class DestructiblesView {
           setInstanceMatrix(inst.arm, _M.multiplyMatrices(_P, _M0.fromArray(inst.ma0)).elements);
         }
       }
+      if (inst.peg) this._vertices(e, inst.peg, inst.gp0, inst.gn0, inst.gb, dePie);
     } else if (inst.sign) this._placa(e, inst, dePie);
     // Farol: se apaga al tumbarse y se prende al reponerse (con su color: sodio o LED).
     if (inst.head && inst.off === dePie) {
@@ -156,6 +159,13 @@ export class DestructiblesView {
       }
       // Color del lente encendido (sodio o LED): al apagarse se oscurece, al reponerse vuelve.
       if (inst.head) inst.c0 = instanceColorOf(inst.arm ?? inst.h, [1, 1, 1]);
+      // Afiches pegados: copia de sus vértices; la base es la del poste (mismo espacio que ellos).
+      if (inst.peg) {
+        inst.gp0 = inst.peg.map((g) => g.mesh.geometry.attributes.position.array.slice(g.start * 3, (g.start + g.count) * 3));
+        inst.gn0 = inst.peg.map((g) => g.mesh.geometry.attributes.normal.array.slice(g.start * 3, (g.start + g.count) * 3));
+        inst.gb = [e.prop.x, groundY(e.prop.x, e.prop.z) - 0.1, e.prop.z];
+        for (const g of inst.peg) g.mesh.geometry.boundingSphere?.union(_sph.set(_a.set(e.prop.x, inst.gb[1], e.prop.z), e.h + MARGEN_ESFERA));
+      }
       return;
     }
     // Placa fusionada: copia de sus vértices; la base es el pie del tubo.
@@ -174,14 +184,19 @@ export class DestructiblesView {
 
   /** Vértices de una placa fusionada: de pie (copia original) o en su pose de caída. */
   _placa(e, inst, dePie) {
-    if (!dePie) fallMatrix(e, inst.bw[0], inst.bw[1], inst.bw[2], _P);
+    this._vertices(e, inst.sign, inst.p0, inst.n0, inst.bw, dePie);
+  }
+
+  /** Rangos de vértices de mallas fusionadas (`partes`) que caen sobre la base `b`. */
+  _vertices(e, partes, P0, N0, b, dePie) {
+    if (!dePie) fallMatrix(e, b[0], b[1], b[2], _P);
     const m = _P.elements;
-    for (let k = 0; k < inst.sign.length; k++) {
-      const r = inst.sign[k];
+    for (let k = 0; k < partes.length; k++) {
+      const r = partes[k];
       const pos = r.mesh.geometry.attributes.position;
       const nor = r.mesh.geometry.attributes.normal;
-      const p0 = inst.p0[k];
-      const n0 = inst.n0[k];
+      const p0 = P0[k];
+      const n0 = N0[k];
       const o = r.start * 3;
       if (dePie) {
         pos.array.set(p0, o);
