@@ -790,14 +790,18 @@ export class World {
     const u = alive ? (dlg?.speechOf?.(p) ?? null) : null;
     if (u !== p.lastSpeech) {
       p.lastSpeech = u;
-      const g = u ? speechGesture(u.line.cat) : null;
+      const g = u && !(alive && p.weapon && (p.faction === 'police' || s.hostile)) ? speechGesture(u.line.cat) : null;
       if (g?.gesture) p.rig.play(g.gesture, { fadeIn: 0.25 });
       // El ventero a veces llama con la mano al empezar el pregón.
       else if (u && u.line.cat.startsWith('pregon') && Math.random() < 0.35) p.rig.play('wave', { fadeIn: 0.25 });
     }
     let upper = null;
     const listening = alive && !u && !!dlg?.listening?.(p);
-    if (u) upper = speechGesture(u.line.cat).upper;
+    // Armado y en guardia (policía o pandillero): grita sin soltar el arma
+    // (COMB-05: el gesto de hablar le juntaba las manos al pecho y no apuntaba).
+    const enGuardia = alive && !!p.weapon && (p.faction === 'police' || s.hostile || s.mode === 'attack');
+    if (u && enGuardia) upper = null;
+    else if (u) upper = speechGesture(u.line.cat).upper;
     else if (listening) {
       upper = 'listen';
       // (Azar visual con Math.random: no gasta el generador de la simulación.)
@@ -806,7 +810,8 @@ export class World {
     return {
       style: alive && p.health < 45 ? 'injured' : p.walkStyle,
       upper,
-      fidget: alive && (s.fixed || s.mode === 'idle' || (p.faction === 'police' && (s.speed ?? 0) < 0.1)),
+      // (La policía se entretiene quieta solo de patrulla, sin nadie buscado.)
+      fidget: alive && !enGuardia && (s.fixed || s.mode === 'idle' || (p.faction === 'police' && (s.speed ?? 0) < 0.1 && !(this.game.wanted?.level > 0))),
     };
   }
 

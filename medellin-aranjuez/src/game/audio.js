@@ -442,6 +442,34 @@ export class AudioSystem {
     return buf;
   }
 
+  /**
+   * Chorro de un hidrante reventado (game/destructibles.js): un solo siseo en
+   * bucle por el más cercano, más fuerte cerca. pos null o k 0: se calla.
+   */
+  chorro(pos, k = 1) {
+    if (!this.ctx || !this.noiseBuf) return;
+    if (!this._chorro) {
+      if (!pos || k <= 0) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      src.loop = true;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 900;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'peaking';
+      bp.frequency.value = 2600;
+      bp.gain.value = 6;
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      src.connect(hp).connect(bp).connect(g).connect(this.calle ?? this.master);
+      src.start();
+      this._chorro = { src, g };
+    }
+    const v = pos && k > 0 ? this._gainFor(pos, 5, 0.28) * Math.min(1, k) : 0;
+    this._chorro.g.gain.setTargetAtTime(v, this.ctx.currentTime, 0.15);
+  }
+
   _gainFor(pos, ref = 8, max = 1) {
     if (!pos) return max;
     const d = Math.hypot(pos.x - this.listener.x, pos.y - this.listener.y, pos.z - this.listener.z);

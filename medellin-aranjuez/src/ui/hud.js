@@ -397,6 +397,11 @@ export class Hud {
     this._set('health-bar', 'width', `${Math.round(hp)}%`);
     this._toggle('health-bar', 'low', hp < 25 && !st.dead);
     this._set('low-health', 'opacity', st.dead ? '0' : String(Math.max(0, Math.min(1, (35 - hp) / 25)).toFixed(2)));
+    const pulso = !st.dead && hp < 35;
+    if (pulso !== this._pulsoVida) {
+      this._pulsoVida = pulso;
+      $('low-health').classList.toggle('pulso', pulso);
+    }
     this._set('armor-bar', 'width', `${Math.round(Math.max(0, st.armor))}%`);
     this._set('stamina-bar', 'width', `${Math.round(st.stamina)}%`);
     this._toggle('stamina-wrap', 'full', st.stamina >= 99.5);

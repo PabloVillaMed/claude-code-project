@@ -448,6 +448,8 @@ export class Combat {
         v.state.vz += ((v.state.z - pos.z) / l) * 6 * (1 - d / R);
       }
     }
+    // Lo liviano de la calle sale volando (los hidrantes revientan: game/destructibles.js).
+    g.tumbables?.sim.estallido(pos.x, pos.z, R, 12, (source?.lastHitBy ?? 'vehicle') === 'player');
     const cd = g.camera.position.distanceTo(v3.set(pos.x, pos.y, pos.z));
     g.camRig.shake(Math.max(0, 1 - cd / 60) * 0.6);
   }

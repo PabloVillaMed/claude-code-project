@@ -440,3 +440,31 @@ describe('jardineras de la calle: un carro las voltea y sigue', () => {
     for (const x of [-0.7, 0.7]) for (const y of [0, 0.55]) for (const z of [-0.3, 0.3]) expect(new THREE.Vector3(x, y, z).applyMatrix4(m).y).toBeGreaterThan(-0.06);
   });
 });
+
+describe('hidrantes: un carro o una explosión los revienta', () => {
+  const hidrante = (x, z) => ({ type: 'hydrant', x, z, collider: { hx: 0.16, hz: 0.16 } });
+
+  it('la ciudad los registra y un carro a ~15 km/h lo tumba (y bota agua: cfg.agua)', () => {
+    const c = city();
+    expect(c.props.filter((p) => p.type === 'hydrant' && p.collider).length).toBeGreaterThan(0);
+    const { reg, env } = mundo([hidrante(0, -4)]);
+    const { minVel } = lanzar('sedan', 4.2, env, 0, 2);
+    const e = reg.entries[0];
+    expect(e.estado).not.toBe(DE_PIE);
+    expect(e.cfg.agua).toBe(true);
+    expect(minVel).toBeGreaterThan(3.5); // casi no frena
+    expect(reg.eventos.slice(0, reg.nEventos).some((ev) => ev.tipo === 'golpe' && ev.e === e)).toBe(true);
+  });
+
+  it('una explosión tumba los hidrantes del radio hacia afuera; no los de lejos ni un poste al borde', () => {
+    const { reg } = mundo([hidrante(3, 0), hidrante(0, -6), hidrante(20, 0), poste(6, 6)]);
+    expect(reg.estallido(0, 0, 9)).toBe(2);
+    const de = (x, z) => reg.entries.find((e) => e.prop.x === x && e.prop.z === z);
+    expect(de(3, 0).estado).toBe(CAYENDO);
+    expect(de(3, 0).dirX).toBeCloseTo(1, 3);
+    expect(de(0, -6).estado).toBe(CAYENDO);
+    expect(de(0, -6).dirZ).toBeCloseTo(-1, 3);
+    expect(de(20, 0).estado).toBe(DE_PIE);
+    expect(de(6, 6).estado).toBe(DE_PIE); // a 8,5 m el golpe (~0,7 m/s) no alcanza VEL_TUMBA_POSTE
+  });
+});

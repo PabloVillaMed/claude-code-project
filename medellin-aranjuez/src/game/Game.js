@@ -738,7 +738,9 @@ export class Game {
     this.postfx.setNight(this.env.night);
     setWeaponNightFill(this.env.night);
     this.player.damageFlash = Math.max(0, this.player.damageFlash - dt * 1.5);
-    this.postfx.setDamage(this.player.damageFlash + (this.player.health < 25 && !this.player.dead ? 0.25 : 0));
+    // Poca vida: un latido suave en las orillas (la viñeta de #low-health hace el resto).
+    const latido = this.player.health < 25 && !this.player.dead ? 0.12 + 0.1 * Math.sin(performance.now() * 0.0057) : 0;
+    this.postfx.setDamage(Math.min(1, this.player.damageFlash + latido));
     const tRender0 = performance.now();
     this.postfx.render(this.scene, this.camera);
     this.input.endFrame();
