@@ -9,6 +9,8 @@ import { GRID, terrainHeight } from '../sim/terrain.js';
 import { makeRng } from '../sim/rng.js';
 import { canvas, toTexture } from './textures.js';
 import { slot } from './facadeTextures.js';
+import { sombrillaAtlas } from './publicidad.js';
+import { SOMBRILLAS, marcaPorPosicion } from '../sim/marcas.js';
 
 // ------------------------------------------------------------------ textos
 const shortName = (n) =>
@@ -264,7 +266,13 @@ const UMBRELLA = [
 
 function umbrella(bins, F, rng, x = 0, z = -0.1, h = 2.05) {
   bins.add('metal', CYL, M(F, x, h / 2, z, 0.02, h, 0.02), [0.8, 0.8, 0.8]);
-  bins.add('umbrella', CONE, M(F, x, h + 0.12, z, 1.05, 0.35, 1.05), rng.pick(UMBRELLA));
+  // (El color se sigue sorteando: así el resto del puesto sale igual.)
+  rng.pick(UMBRELLA);
+  // Sombrilla de marca, como las que regalan las de gaseosa y helados (render/publicidad.js).
+  const e = F.elements;
+  const i = SOMBRILLAS.indexOf(marcaPorPosicion(SOMBRILLAS, e[12], e[14]));
+  const n = SOMBRILLAS.length;
+  bins.add('sombrilla', CONE, M(F, x, h + 0.12, z, 1.05, 0.35, 1.05), [1, 1, 1], [0, 1 - (i + 1) / n + 0.002, 1, 1 - i / n - 0.002]);
 }
 
 function vendor(bins, p) {
@@ -337,7 +345,8 @@ export function buildStreetFurniture(r, byType) {
     streetSign(plates, p);
     parts.push([p, a, plates.count('placaPoste') - a, b, plates.count('plate') - b]);
   }
-  for (const p of byType.busStop ?? []) busStop(bins, p);
+  // (Los paraderos con techo y mupi son modelo: render/props.js y render/publicidad.js.)
+  for (const p of byType.busStop ?? []) if (!p.abrigo) busStop(bins, p);
   for (const p of byType.vendor ?? []) vendor(bins, p);
   for (const p of byType.trafficLight ?? []) trafficLight(bins, p);
   // Avisos de los lugares: un solo atlas y una sola malla para todos (antes
@@ -352,6 +361,7 @@ export function buildStreetFurniture(r, byType) {
     plate: std({ map: plateAtlas(), roughness: 0.5, metalness: 0.2 }),
     body: std({ vertexColors: true, roughness: 0.7 }),
     umbrella: std({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }),
+    sombrilla: std({ map: sombrillaAtlas(), roughness: 0.85, side: THREE.DoubleSide }),
     fruit: std({ vertexColors: true, roughness: 0.45 }),
     vsign: std({ map: vsTex, roughness: 0.6 }),
     signs: std({ map: signs.tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: signs.tex, emissiveIntensity: 0.15 }),

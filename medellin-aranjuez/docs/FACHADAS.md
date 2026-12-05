@@ -198,7 +198,7 @@ Están en `src/data/levantamiento/manifest.json` y `ASSETS-CREDITS.md`.
   - en las bancas y sillas se sienta a veces un vecino (como en las sillas plásticas, `game/world.js`).
   - vegetación en su sitio (3 dic.): la manzana del parque contaba como solar y le sembraban plátanos, pasto y maleza en los senderos y el lote, y la estación del Metroplús tenía una mata de plátanos adentro. Ahora en el parque solo hay plantas en las jardineras, en el andén solo árboles de calle junto al sardinel (menos los que caían sobre el sendero del parque) y ningún árbol a menos de 2,5 m de la estación.
   - jardineras con colisión: rectángulos de celdas medio metro más altos que el murete (el jugador sube escalones de 0,45 m).
-  - visto y pendiente: el tótem informativo de la esquina de la Calle 93 con la Carrera 49A.
+  - tótem informativo (5 dic.) en la esquina de la Calle 93 con la Carrera 49A, como en Street View (sep. 2025): columna de aluminio claro de 5,8 m con «Aranjuez» en letras verdes verticales por las dos caras, remate oscuro y, a su lado, el tablero azul con el mapa del barrio («Usted está aquí», el parque y la estación del Metroplús; lo dibuja `render/publicidad.js` desde el mapa del juego). Mira a la calle según el borde del parque y el tablero queda a lo largo del borde (`sim/publicidad.js`). Modelo en `assets-src/utileria/publicidad_calle.py`.
 - **Calle 92 entre la Carrera 50 y la Carrera 49** (zona `calle-92`):
   - catastro en los dos costados;
   - levantamiento de 14 predios en `src/data/levantamiento/calle-92.json`, con confianza media;
@@ -409,3 +409,25 @@ prendas en la mano (2).
 - **Paramento retrasado:** en el costado del parque el andén real es más
   ancho que el del juego, y la franja entre la fachada y el andén queda
   como lote.
+
+## Publicidad de la calle (5 dic.)
+
+Marcas colombianas de comida y bebida con el nombre cambiado un poco
+(parodias: Postovón, La Colombianita, Poni Malta, Áquila, Pilsena, Club
+Colombiano, Póquer, Antioqueñito, Café Sello Rubí, Colanda, Alpena, Ponqué
+Rama, Chocolatina Yet, Salchichas Zenó, Papas Marguerita, Krem Helado), en
+`src/sim/marcas.js`. Los anuncios se dibujan por código (`render/publicidad.js`)
+y las piezas se modelaron en Blender (`assets-src/utileria/publicidad_calle.py`):
+
+- **Paraderos con techo, banca y mupi** en las vías principales, cada ~260 m,
+  en el andén y con casas detrás (no en separadores ni zonas verdes). El mupi
+  se ilumina de noche.
+- **Vallas de azotea** (8 × 3 m, con pasarela y reflectores) sobre edificios
+  planos de 3 a 6 pisos frente a vías principales, lejos del parque: pocas y
+  separadas. La cerveza y el aguardiente llevan la leyenda de ley.
+- **Afiches en los postes** (uno de cada tres con luminaria), mirando a la
+  calle; caen con el poste.
+- **Avisos de tienda** con panel de la marca patrocinadora (como los de
+  gaseosa y cerveza de las tiendas de barrio), y **sombrillas de los venteros**
+  con marca.
+

@@ -9,6 +9,7 @@ import { makeRng } from './rng.js';
 import CATASTRO from '../data/catastro.json';
 import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
+import { colocarPublicidad } from './publicidad.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
 import { esDelViaducto } from './viaducto.js';
 import { BANCA, CASETA, bancasParque } from './bancasParque.js';
@@ -184,6 +185,12 @@ export function generateCity(seed = 4) {
   // faroles en su sitio (mismo azar, mismas motos); aquí se quitan los que
   // sobran porque esa cuadra ya la alumbran los postes de redes.
   city.alumbrado = ordenarAlumbrado(city, { roadAt, claseDe: (i) => MAPA.edges[i]?.cls ?? '', esCalzada: (i) => !!MAPA.edges[i]?.car });
+  // Tótem del parque, paraderos con techo y vallas (sim/publicidad.js): al
+  // final y sin azar, así no corren nada de lo de arriba.
+  for (const p of colocarPublicidad(city)) {
+    city.props.push(p);
+    addPropCollider(city, p);
+  }
   // Troncos dibujados, solo para el jugador y la cámara (CAM-01: sim/arboles.js).
   city.troncos = troncosJugador(city);
   return city;

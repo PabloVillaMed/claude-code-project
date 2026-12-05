@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { makeRng } from '../sim/rng.js';
 import { AWNING_SCHEMES, SIGN_NAMES } from '../sim/facades.js';
 import { canvas, noise, stains, toTexture } from './textures.js';
+import { MARCA, PATROCINIO_TIENDA } from '../sim/marcas.js';
+import { panelMarca } from './publicidad.js';
 
 /** Rectángulo UV [u0, v0, u1, v1] de la casilla i en un atlas de cols x rows. */
 export function slot(i, cols, rows) {
@@ -292,6 +294,15 @@ const SIGN_STYLES = [
   ['#e76f51', '#ffffff'],
 ];
 
+/** Marca que patrocina el aviso de un negocio inventado (o null). */
+function patrocinio(kind, i) {
+  if (kind === 'tienda' || kind === 'billares' || (kind === 'cafeteria' && i % 2 === 0)) {
+    const lista = kind === 'billares' ? PATROCINIO_TIENDA.filter((id) => MARCA[id].rubro === 'cerveza') : PATROCINIO_TIENDA;
+    return lista[i % lista.length];
+  }
+  return null;
+}
+
 /** Avisos pintados de los negocios, un nombre por casilla (índice = SIGN_NAMES). */
 /** Letras de los avisos (VIS-08): de molde gruesa, condensada, con serifa y cursiva de brocha (con respaldo si no están). */
 const LETRAS_AVISO = [
@@ -329,16 +340,23 @@ export function signAtlas() {
     ctx.fillStyle = gr;
     ctx.fillRect(ox, oy, W, H);
     const letra = LETRAS_AVISO[i % LETRAS_AVISO.length];
+    // Aviso patrocinado (tiendas de barrio, billares y una de cada dos
+    // cafeterías inventadas): la marca de gaseosa o cerveza ocupa la punta
+    // derecha y el nombre del negocio se corre a la izquierda.
+    const marca = !real ? patrocinio(kind, i) : null;
+    const anchoMarca = marca ? Math.round(W * 0.28) : 0;
+    if (marca) panelMarca(ctx, marca, ox + W - anchoMarca, oy, anchoMarca, H);
+    const Wt = W - anchoMarca;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     let size = letra.size;
     const fuente = (sz) => `${letra.peso} ${sz}px ${letra.familia}`;
     ctx.font = fuente(size);
-    while (ctx.measureText(name).width > W - 44 && size > 22) {
+    while (ctx.measureText(name).width > Wt - 44 && size > 22) {
       size -= 2;
       ctx.font = fuente(size);
     }
-    const tx = ox + W / 2;
+    const tx = ox + Wt / 2;
     const ty = oy + H * 0.42;
     // Sombra corrida y contorno del color del fondo oscurecido.
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -352,7 +370,7 @@ export function signAtlas() {
     const sub = { tienda: 'Víveres · Rancho · Licores', panaderia: 'Pan caliente todo el día', drogueria: 'Drogas · Perfumería', carniceria: 'Res · Cerdo · Pollo', fruteria: 'Frutas y verduras', peluqueria: 'Cortes · Tintes · Barbería', ferreteria: 'Todo para la casa', papeleria: 'Fotocopias · Minutos', heladeria: 'Helados · Postres', cafeteria: 'Tinto · Desayunos', billares: 'Cerveza fría', ropa: 'Ropa para toda la familia' }[kind];
     const subText = own ?? sub;
     ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(subText, ox + W / 2, oy + H * 0.78);
+    ctx.fillText(subText, ox + Wt / 2, oy + H * 0.78, Wt - 24);
     // Desgaste del aviso: manchas y la pintura saltada en el borde.
     for (let k = 0; k < 14; k++) {
       ctx.fillStyle = `rgba(255,255,255,${rng.range(0.04, 0.12)})`;

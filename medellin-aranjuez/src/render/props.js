@@ -44,6 +44,10 @@ export const PROP_MODELS = [
   'silla_parque_aranjuez',
   'caneca_parque_aranjuez',
   'caseta_parque_aranjuez',
+  // Publicidad de la calle (assets-src/utileria/publicidad_calle.py).
+  'totem_parque_aranjuez',
+  'paradero_publicidad',
+  'valla_azotea',
 ];
 
 registerAssets(PROP_MODELS.map((k) => ({ key: `utileria/${k}`, type: 'gltf', url: `models/utileria/${k}.glb` })));
@@ -694,6 +698,11 @@ const SMALL = {
   casetaParque: { model: 'caseta_parque_aranjuez', fb: [1.5, 2.1, 1.1, 0xaeb2b5], fixed: true },
   // La estación del Metroplús del Parque de Aranjuez (una sola; con textura de panel perforado).
   estacionMetroplus: { model: 'estacion_metroplus', fb: [48, 4.4, 4.2, 0x9a9a96], far: 900, rot: 0 },
+  // Publicidad y tótem (sim/publicidad.js; modelos en assets-src/utileria/publicidad_calle.py).
+  // Las caras con los anuncios las pone render/publicidad.js.
+  totemParque: { model: 'totem_parque_aranjuez', fb: [0.52, 5.6, 0.36, 0xc9cdd0], far: 500, rot: 0 },
+  paradero: { model: 'paradero_publicidad', fb: [3.5, 2.6, 1.3, 0x5e656b], far: 320, rot: 0 },
+  valla: { model: 'valla_azotea', fb: [8, 5.4, 0.3, 0x8c9196], far: 1200, rot: 0 },
   manhole: { model: 'alcantarilla', fb: [0.7, 0.02, 0.7, 0x2a2a2a, true], far: 90, rot: 0, shadow: false },
 };
 
@@ -830,6 +839,8 @@ export function buildModelProps(r, byType, { glowSprite }) {
   const lamps = buildLamps(r, byType.lamp ?? [], byType.parkLamp ?? [], byType.pole ?? []);
   const poles = buildPoles(r, byType.pole ?? [], byType.cable ?? []);
   const benches = buildBenches(r, byType.bench ?? []);
+  // Paraderos con techo y mupi: modelo propio (los de banca sola siguen en streetFurniture.js).
+  byType.paradero = (byType.busStop ?? []).filter((p) => p.abrigo);
   buildSmallProps(r, byType);
   buildSteps(r, byType.steps ?? []);
   return { trees, lamps, poles, benches };

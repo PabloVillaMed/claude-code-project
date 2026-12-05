@@ -137,27 +137,30 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // Estación del Metroplús (5 dic): se asienta en la loma (altura e inclinación)
 // y su colisión es por partes (andén caminable, paredes, taquilla y barandas):
 // cambian la utilería y la colisión; lo demás sigue igual.
+// Publicidad (5 dic, sim/publicidad.js): el tótem del parque, paraderos con
+// techo y vallas de azotea se ponen al final y sin azar: 20 piezas más en la
+// semilla 4 y 21 en la 7; cambian la utilería y la colisión, lo demás no.
 const EXPECTED = {
   4: {
-    all: '65a937ae59591544',
-    counts: [16572, 20597, 260],
+    all: '1bd64634f11885d5',
+    counts: [16572, 20614, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: '76c8d0754db104a9',
+    props: '6171179a76391a27',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
-    collision: 'a4a35051a73a5363',
+    collision: '75d57a3ceafcacf3',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'cbf700df76523d59',
-    counts: [16565, 21052, 255],
+    all: 'a401d36e3b9d1233',
+    counts: [16565, 21071, 255],
     buildings: '086917a2829d41eb',
-    props: 'cfab7717e83bf7be',
+    props: '90951444e4c5db0a',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',
-    collision: 'fe619f5b96ee05cb',
+    collision: '12c59d7dec7215ab',
     metro: '8ef5eeef08119bb0',
   },
 };

@@ -6,6 +6,7 @@ import { buildModelProps, updatePropLod } from './props.js';
 import { ZONAS } from '../sim/levantamiento.js';
 import { FacadeBuilder } from './facadeBuilder.js';
 import { buildStreetFurniture } from './streetFurniture.js';
+import { buildPublicidad } from './publicidad.js';
 import { facadeLayout } from '../sim/facades.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { facadeMaterial, hasPhotoTextures, photoMaterial } from './photoMaterials.js';
@@ -1068,6 +1069,8 @@ export class CityRenderer {
     for (const p of byType.parking ?? []) this._parking(p);
     for (const p of byType.railing ?? []) this._railing(p);
     buildStreetFurniture(this, byType);
+    // Vallas, mupis de los paraderos, mapa del tótem y afiches de los postes.
+    buildPublicidad(this, byType);
     this._tombs(byType.tomb ?? []);
     this._flowers((byType.garden ?? []).filter((g) => g.flowers && g.poly));
   }
