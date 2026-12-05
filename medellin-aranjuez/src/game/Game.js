@@ -21,6 +21,7 @@ import { assets } from '../render/assets.js';
 import '../render/assetManifest.js';
 import { CityRenderer } from '../render/cityRenderer.js';
 import { NightLights } from '../render/nightLights.js';
+import { HUECO_COPA, HUECO_RADIO } from '../render/vegetation.js';
 import { setWeaponNightFill } from '../render/weaponModels.js';
 import { checkStatic, freezeStatic, sceneSkipsHidden } from '../render/staticScene.js';
 import { releaseStaticGeometry } from '../render/releaseGeometry.js';
@@ -934,6 +935,13 @@ export class Game {
       this.camera.position.set(q[0], q[1], q[2]);
       this.camera.lookAt(q[3], q[4], q[5]);
     }
+    // CAM-03: las hojas entre la cámara y lo que sigue se abren (render/vegetation.js
+    // HUECO_COPA); en la cámara libre de depuración, hacia donde mira.
+    HUECO_COPA.cam.value.copy(this.camera.position);
+    if (this._aerial) HUECO_COPA.foco.value.fromArray(this._aerial, 3);
+    else if (v) HUECO_COPA.foco.value.set(v.state.x, v.state.y + 1, v.state.z);
+    else HUECO_COPA.foco.value.set(p.x, p.y + 1.2, p.z);
+    HUECO_COPA.radio.value = fpNow ? 0 : v ? HUECO_RADIO.vehiculo : HUECO_RADIO.pie;
     this.audio.listener = { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z };
     this.audio.updateWeapon(p.dead ? null : p.inventory);
 

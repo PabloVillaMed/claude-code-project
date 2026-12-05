@@ -136,6 +136,23 @@ function foliageShading(m) {
  * cada cuadro. Es un uniforme compartido: nada que recompilar.
  */
 export const FOLLAJE_NOCHE = { value: 0 };
+/**
+ * CAM-03: hueco en las copas sobre la línea de vista. Las hojas que quedan
+ * entre la cámara y lo que sigue (el jugador o su vehículo) se borran con una
+ * trama de puntos, en un tubo de `radio` m alrededor de esa línea que se
+ * angosta hacia la cámara (HUECO_RADIO.cono: lo que queda del radio junto a
+ * ella). Así una copa no tapa media pantalla al pasar en carro, y el resto del
+ * árbol (y su sombra, que va en otra pasada) no cambia. Lo pone game/Game.js
+ * en cada cuadro; radio 0 = apagado (primera persona, cámara de depuración).
+ */
+export const HUECO_COPA = {
+  cam: { value: new THREE.Vector3() },
+  foco: { value: new THREE.Vector3() },
+  radio: { value: 0 },
+};
+/** Radio (m) del hueco a pie y en vehículo, y la fracción que queda junto a la cámara. */
+export const HUECO_RADIO = { pie: 1.1, vehiculo: 2.0, cono: 0.45 };
+
 /** Luz de la copa (lineal) desde la que se comprime de noche. */
 const RODILLA_COPA = 0.2;
 
@@ -155,7 +172,39 @@ function copaDeNoche(m) {
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
     sh.uniforms.uFollajeNoche = FOLLAJE_NOCHE;
-    sh.fragmentShader = `uniform float uFollajeNoche;\n${sh.fragmentShader}`.replace(
+    sh.uniforms.uHuecoCam = HUECO_COPA.cam;
+    sh.uniforms.uHuecoFoco = HUECO_COPA.foco;
+    sh.uniforms.uHuecoRadio = HUECO_COPA.radio;
+    // Posición en el mundo de cada fragmento de hoja (con la instancia).
+    sh.vertexShader = `varying vec3 vHuecoW;\n${sh.vertexShader}`.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      {
+        vec4 hw = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          hw = instanceMatrix * hw;
+        #endif
+        vHuecoW = ( modelMatrix * hw ).xyz;
+      }`,
+    );
+    sh.fragmentShader = `uniform float uFollajeNoche;\nuniform vec3 uHuecoCam;\nuniform vec3 uHuecoFoco;\nuniform float uHuecoRadio;\nvarying vec3 vHuecoW;\n${sh.fragmentShader}`
+      .replace(
+        'void main() {',
+        `void main() {
+        if ( uHuecoRadio > 0.0 ) {
+          vec3 eje = uHuecoFoco - uHuecoCam;
+          float t = dot( vHuecoW - uHuecoCam, eje ) / max( dot( eje, eje ), 1e-4 );
+          if ( t > 0.0 && t < 1.0 ) {
+            float d = length( vHuecoW - uHuecoCam - eje * t );
+            float r = uHuecoRadio * mix( ${HUECO_RADIO.cono.toFixed(2)}, 1.0, t );
+            // Borde suave (0 afuera, 1 en el centro), y en trama de puntos.
+            float k = clamp( ( r - d ) / ( r * 0.45 ), 0.0, 1.0 ) * smoothstep( 1.0, 0.85, t );
+            float ruido = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+            if ( ruido < k ) discard;
+          }
+        }`,
+      )
+      .replace(
       '#include <opaque_fragment>',
       `{
         vec3 sobra = max( outgoingLight - ${RODILLA_COPA.toFixed(2)}, 0.0 );
