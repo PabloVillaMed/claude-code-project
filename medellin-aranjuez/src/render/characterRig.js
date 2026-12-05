@@ -276,6 +276,11 @@ const _q2 = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 // (Braceo de carrera: _runArms.)
 const _qa = new THREE.Quaternion();
+const _qL = new THREE.Quaternion();
+const _vf = new THREE.Vector3();
+const _vr = new THREE.Vector3();
+const _vu = new THREE.Vector3();
+const _vd = new THREE.Vector3();
 const _qb = new THREE.Quaternion();
 const _qc = new THREE.Quaternion();
 const _va = new THREE.Vector3();
@@ -531,6 +536,20 @@ export const RUN_ARMS = { adelante: 0.3, cerrar: 0.08 };
  * `amort` 1/s); los brazos se abren para no caerse (`brazos` rad) y la
  * cabeza se va un poco para atrás. Dura `dur` s.
  */
+/**
+ * Caídas del que muere (_limp), en el marco del cuerpo en el piso: cada
+ * dirección es [hacia la cabeza, hacia afuera (su lado), hacia el cielo].
+ * Brazo: [brazo, antebrazo]; pierna: [muslo, pantorrilla]; cabeza: giro (rad).
+ */
+export const CAIDAS = [
+  // Brazos al costado con los codos doblados, una rodilla doblada.
+  { brazoR: [[-0.8, 0.5, -0.1], [-0.2, 0.8, 0.2]], brazoL: [[-0.85, 0.45, -0.1], [-0.6, 0.1, 0.5]], piernaR: [[-1, 0.12, 0], [-1, 0.05, -0.05]], piernaL: [[-0.75, 0.15, 0.55], [-0.85, -0.05, -0.5]], cabeza: 0.45 },
+  // Una mano sobre el pecho, la otra abierta; piernas abiertas.
+  { brazoR: [[-0.3, 0.9, -0.15], [0.4, 0.75, 0.1]], brazoL: [[-0.75, 0.3, 0.35], [0.15, 0.95, 0.25]], piernaR: [[-1, 0.25, 0], [-1, 0.2, -0.05]], piernaL: [[-1, 0.18, 0], [-0.9, 0.3, -0.05]], cabeza: -0.4 },
+  // Un brazo sobre la cabeza, el otro al costado; rodilla caída hacia afuera.
+  { brazoR: [[0.75, 0.6, -0.1], [0.95, 0.1, -0.05]], brazoL: [[-0.9, 0.35, -0.05], [-0.7, 0.05, 0.3]], piernaR: [[-0.85, 0.5, 0.1], [-0.6, -0.75, -0.1]], piernaL: [[-1, 0.1, 0], [-1, 0.08, -0.05]], cabeza: 0.3 },
+];
+
 export const EMPUJON = { dur: 0.95, inclina: 0.26, sube: 0.09, frec: 10, amort: 4.2, brazos: 0.85, cabeza: 0.25 };
 
 // Nodos de la mezcla de locomoción: [ranura, velocidad en el juego (m/s)].
@@ -1607,23 +1626,34 @@ export class SkinnedRig {
   /** Cuerpo sin fuerza al morir: brazos abiertos y rodillas algo dobladas. */
   _limp(d) {
     const B = this.bones;
-    // Marco del cuerpo ya caído (arriba = hacia la cabeza).
-    const q = this.body.getWorldQuaternion(new THREE.Quaternion());
-    const flat = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-    if (B.Bip01_R_UpperArm) pointBone(B.Bip01_R_UpperArm, right.clone().addScaledVector(up, -0.35).addScaledVector(flat, -0.2).normalize(), d);
-    if (B.Bip01_L_UpperArm) pointBone(B.Bip01_L_UpperArm, right.clone().negate().addScaledVector(up, 0.25).addScaledVector(flat, -0.15).normalize(), d);
-    if (B.Bip01_R_Forearm) pointBone(B.Bip01_R_Forearm, right.clone().addScaledVector(up, 0.4).normalize(), d * 0.8);
+    // Marco del cuerpo ya caído: `up` hacia la cabeza (por el piso), `right`
+    // a su derecha (por el piso) y `flat` hacia el cielo (el pecho).
+    const q = this.body.getWorldQuaternion(_qL);
+    const flat = _vf.set(0, 0, -1).applyQuaternion(q);
+    const right = _vr.set(1, 0, 0).applyQuaternion(q);
+    const up = _vu.set(0, 1, 0).applyQuaternion(q);
+    // Una de las CAIDAS, al azar en cada muerte (COMB-01: antes todos quedaban
+    // con los brazos rectos en cruz y las piernas juntas).
+    if (d < 0.02 || this._caida == null) this._caida = Math.floor(Math.random() * CAIDAS.length);
+    const C = CAIDAS[this._caida];
+    // Dirección en el marco caído: [hacia la cabeza, a la derecha, al cielo].
+    const dir = (v, lado = 1) => _vd.set(0, 0, 0).addScaledVector(up, v[0]).addScaledVector(right, v[1] * lado).addScaledVector(flat, v[2]).normalize();
+    for (const [side, lado] of [
+      ['R', 1],
+      ['L', -1],
+    ]) {
+      const A = side === 'R' ? C.brazoR : C.brazoL;
+      if (B[`Bip01_${side}_UpperArm`]) pointBone(B[`Bip01_${side}_UpperArm`], dir(A[0], lado), d);
+      if (B[`Bip01_${side}_Forearm`]) pointBone(B[`Bip01_${side}_Forearm`], dir(A[1], lado), d);
+      const P = side === 'R' ? C.piernaR : C.piernaL;
+      if (B[`Bip01_${side}_Thigh`]) pointBone(B[`Bip01_${side}_Thigh`], dir(P[0], lado), d);
+      if (B[`Bip01_${side}_Calf`]) pointBone(B[`Bip01_${side}_Calf`], dir(P[1], lado), d);
+    }
     if (B.Bip01_Head) {
-      _q.setFromAxisAngle(flat, 0.4 * d);
+      // Cabeza ladeada hacia un lado.
+      _q.setFromAxisAngle(up, C.cabeza * d);
       B.Bip01_Head.getWorldQuaternion(_q2);
       setWorldQuat(B.Bip01_Head, _q.multiply(_q2), 1);
-    }
-    if (B.Bip01_L_Calf) {
-      _q.setFromAxisAngle(right, -0.5 * d);
-      B.Bip01_L_Thigh.getWorldQuaternion(_q2);
-      setWorldQuat(B.Bip01_L_Thigh, _q.multiply(_q2), 1);
     }
   }
 
