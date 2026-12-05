@@ -16,7 +16,7 @@ import { GRID, MAPA, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, RIVER, alturaVi
 import { buildViaductoMesh } from './viaducto.js';
 import { faceFrame } from '../sim/facades.js';
 import { pointAlong, pointInPoly, polyArea } from '../sim/geom2d.js';
-import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polyBand, polylineFrames, polyWall, ribbon } from './drape.js';
+import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polyBand, polylineFrames, polyWall, ribbon, simplifyRing } from './drape.js';
 import { buildRoof, roofParapet } from './roofs.js';
 import { buildMetro } from './metro.js';
 import { applyGroundLights } from './groundLights.js';
@@ -31,6 +31,23 @@ const FACADE_M = 12; // metros que cubre una textura de fachada
  * la piedra de arriba y de la cuneta, y anchos (m) de la piedra y la cuneta.
  */
 export const SARDINEL = { cara: [0.6, 0.58, 0.55], piedra: 0.16, colorPiedra: [0.92, 0.9, 0.86], cuneta: 0.32, colorCuneta: [0.66, 0.65, 0.62] };
+
+/**
+ * VIS-06: el contorno de las manzanas (MAPA.blocks curb) viene de una rejilla
+ * de 0,5 m, y en los bordes en diagonal es una escalera (0,5 m de lado cada
+ * ~3 m) que se veía como dientes en el sardinel. Para dibujar, el borde se
+ * simplifica con esta tolerancia (m): la escalera queda en una recta y las
+ * esquinas de verdad se quedan. La física sigue con el contorno de siempre.
+ */
+export const BORDE_SIN_ESCALONES = 0.55;
+
+/** Borde de la manzana para dibujar (sin escalones), o el de siempre si algún lote se saldría. */
+export function bordeManzana(b, tol = BORDE_SIN_ESCALONES) {
+  const r = simplifyRing(b.curb, tol);
+  if (r.length === b.curb.length) return b.curb;
+  for (const l of b.lots ?? []) for (const [x, z] of l) if (!pointInPoly(x, z, r)) return b.curb;
+  return r;
+}
 
 export class CityRenderer {
   constructor(scene, city, tex, quality) {
@@ -473,20 +490,21 @@ export class CityRenderer {
     for (const h of this.city.buildings) built.set(h.block, (built.get(h.block) ?? 0) + 4 * h.frame.hu * h.frame.hv);
     const greenAreas = this.city.areas.filter((a) => ['verde', 'parque', 'colegio', 'salud', 'cancha'].includes(a.kind));
     for (const b of this.city.blocks) {
-      const out = polyArea(b.curb) > 0 ? -1 : 1;
+      const borde = bordeManzana(b);
+      const out = polyArea(borde) > 0 ? -1 : 1;
       // Sardinel con volumen: la cara (más oscura, en sombra), la piedra de
       // arriba (franja clara a lo largo del borde) y la cuneta de concreto al
       // pie, solo donde hay vía: el andén se lee como un escalón, no como una raya.
-      polyWall(curb(b.cx, b.cz), b.curb, out, hLow, hf, { step: 4, uvScale: 2, color: SARDINEL.cara, ...adapt });
-      polyBand(curb(b.cx, b.cz), b.curb, -out, SARDINEL.piedra, hf, { step: 4, dy: 0.006, color: SARDINEL.colorPiedra });
-      polyBand(curb(b.cx, b.cz), b.curb, out, SARDINEL.cuneta, hRoad, { step: 4, dy: 0.012, color: SARDINEL.colorCuneta, solo: onRoad });
+      polyWall(curb(b.cx, b.cz), borde, out, hLow, hf, { step: 4, uvScale: 2, color: SARDINEL.cara, ...adapt });
+      polyBand(curb(b.cx, b.cz), borde, -out, SARDINEL.piedra, hf, { step: 4, dy: 0.006, color: SARDINEL.colorPiedra });
+      polyBand(curb(b.cx, b.cz), borde, out, SARDINEL.cuneta, hRoad, { step: 4, dy: 0.012, color: SARDINEL.colorCuneta, solo: onRoad });
       if (b.type !== 'residencial') {
         // Separadores y orillas del río: prado.
-        drapePolygon(green(b.cx, b.cz), b.curb, hf, { step: 8, uv: (x, z) => [x / 10, -z / 10], ...adapt });
+        drapePolygon(green(b.cx, b.cz), borde, hf, { step: 8, uv: (x, z) => [x / 10, -z / 10], ...adapt });
         continue;
       }
       // Andén: el contorno menos los lotes; los lotes son patios de concreto.
-      drapePolygon(walk(b.cx, b.cz), b.curb, hf, { step: 5, simplify: 0.25, uv: (x, z) => [x / 4, -z / 4], ...adapt }, b.lots);
+      drapePolygon(walk(b.cx, b.cz), borde, hf, { step: 5, simplify: 0.25, uv: (x, z) => [x / 4, -z / 4], ...adapt }, b.lots);
       const lotArea = b.lots.reduce((acc, l) => acc + Math.abs(polyArea(l)), 0);
       const coverage = (built.get(b.id) ?? 0) / Math.max(1, lotArea);
       for (let li = 0; li < b.lots.length; li++) {
