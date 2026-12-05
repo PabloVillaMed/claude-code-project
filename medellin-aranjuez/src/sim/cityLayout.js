@@ -10,6 +10,7 @@ import CATASTRO from '../data/catastro.json';
 import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { colocarPublicidad } from './publicidad.js';
+import { placeManzanaSanNicolas } from './manzanaSanNicolas.js';
 import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
 import { esDelViaducto } from './viaducto.js';
 import { BANCA, CASETA, bancasParque } from './bancasParque.js';
@@ -139,6 +140,8 @@ export function generateCity(seed = 4) {
   placeCalleLevantamiento(city);
   // Estaciones modeladas (Metroplús del Parque de Aranjuez): reemplazan su caja.
   placeEstaciones(city);
+  // Manzana de la iglesia San Nicolás frente al parque (sim/manzanaSanNicolas.js).
+  placeManzanaSanNicolas(city, { pointInPoly, quitarProps });
   // Parques levantados (Parque de Aranjuez): losas, jardineras, mangos y monumento.
   placeParqueLevantamiento(city);
 

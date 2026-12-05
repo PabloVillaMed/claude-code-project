@@ -48,6 +48,10 @@ export const PROP_MODELS = [
   'totem_parque_aranjuez',
   'paradero_publicidad',
   'valla_azotea',
+  // Manzana de la iglesia San Nicolás (assets-src/manzana/manzana_san_nicolas.py).
+  'iglesia_san_nicolas',
+  'colegio_agustiniano',
+  'fila_locales_cra49',
 ];
 
 registerAssets(PROP_MODELS.map((k) => ({ key: `utileria/${k}`, type: 'gltf', url: `models/utileria/${k}.glb` })));
@@ -703,6 +707,10 @@ const SMALL = {
   totemParque: { model: 'totem_parque_aranjuez', fb: [0.52, 5.6, 0.36, 0xc9cdd0], far: 500, rot: 0 },
   paradero: { model: 'paradero_publicidad', fb: [3.5, 2.6, 1.3, 0x5e656b], far: 320, rot: 0 },
   valla: { model: 'valla_azotea', fb: [8, 5.4, 0.3, 0x8c9196], far: 1200, rot: 0 },
+  // Manzana de la iglesia San Nicolás (sim/manzanaSanNicolas.js): se ven de lejos.
+  iglesiaSanNicolas: { model: 'iglesia_san_nicolas', fb: [27, 24, 50, 0xcdc9c0], far: 2000, rot: 0 },
+  colegioAgustiniano: { model: 'colegio_agustiniano', fb: [34, 13, 36, 0xb4684c], far: 2000, rot: 0 },
+  filaCra49: { model: 'fila_locales_cra49', fb: [57, 10, 20, 0xd3d3ce], far: 2000, rot: 0 },
   manhole: { model: 'alcantarilla', fb: [0.7, 0.02, 0.7, 0x2a2a2a, true], far: 90, rot: 0, shadow: false },
 };
 
