@@ -12,6 +12,7 @@ import { registerAssets } from './assetManifest.js';
 import { assets } from './assets.js';
 import { vehicleSpec } from '../sim/vehiclePhysics.js';
 import { VEHICLE_VARIANTS, BOX_COLORS } from '../sim/vehicleVariants.js';
+import { EMPRESAS } from '../sim/rutasBus.js';
 import { deckAt, groundHeight, terrainHeight } from '../sim/terrain.js';
 import { DoorRig, PUERTA, doorKit, doorMaterials } from './carDoors.js';
 
@@ -127,6 +128,12 @@ const MODEL_CFG = {
   policia: { model: 'suv', hBlend: 0.3, seat: { x: -0.21, z: 0.0, drop: 1.18 } },
   camioneta: { model: 'suv', hBlend: 0.3, seat: { x: -0.21, z: 0.0, drop: 1.18 } },
   buseta: { model: 'buseta', hBlend: 0.5, seat: { x: -0.24, z: -0.39, drop: 1.75 } },
+  // Buses de ruta (assets-src/vehiculos/buses.py): `letrero` = altura (m) del
+  // centro de la caja del letrero de ruta y `rotulo` = dónde va el nombre de la
+  // empresa en la franja blanca sobre las ventanas ({y, z, largo, alto}; en el
+  // remolque, zRemolque desde la tornamesa); el Metroplús trae su remolque.
+  bus_urbano: { model: 'bus_urbano', hBlend: 0.5, seat: { x: -0.3, z: -0.385, drop: 1.69 }, letrero: 2.765, rotulo: { y: 2.73, z: 0.6, largo: 2.6, alto: 0.34 } },
+  metroplus: { model: 'metroplus', hBlend: 0.5, seat: { x: -0.3, z: -0.394, drop: 2.04 }, letrero: 2.84, rotulo: { y: 2.875, z: 0.3, zRemolque: 3.4, largo: 2.6, alto: 0.3 }, remolque: true },
   // Moto: el faro y el stop se añaden como mallas (medidas ya escaladas).
   moto: { model: 'moto', uniform: true, seatAbs: { x: 0, y: 0.26, z: 0.2 }, headY: 0.9, headZ: 0.24, tailY: 0.72, tailZ: 0.08 },
   // Variantes (ver sim/vehicleVariants.js).
@@ -222,6 +229,32 @@ const tailMat = () => new THREE.MeshStandardMaterial({ color: 0x6a0000, emissive
 /** Material de calcomanía (se pinta encima de la carrocería sin z-fighting). */
 function decalMat(opts) {
   return new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...opts });
+}
+
+/** Nombre de la empresa en el costado del bus: cursiva gruesa con contorno (como se pintan en Medellín). */
+function rotuloTexture(text, color, borde) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+  let size = 110;
+  ctx.font = `italic bold ${size}px Georgia, "Times New Roman", serif`;
+  while (ctx.measureText(text).width > 960 && size > 40) {
+    size -= 4;
+    ctx.font = `italic bold ${size}px Georgia, "Times New Roman", serif`;
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = borde;
+  ctx.strokeText(text, 512, 84);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 512, 84);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
 
 /** Texto sobre fondo transparente para calcomanías (POLICÍA, etc.). */
@@ -601,7 +634,37 @@ function modelTemplate(type, variant = null) {
     }
   });
 
-  const tpl = { type, key, cfg, body, wheels, L, W, box, roofY, roofCenterZ, beltY, decals: [], sL };
+  // Remolque del articulado (nodo "remolque" con origen en la tornamesa): su
+  // carrocería y sus ruedas, con la misma escala; el juego lo gira (sync).
+  let remolque = null;
+  const remSrc = cfg.remolque ? root.getObjectByName('remolque') : null;
+  if (remSrc) {
+    const rb = new THREE.Group();
+    const rWheels = [];
+    for (const ch of remSrc.children) {
+      if (ch.name.startsWith('remolque_rueda')) {
+        const wb = new THREE.Box3().setFromObject(ch);
+        const r = (wb.max.y - wb.min.y) / 2;
+        const content = new THREE.Group();
+        for (const c of ch.children) content.add(c.clone(true));
+        content.scale.set(sW, ws, ws);
+        rWheels.push({ content, pos: new THREE.Vector3(ch.position.x * sW, r * ws, ch.position.z * sL) });
+      } else rb.add(ch.clone(true));
+    }
+    rb.scale.set(sW, sH, sL);
+    for (const g of [rb, ...rWheels.map((w) => w.content)]) {
+      g.traverse((o) => {
+        if (!o.isMesh) return;
+        const key = o.material.name;
+        if (MODEL_MATS[key]) o.material = withMaps(MODEL_MATS[key](), o.material, key);
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+    }
+    remolque = { body: rb, wheels: rWheels, pos: new THREE.Vector3(0, 0, remSrc.position.z * sL) };
+  }
+
+  const tpl = { type, key, cfg, body, wheels, L, W, box, roofY, roofCenterZ, beltY, decals: [], sL, remolque };
   const paintMeshes = [];
   body.traverse((o) => o.isMesh && o.material.name === 'pintura' && paintMeshes.push(o));
   // Calcomanía lateral (ambos costados) proyectada sobre la pintura.
@@ -646,6 +709,44 @@ function busStripes(tpl, color) {
     tpl.sideDecal(decalMat({ color, roughness: 0.3 }), tpl.stripeY[0], 0.2, tpl.L * 0.96, 0.2);
     tpl.sideDecal(decalMat({ color: 0xf7c600, roughness: 0.3 }), tpl.stripeY[1], 0.2, tpl.L * 0.96, 0.12);
     tpl.decals = saved;
+    return out;
+  });
+}
+
+/** Calcomanía a los dos costados sobre las mallas `meshes` (de `raiz`), a la altura y y a lo largo z. */
+function decalCostados(raiz, meshes, material, y, z, len, hgt, out) {
+  for (const side of [-1, 1]) {
+    const surf = hit(raiz, _v.set(side * 4, y, z), new THREE.Vector3(-side, 0, 0));
+    if (!surf) continue;
+    for (const m of meshes) {
+      const g = new DecalGeometry(m, new THREE.Vector3(surf.point.x, y, z), new THREE.Euler(0, (side * Math.PI) / 2, 0), new THREE.Vector3(len, hgt, 0.4));
+      if (g.attributes.position.count) out.push({ geometry: g, material });
+    }
+  }
+}
+
+/**
+ * Rótulos del costado de un bus de ruta (compartidos por modelo, ruta y
+ * pieza): el nombre de la empresa en la franja blanca sobre las ventanas,
+ * del color de la empresa, y el número de la ruta adelante; en el remolque
+ * del Metroplús (`remolque`), el nombre otra vez.
+ */
+function busRotulos(tpl, ruta, emp, remolque = false) {
+  const r = tpl.cfg.rotulo;
+  if (!r || !emp) return [];
+  return shared(`bus-rotulos-${tpl.key}-${ruta?.id}-${remolque ? 'r' : 'c'}`, () => {
+    const out = [];
+    const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+    const nombre = decalMat({ map: rotuloTexture(emp.nombre, hex(emp.colores[0]), '#111111') });
+    const raiz = remolque ? tpl.remolque.body : tpl.body;
+    raiz.updateMatrixWorld(true);
+    const blancas = [];
+    raiz.traverse((o) => o.isMesh && o.material.name === 'detalle' && blancas.push(o));
+    decalCostados(raiz, blancas, nombre, r.y, remolque ? r.zRemolque * tpl.sL : r.z, r.largo, r.alto, out);
+    if (!remolque && ruta?.numero && ruta.empresa !== 'metroplus') {
+      const num = decalMat({ map: labelTexture(`RUTA ${ruta.numero}`, '#111111') });
+      decalCostados(raiz, blancas, num, r.y, tpl.box.min.z + 1.3, 1.2, 0.3, out);
+    }
     return out;
   });
 }
@@ -831,8 +932,11 @@ export class VehicleView {
     let color = this.color;
     if (type === 'taxi') color = 0xf7c600;
     else if (type === 'policia') color = 0xf4f4f4;
-    else if (type === 'buseta') color = 0xf2f2f2;
-    else if (tpl.police) color = POLICE_MOTO_WHITE;
+    else if (type === 'buseta') {
+      // Bus de ruta: la pintura es el color de la empresa; la buseta es blanca con franjas.
+      const emp = EMPRESAS[opts.ruta?.empresa];
+      color = VEHICLE_VARIANTS[this.variant]?.ruta ? (emp?.colores[0] ?? 0x1d4e89) : 0xf2f2f2;
+    } else if (tpl.police) color = POLICE_MOTO_WHITE;
     else if (type === 'moto') color = opts.color ?? [0xd62828, 0x111111, 0x1d3557, 0xf2f2f2, 0x2a9d8f][Math.floor(Math.random() * 5)];
     this.color = color;
     const head = headMat();
@@ -862,7 +966,12 @@ export class VehicleView {
     this.tpl = tpl;
     this.bodyMesh = body;
     this.decalMeshes = [];
-    const decals = type === 'buseta' ? [...tpl.decals, ...busStripes(tpl, opts.color ?? [0x1d4e89, 0xd62828, 0x2a9d8f, 0xf4a261][Math.floor(Math.random() * 4)])] : tpl.decals;
+    let decals = tpl.decals;
+    if (type === 'buseta') {
+      const emp = EMPRESAS[opts.ruta?.empresa];
+      if (VEHICLE_VARIANTS[this.variant]?.ruta) decals = [...decals, ...busRotulos(tpl, opts.ruta, emp)];
+      else decals = [...decals, ...busStripes(tpl, emp?.colores[0] ?? opts.color ?? [0x1d4e89, 0xd62828, 0x2a9d8f, 0xf4a261][Math.floor(Math.random() * 4)])];
+    }
     for (const d of decals) {
       const m = new THREE.Mesh(d.geometry, d.material);
       m.receiveShadow = true;
@@ -880,21 +989,50 @@ export class VehicleView {
       this.wheels.push(spin);
       if (w.front) this.frontPivots.push(pivot);
     }
+    if (tpl.remolque) {
+      // Remolque del articulado: gira sobre la tornamesa (sync lee v.remolque.rel).
+      const g = new THREE.Group();
+      g.position.copy(tpl.remolque.pos);
+      const rb = tpl.remolque.body.clone(true);
+      rb.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.material.name === 'pintura') o.material = this.paint;
+        else if (o.material.name === 'stop') o.material = tail;
+      });
+      g.add(rb);
+      this.remWheels = [];
+      for (const w of tpl.remolque.wheels) {
+        const spin = new THREE.Group();
+        spin.position.copy(w.pos);
+        spin.add(w.content.clone(true));
+        g.add(spin);
+        this.remWheels.push(spin);
+      }
+      for (const d of busRotulos(tpl, opts.ruta, EMPRESAS[opts.ruta?.empresa], true)) {
+        const m = new THREE.Mesh(d.geometry, d.material);
+        m.receiveShadow = true;
+        g.add(m);
+      }
+      this.group.add(g);
+      this.remolque = g;
+    }
     if (type === 'taxi') this._taxiSign(tpl.roofY - 0.01, tpl.roofCenterZ);
     if (type === 'policia') this._sirenBar(tpl.roofY - 0.01, tpl.roofCenterZ, Math.min(1.2, tpl.W * 0.62));
     if (type === 'buseta') {
-      // Letrero de ruta sobre el parabrisas.
-      const y = tpl.roofY - 0.28;
+      // Letrero de ruta sobre el parabrisas (en los buses modelados, en su caja).
+      const y = tpl.cfg.letrero ?? tpl.roofY - 0.28;
+      const texto = opts.ruta?.letrero ?? 'ARANJUEZ - CENTRO';
       // Todas las busetas de la plantilla son iguales (misma malla, matrices y
       // materiales): el parabrisas se busca con la primera y se recuerda.
       if (!('destFront' in tpl)) tpl.destFront = hit(body, _v.set(0, y, tpl.box.min.z - 2), new THREE.Vector3(0, 0, 1))?.point.z ?? null;
       const front = tpl.destFront === null ? null : { point: { z: tpl.destFront } };
-      const destMat = shared('bus-dest', () => {
-        const t = textTexture('ARANJUEZ - CENTRO', { w: 1024, h: 128, bg: '#111111', fg: '#ffb000', font: 'bold 80px Arial', border: '#111111' });
+      const destMat = shared(`bus-dest-${texto}`, () => {
+        const t = textTexture(texto, { w: 1024, h: 128, bg: '#111111', fg: '#ffb000', font: 'bold 80px Arial', border: '#111111' });
         return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.6 });
       }).clone();
       const dest = new THREE.Mesh(shared('bus-dest-geo', () => new THREE.PlaneGeometry(1, 0.24)), destMat);
       dest.scale.x = tpl.W - 0.5;
+      if (tpl.cfg.letrero) dest.scale.y = 1.15;
       dest.position.set(0, y, (front ? front.point.z : tpl.box.min.z) - 0.02);
       dest.rotation.y = Math.PI;
       this.chassis.add(dest);
@@ -1110,6 +1248,10 @@ export class VehicleView {
     this._fitGround(v, dt);
     if (this.doorAnim) this._stepDoor(dt);
     for (const w of this.wheels) w.rotation.x = -v.wheelSpin;
+    if (this.remolque) {
+      this.remolque.rotation.y = v.remolque?.rel ?? 0;
+      for (const w of this.remWheels) w.rotation.x = -v.wheelSpin;
+    }
     const ride = this.group.userData.ride;
     if (ride) {
       // Para la postura del piloto (characterRig._rideMoto).

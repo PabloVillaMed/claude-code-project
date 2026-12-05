@@ -179,7 +179,8 @@ export function generateCity(seed = 4) {
   // no cambia el azar de la utilería; quita los carros que quedaban debajo de la rampa.
   addViaducto(city);
   // Nada de motos parqueadas sobre la estación del metro ni metidas en un edificio.
-  city.parkedVehicles = city.parkedVehicles.filter((v) => !city.inStation(v.x, v.z) && !city.collision.pointBlocked(v.x, v.z));
+  // (Ni en el carril del Metroplús: el articulado no las puede esquivar.)
+  city.parkedVehicles = city.parkedVehicles.filter((v) => !city.inStation(v.x, v.z) && !city.collision.pointBlocked(v.x, v.z) && !enCarrilMetroplus(city, v.x, v.z, 1.5));
   quitarTumbados(city);
   // Alumbrado al final (sim/alumbrado.js): lo de arriba se colocó con los
   // faroles en su sitio (mismo azar, mismas motos); aquí se quitan los que
@@ -1770,8 +1771,31 @@ const OSM_POIS = [
 function addProp(ctx, p) {
   // Nada de utilería sólida sobre la estación del metro.
   if (p.collider && ctx.city.inStation?.(p.x, p.z)) return null;
+  // Ni sobre el carril del Metroplús (sim/rutasBus.js): el articulado barre
+  // las curvas (la trompa se abre hacia afuera) y se quedaba trabado en una
+  // venta con sombrilla o en un árbol pegado al sardinel.
+  if (p.collider && enCarrilMetroplus(ctx.city, p.x, p.z, p.type === 'tree' ? 0.8 : 1.2)) return null;
   ctx.city.props.push(p);
   return p;
+}
+
+/** ¿(x, z) a menos de medio ancho + `margen` m del eje del carril del Metroplús? */
+const CARRILES = new WeakMap();
+function enCarrilMetroplus(city, x, z, margen) {
+  let carril = CARRILES.get(city);
+  if (!carril) {
+    carril = city.edges.filter((e) => e.name === 'Metroplús').flatMap((e) => e.pts.slice(1).map((b, i) => [e.pts[i][0], e.pts[i][1], b[0], b[1], e.width / 2]));
+    CARRILES.set(city, carril);
+  }
+  for (const [ax, az, bx, bz, hw] of carril) {
+    const r = hw + margen;
+    if (x < Math.min(ax, bx) - r || x > Math.max(ax, bx) + r || z < Math.min(az, bz) - r || z > Math.max(az, bz) + r) continue;
+    const vx = bx - ax;
+    const vz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
+    if (Math.hypot(x - ax - vx * t, z - az - vz * t) < r) return true;
+  }
+  return false;
 }
 
 /** Árboles repartidos dentro de un polígono (sin tapar vías ni casas). */
@@ -2574,6 +2598,7 @@ function addStreetLife(city, rng) {
     if (p.collider && blocked(p.x, p.z, r)) return null;
     if (onRoadCheck(p.x, p.z) && !p.onRoad) return null;
     if (city.inStation?.(p.x, p.z)) return null;
+    if (p.collider && enCarrilMetroplus(city, p.x, p.z, 1.2)) return null;
     city.props.push(p);
     added.push(p);
     return p;

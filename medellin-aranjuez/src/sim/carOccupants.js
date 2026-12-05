@@ -55,6 +55,9 @@ export const CABINAS = {
   suv_compacta: { belt: 1.08, roof: 1.57, gx: 0.75, ws: [1.12, -0.96, 1.48, -0.32], rw: [1.19, 2.0, 1.51, 1.73] },
   suv_mediana: { belt: 1.16, roof: 1.58, gx: 0.8, ws: [1.13, -1.06, 1.53, -0.27], rw: [1.2, 2.11, 1.46, 1.71] },
   buseta: { belt: 1.4, roof: 2.49, gx: 1.13, ws: [1.34, -3.72, 2.44, -3.08], rw: [1.74, 3.87, 2.53, 3.73] },
+  // Buses de ruta: medidas del guion de Blender (assets-src/vehiculos/buses.py).
+  bus_urbano: { belt: 1.4, roof: 3.0, gx: 1.25, ws: [0.95, -5.32, 2.55, -5.26], rw: [1.75, 5.3, 2.55, 5.3] },
+  metroplus: { belt: 1.45, roof: 3.05, gx: 1.275, ws: [0.9, -5.62, 2.65, -5.56], rw: [1.8, 5.6, 2.6, 5.6] },
 };
 // Variantes con el mismo modelo y las mismas medidas.
 CABINAS.taxi_pequeno = CABINAS.hatch_pequeno;

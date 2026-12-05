@@ -328,5 +328,33 @@
     "license": "CC-BY-4.0",
     "triangles": 14997,
     "bytes": 189500
+  },
+  "bus_urbano": {
+    "file": "models/vehiculos/bus_urbano.glb",
+    "use": "bus de las rutas del barrio (sim/rutasBus.js)",
+    "name": "Bus urbano de Medellín (piso alto, padrón)",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/vehiculos/bus_urbano.blend (script buses.py)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": 2524,
+    "bytes": 42452
+  },
+  "metroplus": {
+    "file": "models/vehiculos/metroplus.glb",
+    "use": "Metroplús articulado (cuerpo de adelante y remolque)",
+    "name": "Metroplús articulado",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/vehiculos/metroplus.blend (script buses.py)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": 3960,
+    "bytes": 62588
   }
 }

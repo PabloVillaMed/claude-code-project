@@ -14,7 +14,9 @@ import { Group } from 'three';
 import { POLICE_AI, POLICE_MOTO, PoliceDispatch, assignRoles, canSee, pickSpawnNode, planOfficerSearch, planPatrol, policeMotoVariant } from '../sim/policeAI.js';
 import { stepSirena } from '../sim/sirena.js';
 import { VehicleView } from '../render/vehicleMesh.js';
-import { pickVariant, randomPaint } from '../sim/vehicleVariants.js';
+import { VEHICLE_VARIANTS, pickVariant, randomPaint } from '../sim/vehicleVariants.js';
+import { ARTICULADOS, crearRemolque, pasoRemolque } from '../sim/articulado.js';
+import { BUS, RUTA, circuitoRuta, paradaAdelante, paradasRuta, rutaAlAzar } from '../sim/rutasBus.js';
 import { CharacterRig, randomLook } from '../render/characterRig.js';
 import { skipWhenHidden } from '../render/staticScene.js';
 import { walkStyle, walkSpeedScale, standingActivity, walkingActivity, speechGesture, idleVariant } from '../sim/animSelect.js';
@@ -25,6 +27,16 @@ import { looseInput } from '../sim/carOccupants.js';
 
 let nextId = 1;
 
+/** Vehículo dueño del punto que frena a `s` a `along` m (mismo criterio que obstacleAhead). */
+function quienBloquea(s, puntos, along) {
+  const fx = forwardX(s.heading);
+  const fz = forwardZ(s.heading);
+  for (const o of puntos) {
+    if (o.owner && Math.abs((o.x - s.x) * fx + (o.z - s.z) * fz - along) < 1e-6) return o.owner;
+  }
+  return null;
+}
+
 export class VehicleEntity {
   constructor(world, type, x, z, heading, opts = {}) {
     this.id = nextId++;
@@ -32,6 +44,12 @@ export class VehicleEntity {
     // Variante (modelo, medidas y motor) y color al azar según el tipo.
     const variant = opts.variant ?? pickVariant(type, world.rng.next, opts.kind ?? 'parked');
     this.state = createVehicleState(type, x, z, heading, groundHeight, variant);
+    // Articulado (Metroplús): el remolque se arrastra detrás (sim/articulado.js).
+    const art = VEHICLE_VARIANTS[this.state.variant]?.articulado;
+    if (art) this.state.remolque = crearRemolque(this.state, ARTICULADOS[art]);
+    // Bus de ruta (sim/rutasBus.js): su ruta y el estado de las paradas.
+    this.ruta = opts.ruta ?? null;
+    this.bus = this.ruta ? { espera: 0, ultima: null } : null;
     this.view = new VehicleView(type, { color: randomPaint(type, world.rng.next, this.state.variant), ...opts, variant: this.state.variant });
     world.scene.add(this.view.group);
     this.kind = opts.kind ?? 'parked';
@@ -295,12 +313,53 @@ export class World {
       if (d < minD || d > maxD) continue;
       if (this.vehicles.some((v) => dist2D(v.state.x, v.state.z, p.x, p.z) < 12)) continue;
       const vt = type ?? this._pickTrafficType();
+      // Las busetas y los buses del tráfico salen con una ruta (sim/rutasBus.js).
+      if (vt === 'buseta' && !type) return this.spawnRouteBus(px, pz, minD, maxD);
       // Busetas y camiones solo por las vías anchas.
       if (['buseta', 'camion', 'bus'].includes(vt) && e.width < 7.5) continue;
       const v = new VehicleEntity(this, vt, p.x, p.z, p.yaw, { kind: 'traffic', agent: { from, to, next: null } });
       v.state.vx = forwardX(p.yaw) * 8;
       v.state.vz = forwardZ(p.yaw) * 8;
       v.state.forwardSpeed = 8;
+      v.driver = 'npc';
+      v.setDriverRig(randomLook(this.rng));
+      this.vehicles.push(v);
+      return v;
+    }
+    return null;
+  }
+
+  /**
+   * Bus de una ruta (al azar según los pesos, o `ruta`) en un punto de su
+   * circuito entre minD y maxD m del jugador; sigue el circuito sin fin.
+   */
+  spawnRouteBus(px, pz, minD = 70, maxD = 200, ruta = null) {
+    ruta ??= rutaAlAzar(this.rng.next);
+    const path = circuitoRuta(this.graph, ruta);
+    if (!path || path.length < 3) return null;
+    for (let tries = 0; tries < 16; tries++) {
+      const i = Math.floor(this.rng.next() * (path.length - 1));
+      const from = path[i];
+      const to = path[i + 1];
+      const link = from !== to && this.graph.link(from, to);
+      if (!link) continue;
+      const e = this.graph.edges[link.edge];
+      if (e.viaducto || e.length < 16) continue;
+      const p = lanePoint(this.graph, from, to, 0.5);
+      const d = dist2D(p.x, p.z, px, pz);
+      if (d < minD || d > maxD) continue;
+      if (this.vehicles.some((v) => dist2D(v.state.x, v.state.z, p.x, p.z) < 18)) continue;
+      const metro = ruta.variante === 'metroplus';
+      const v = new VehicleEntity(this, 'buseta', p.x, p.z, p.yaw, {
+        kind: 'traffic',
+        variant: ruta.variante,
+        ruta,
+        cruise: metro ? BUS.cruceroMetroplus : BUS.crucero,
+        agent: { from, to, next: null, path, pi: i + 1, loop: true },
+      });
+      v.state.vx = forwardX(p.yaw) * 6;
+      v.state.vz = forwardZ(p.yaw) * 6;
+      v.state.forwardSpeed = 6;
       v.driver = 'npc';
       v.setDriverRig(randomLook(this.rng));
       this.vehicles.push(v);
@@ -423,6 +482,12 @@ export class World {
       this.spawnTimer = 0.4;
       const traffic = this.vehicles.filter((v) => v.kind === 'traffic').length;
       if (traffic < this.quality.traffic) this.spawnTraffic(px, pz);
+      // Un Metroplús por su corredor si el jugador anda cerca (cada ~4 s se intenta).
+      this.metroTimer = (this.metroTimer ?? 0) - 0.4;
+      if (this.metroTimer <= 0 && !this.vehicles.some((v) => v.ruta?.id === 'metroplus')) {
+        this.metroTimer = 4;
+        this.spawnRouteBus(px, pz, 90, 230, RUTA.metroplus);
+      }
       // Los habitantes de calle (game/streetLife.js) y las damas de compañía (game/companions.js) no cuentan en el cupo.
       const civ = this.peds.filter((p) => p.faction === 'civil' && !p.sim.fixed && !p.calle && !p.dama).length;
       if (civ < this.quality.peds) this.spawnPed(px, pz);
@@ -492,8 +557,36 @@ export class World {
       if (o === self) continue;
       if (Math.abs(o.state.x - x) > r || Math.abs(o.state.z - z) > r) continue;
       out.push(o.obbNow());
+      // El remolque del articulado también choca (una caja más).
+      if (o.state.remolque) out.push(o.state.remolque.obb);
     }
     return out;
+  }
+
+  /**
+   * Paradas de un bus de ruta: frena para dejar la puerta de adelante frente
+   * al paradero que viene a la derecha (el Metroplús, en sus estaciones),
+   * espera unos segundos y sigue. Devuelve el `blockedAhead` del piloto.
+   */
+  _paradaBus(v, blocked, dt) {
+    const b = v.bus;
+    const s = v.state;
+    if (b.ultima && dist2D(s.x, s.z, b.ultima.x, b.ultima.z) > BUS.olvido) b.ultima = null;
+    if (b.espera > 0) {
+      b.espera -= dt;
+      v.honk = 0;
+      return 0;
+    }
+    const metro = v.ruta.variante === 'metroplus';
+    const pa = paradaAdelante(s, paradasRuta(this.city, this.graph, v.ruta), b.ultima, metro);
+    if (!pa) return blocked;
+    // La puerta de adelante va ~4 m adelante del centro: se detiene con la parada ahí.
+    if (pa.along < 7 && Math.abs(s.forwardSpeed) < 1.2) {
+      b.espera = BUS.espera[0] + this.rng.next() * BUS.espera[1];
+      b.ultima = pa.p;
+      return 0;
+    }
+    return Math.min(blocked, pa.along + 0.5);
   }
 
   _updateVehicles(dt, player) {
@@ -512,11 +605,12 @@ export class World {
     const apOpts = (this._apOpts ??= { cruise: 0, blockedAhead: 0, rand: this.rng.next, dt: 0, target: undefined });
     const aheadList = (this._aheadList ??= []);
     const aheadPool = (this._aheadPool ??= []);
-    const ahead = (x, z, r) => {
-      const o = (aheadPool[aheadList.length] ??= { x: 0, z: 0, r: 0 });
+    const ahead = (x, z, r, owner = null) => {
+      const o = (aheadPool[aheadList.length] ??= { x: 0, z: 0, r: 0, owner: null });
       o.x = x;
       o.z = z;
       o.r = r;
+      o.owner = owner;
       aheadList.push(o);
     };
     for (const v of this.vehicles) {
@@ -531,7 +625,26 @@ export class World {
       } else if ((v.kind === 'traffic' || v.kind === 'police') && v.agent && !s.destroyed) {
         aheadList.length = 0;
         for (const o of this.vehicles) {
-          if (o !== v && Math.abs(o.state.x - s.x) < 20 && Math.abs(o.state.z - s.z) < 20) ahead(o.state.x, o.state.z, o.state.spec.width / 2 + 0.3);
+          if (o !== v && Math.abs(o.state.x - s.x) < 20 && Math.abs(o.state.z - s.z) < 20) {
+            const os = o.state;
+            const rr = os.spec.width / 2 + 0.3;
+            ahead(os.x, os.z, rr, o);
+            // Los largos (buses) también por la trompa y la cola: con solo
+            // el centro, un carro se le metía a la esquina del Metroplús.
+            const k = os.spec.length / 2 - os.spec.width / 2;
+            if (k > 1.5) {
+              const fx = forwardX(os.heading);
+              const fz = forwardZ(os.heading);
+              ahead(os.x + fx * k, os.z + fz * k, rr, o);
+              ahead(os.x - fx * k, os.z - fz * k, rr, o);
+            }
+            // El remolque del articulado: su centro y su eje.
+            const r = os.remolque;
+            if (r) {
+              ahead(r.obb.x, r.obb.z, r.obb.hx + 0.3, o);
+              ahead(r.ax, r.az, r.obb.hx + 0.3, o);
+            }
+          }
         }
         for (const p of this.peds) {
           if (p.alive && Math.abs(p.x - s.x) < 18 && Math.abs(p.z - s.z) < 18 && onRoad(p.x, p.z)) ahead(p.x, p.z, 0.5);
@@ -542,7 +655,7 @@ export class World {
         const blocked = nav?.mode === 'pursue' ? Infinity : obstacleAhead(s, aheadList, 14, s.spec.width / 2 + 0.2);
         const opts = apOpts;
         opts.cruise = v.panic > 0 ? 17 : v.cruise;
-        opts.blockedAhead = blocked;
+        opts.blockedAhead = v.bus && !nav ? this._paradaBus(v, blocked, dt) : blocked;
         opts.dt = dt;
         opts.target = undefined;
         if (nav) {
@@ -554,6 +667,14 @@ export class World {
         // Pitan si llevan rato bloqueados.
         if (blocked < 8 && Math.abs(s.forwardSpeed) < 0.5) v.honk += dt;
         else v.honk = 0;
+        v.bloqueador = blocked < 8 ? quienBloquea(s, aheadList, blocked) : null;
+        // Trabados uno contra otro (cada uno espera al otro, típico en una
+        // esquina con un bus que gira): el más liviano echa reversa.
+        const b = v.bloqueador;
+        if (v.honk > 3 && b?.bloqueador === v && b.honk > 3 && !nav && (s.spec.mass < b.state.spec.mass || (s.spec.mass === b.state.spec.mass && v.id < b.id))) {
+          v.agent.reverseTimer = 2.2;
+          v.honk = 0;
+        }
         // (Los cercanos también tumban postes y árboles: sim/destructibles.js.)
         stepVehicle(s, v.input, dt, far ? envFar : near(v));
       } else if (Math.abs(s.forwardSpeed) > 0.05 || Math.abs(s.lateralSpeed) > 0.05 || Math.abs(s.vx) + Math.abs(s.vz) > 0.05 || s.wheelie || (s.fallen && !s.fallSettled)) {
@@ -566,6 +687,7 @@ export class World {
         idle.handbrake = Math.abs(s.forwardSpeed) < 3;
         stepVehicle(s, idle, dt, near(v));
       }
+      if (s.remolque) pasoRemolque(s, s.remolque);
       // Daño -> fuego -> explosión.
       if (s.health <= 0 && v.burnTimer < 0 && !v.exploded) {
         v.burnTimer = 4.5;

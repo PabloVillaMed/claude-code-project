@@ -537,7 +537,21 @@ export function autopilot(graph, agent, v, opts, depth = 0) {
  */
 function chooseNext(graph, agent, opts, v) {
   const path = agent.path;
-  if (path) {
+  if (path && agent.pi !== undefined) {
+    // Circuito de bus (sim/rutasBus.js): índice propio, porque la ruta puede
+    // pasar dos veces por el mismo nodo; al final vuelve a empezar (loop).
+    let i = path[agent.pi] === agent.to ? agent.pi : path.indexOf(agent.to);
+    if (i >= 0) {
+      let j = i + 1;
+      if (j >= path.length && agent.loop) j = 1;
+      if (j < path.length) {
+        agent.pi = j;
+        return path[j];
+      }
+    }
+    // Se salió del circuito (lo empujaron a otra calle): sigue como el resto del tráfico.
+    agent.pi = undefined;
+  } else if (path) {
     const i = path.indexOf(agent.to);
     if (i >= 0 && i + 1 < path.length) return path[i + 1];
   }

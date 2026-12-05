@@ -153,6 +153,33 @@ export const VEHICLE_VARIANTS = {
   // ------------------------------------------------------------- servicio
   policia: { type: 'policia', model: 'suv', engine: 'camioneta', traffic: 1, parked: 1 },
   buseta: { type: 'buseta', model: 'buseta', engine: 'diesel', traffic: 1, parked: 1 },
+  // Buses de las rutas (sim/rutasBus.js), modelados en Blender
+  // (assets-src/vehiculos/buses.py). Las medidas son las del modelo (largo con
+  // los espejos, ancho de las ruedas ×1,06 y alto) para que quede a escala 1.
+  // Solo los saca el sistema de rutas (traffic 0): siempre con su letrero.
+  bus_urbano: {
+    type: 'buseta',
+    model: 'bus_urbano',
+    name: 'Bus urbano',
+    spec: { length: 11.17, width: 2.483, height: 3.14, mass: 11000, maxSpeed: 22, accel: 2.6, brake: 8, reverseMax: 4, steerMax: 0.55, wheelBase: 5.45, grip: 8, mu: 0.75, health: 6000 },
+    engine: 'diesel',
+    ruta: true,
+    traffic: 0,
+    parked: 0,
+  },
+  // Metroplús articulado: la física es la del cuerpo de adelante; el remolque
+  // lo arrastra sim/articulado.js.
+  metroplus: {
+    type: 'buseta',
+    model: 'metroplus',
+    name: 'Metroplús',
+    spec: { length: 11.68, width: 2.536, height: 3.49, mass: 16000, maxSpeed: 22, accel: 2.4, brake: 8, reverseMax: 3, steerMax: 0.55, wheelBase: 5.8, grip: 8, mu: 0.75, health: 8000 },
+    engine: 'diesel',
+    ruta: true,
+    articulado: 'metroplus',
+    traffic: 0,
+    parked: 0,
+  },
   // ------------------------------------------------------------- motos
   moto: { type: 'moto', model: 'moto', engine: 'moto4t', traffic: 4, parked: 4 },
   moto_2t: {
