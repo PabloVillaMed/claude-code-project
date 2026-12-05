@@ -463,6 +463,8 @@ export class FacadeBuilder {
       // (Vuelo real del catastro si lo trae; si no, el de siempre.)
       const depth = bal.depth ?? 0.95;
       fbox(G('trim'), bal.u0, bal.u1, bal.v - 0.14, bal.v + 0.03, 0, depth, trimColor);
+      // VIS-03: canto de la losa con gotero (un labio más claro que sobresale abajo).
+      fbox(G('trim'), bal.u0 - 0.03, bal.u1 + 0.03, bal.v - 0.17, bal.v - 0.09, depth - 0.03, depth + 0.03, lighten(trimColor, 1.08, 0.03));
       const hr = 1.0;
       // Barandas del levantamiento: vidrio, antepecho macizo o madera (con materas).
       if (bal.rail === 'vidrio' || bal.rail === 'macizo' || bal.rail === 'madera' || bal.rail === 'balaustres') {
@@ -470,9 +472,17 @@ export class FacadeBuilder {
         continue;
       }
       const dark = bal.railColor ?? [0.14, 0.15, 0.16];
-      fbox(G('detail'), bal.u0, bal.u1, bal.v + hr - 0.05, bal.v + hr, depth - 0.05, depth, dark);
-      fbox(G('detail'), bal.u0, bal.u0 + 0.05, bal.v + hr - 0.05, bal.v + hr, 0, depth, dark);
-      fbox(G('detail'), bal.u1 - 0.05, bal.u1, bal.v + hr - 0.05, bal.v + hr, 0, depth, dark);
+      // VIS-03: pasamanos grueso que vuela un poco, travesaño de abajo, parales
+      // en las esquinas y cada ~1,3 m (antes solo un listón de 5 cm y barras).
+      fbox(G('detail'), bal.u0 - 0.01, bal.u1 + 0.01, bal.v + hr - 0.06, bal.v + hr + 0.01, depth - 0.08, depth + 0.015, dark);
+      fbox(G('detail'), bal.u0 - 0.01, bal.u0 + 0.06, bal.v + hr - 0.06, bal.v + hr + 0.01, 0, depth, dark);
+      fbox(G('detail'), bal.u1 - 0.06, bal.u1 + 0.01, bal.v + hr - 0.06, bal.v + hr + 0.01, 0, depth, dark);
+      fbox(G('detail'), bal.u0, bal.u1, bal.v + 0.07, bal.v + 0.11, depth - 0.055, depth - 0.01, dark);
+      const np = Math.max(1, Math.round((bal.u1 - bal.u0) / 1.3));
+      for (let k = 0; k <= np; k++) {
+        const u = bal.u0 + ((bal.u1 - bal.u0 - 0.05) * k) / np;
+        fbox(G('detail'), u, u + 0.05, bal.v + 0.03, bal.v + hr - 0.05, depth - 0.06, depth - 0.005, dark);
+      }
       const bars = G('railingBars');
       const nb = Math.round((bal.u1 - bal.u0) / 0.25);
       fq(bars, bal.u0, bal.u1, bal.v + 0.03, bal.v + hr, depth - 0.03, [[0, 0], [nb, 0], [nb, 1], [0, 1]]);
