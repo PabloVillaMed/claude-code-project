@@ -525,6 +525,13 @@ export const RUN_LEAN = { from: 2.4, perMs: 0.02, max: 0.07, perAccel: 0.01, fwd
  * clips; los codos se cierran un poco hacia el cuerpo.
  */
 export const RUN_ARMS = { adelante: 0.3, cerrar: 0.08 };
+/**
+ * Empujón (no hay clip: por código, empujon()): el cuerpo se va hacia donde lo
+ * empujan (`inclina` rad), llega en `sube` s y vuelve oscilando (`frec` rad/s,
+ * `amort` 1/s); los brazos se abren para no caerse (`brazos` rad) y la
+ * cabeza se va un poco para atrás. Dura `dur` s.
+ */
+export const EMPUJON = { dur: 0.95, inclina: 0.26, sube: 0.09, frec: 10, amort: 4.2, brazos: 0.85, cabeza: 0.25 };
 
 // Nodos de la mezcla de locomoción: [ranura, velocidad en el juego (m/s)].
 const LOCO = [
@@ -1150,6 +1157,7 @@ export class SkinnedRig {
     this.body.position.y = d > 0.001 ? d * 0.13 : 0;
     if (st.bodyShift) this.body.position.z = st.bodyShift;
     else if (this.body.position.z) this.body.position.z = 0;
+    if (this.tamb) this._tambaleo(step, d);
 
     // ---------------------------------------------- capas por código
     const a = this.aimBlend;
@@ -1178,6 +1186,58 @@ export class SkinnedRig {
       if (!this.postLocal) this.root.updateMatrixWorld(true);
       this.post(this, step);
     }
+  }
+
+  /**
+   * Empujón: `adelante` y `derecha` (de −1 a 1) dicen hacia dónde lo empujan,
+   * en el marco del personaje; `fuerza` de 0 a 1 (EMPUJON).
+   */
+  empujon(adelante, derecha, fuerza = 1) {
+    const l = Math.hypot(adelante, derecha) || 1;
+    this.tamb = { t: 0, a: adelante / l, r: derecha / l, k: clamp(fuerza, 0, 1) };
+  }
+
+  /** ¿Se está tambaleando por un empujón? */
+  get tambaleando() {
+    return !!this.tamb;
+  }
+
+  _tambaleo(step, muerto) {
+    const T = this.tamb;
+    T.t += step;
+    if (T.t >= EMPUJON.dur || muerto > 0.01) {
+      this.tamb = null;
+      return;
+    }
+    const E = EMPUJON;
+    const t = T.t;
+    // Ida rápida y vuelta con un rebote que se apaga.
+    const s = t < E.sube ? Math.sin((t / E.sube) * (Math.PI / 2)) : Math.exp(-(t - E.sube) * E.amort) * Math.cos((t - E.sube) * E.frec);
+    const ang = E.inclina * T.k * s;
+    // Empujado por detrás (a > 0): se va adelante (x negativo); hacia su derecha: z negativo.
+    this.body.rotation.x -= T.a * ang;
+    this.body.rotation.z -= T.r * ang;
+    // Brazos abiertos para el equilibrio: suben rápido y bajan despacio.
+    const env = (t < 0.12 ? t / 0.12 : Math.exp(-(t - 0.12) * 3.2)) * T.k;
+    for (const side of ['L', 'R']) {
+      const b = this.bones[`Bip01_${side}_UpperArm`];
+      if (!b) continue;
+      const qp = _qa.identity();
+      for (let o = b.parent; o && o !== this.model; o = o.parent) qp.premultiply(o.quaternion);
+      const inv = _qb.copy(qp).invert();
+      // En el modelo la izquierda es +X: girando sobre +Z la mano izquierda sube hacia +X.
+      const lado = side === 'L' ? 1 : -1;
+      b.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(0, 0, 1).applyQuaternion(inv), E.brazos * env * lado));
+    }
+    // La cabeza, al revés del cuerpo (latigazo).
+    const h = this.bones.Bip01_Head;
+    if (h) {
+      const qp = _qa.identity();
+      for (let o = h.parent; o && o !== this.model; o = o.parent) qp.premultiply(o.quaternion);
+      const inv = _qb.copy(qp).invert();
+      h.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(1, 0, 0).applyQuaternion(inv), -T.a * E.cabeza * T.k * s));
+    }
+    this._poseDirty = true;
   }
 
   /** Gira los brazos hacia adelante (eje de los hombros) y los cierra un poco: RUN_ARMS. */

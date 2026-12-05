@@ -7,6 +7,7 @@ import { groundHeight, onRoad } from '../sim/terrain.js';
 import { createVehicleState, stepVehicle, vehicleObb, exitPoint, emptyDriveInput, standUpMoto } from '../sim/vehiclePhysics.js';
 import { RoadGraph, autopilot, lanePoint, obstacleAhead } from '../sim/roadNav.js';
 import { createPed, nearestBlock, stepPed, PED } from '../sim/pedAI.js';
+import { CHOQUE, choqueJugadorPeaton } from '../sim/choquePeaton.js';
 import { NAV_FRAME_MS, PedNav, buildPedGraph } from '../sim/pedNav.js';
 import { pointInPoly } from '../sim/geom2d.js';
 import { Group } from 'three';
@@ -678,6 +679,10 @@ export class World {
             s.z += (dz / l) * 1.2;
           }
         }
+        // El jugador a pie no atraviesa a la gente: la empuja (sim/choquePeaton.js).
+        if (p.empujeT > 0) p.empujeT -= dt;
+        if (s.desliz) this._deslizar(s, dt);
+        if (!down && !player.inVehicle && !player.dead && d < 1.5) this._choqueJugador(p, s, player);
       } else {
         p.deadTimer += dt;
       }
@@ -711,6 +716,37 @@ export class World {
         p.rig.animate(dt, st);
       }
     }
+  }
+
+  /** Separa al jugador del peatón p; con impulso, el peatón se tambalea y se desliza un paso. */
+  _choqueJugador(p, s, player) {
+    const ps = player.state;
+    const r = choqueJugadorPeaton(ps, s, !(p.empujeT > 0));
+    if (!r) return;
+    // Ni el uno ni el otro quedan metidos en una pared.
+    const a = this.city.collision.resolveCircle(s.x, s.z, PED.radius);
+    s.x = a.x;
+    s.z = a.z;
+    const b = this.city.collision.resolveCircle(ps.pos.x, ps.pos.z, PED.radius);
+    ps.pos.x = b.x;
+    ps.pos.z = b.z;
+    if (!r.empujon) return;
+    p.empujeT = CHOQUE.espera;
+    s.desliz = r.desliz;
+    p.rig?.empujon(r.empujon.adelante, r.empujon.derecha, r.empujon.fuerza);
+  }
+
+  /** Paso del empujado: se desliza y frena (sim/choquePeaton.js CHOQUE.desliz). */
+  _deslizar(s, dt) {
+    const D = s.desliz;
+    const k = Math.max(0, D.t) / CHOQUE.deslizT;
+    s.x += D.vx * k * dt;
+    s.z += D.vz * k * dt;
+    const r = this.city.collision.resolveCircle(s.x, s.z, PED.radius);
+    s.x = r.x;
+    s.z = r.z;
+    D.t -= dt;
+    if (D.t <= 0) s.desliz = null;
   }
 
   /**
