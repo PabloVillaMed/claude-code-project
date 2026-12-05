@@ -216,6 +216,68 @@ function correrAnillo(r, sign, d) {
   });
 }
 
+/** Lado (m) de las losas del terreno (splitByTile). */
+const TERRAIN_TILE = 600;
+
+/**
+ * Parte una geometría indexada en losas de `tile` m (por el centro de cada
+ * triángulo). Las losas comparten los atributos (la GPU los guarda una vez);
+ * cada una lleva su índice y su esfera (three ya no podría calcularla bien:
+ * computeBoundingSphere recorre todos los vértices, no solo los del índice).
+ */
+export function splitByTile(geo, tile) {
+  const P = geo.attributes.position.array;
+  const I = geo.index.array;
+  const buckets = new Map();
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3;
+    const b = I[t + 1] * 3;
+    const c = I[t + 2] * 3;
+    const k = `${Math.floor((P[a] + P[b] + P[c]) / (3 * tile))},${Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / (3 * tile))}`;
+    let e = buckets.get(k);
+    if (!e) buckets.set(k, (e = []));
+    e.push(I[t], I[t + 1], I[t + 2]);
+  }
+  if (buckets.size < 2) return [geo];
+  const out = [];
+  for (const list of buckets.values()) {
+    const g = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(geo.attributes)) g.setAttribute(name, attr);
+    const idx = Uint32Array.from(list);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (const i of idx) box.expandByPoint(v.fromArray(P, i * 3));
+    g.boundingBox = box;
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    out.push(g);
+  }
+  return out;
+}
+
+/** Lado (m) de las zonas de los árboles instanciados sin modelo y de los tanques de las azoteas. */
+const TREE_ZONE = 300;
+const TANK_ZONE = 600;
+
+/**
+ * Reparte `items` ({x, z}) en zonas de `zone` m: una InstancedMesh por zona
+ * y por parte ([geometría, material]). slots[i] = [mallas de su zona, casilla].
+ * El orden de los ítems no cambia (el generador aleatorio sigue igual). Así
+ * three descarta las zonas que no se ven y las que no tocan el mapa de sombras.
+ */
+function instancedZones(items, parts, zone = TREE_ZONE) {
+  const key = (it) => `${Math.floor(it.x / zone)},${Math.floor(it.z / zone)}`;
+  const count = new Map();
+  for (const it of items) count.set(key(it), (count.get(key(it)) ?? 0) + 1);
+  const zones = new Map();
+  for (const [k, n] of count) zones.set(k, { ims: parts.map(([g, mat]) => new THREE.InstancedMesh(g, mat, n)), next: 0 });
+  const slots = items.map((it) => {
+    const z = zones.get(key(it));
+    return [z.ims, z.next++];
+  });
+  return { slots, meshes: [...zones.values()].flatMap((z) => z.ims) };
+}
+
 export class CityRenderer {
   constructor(scene, city, tex, quality) {
     this.scene = scene;
@@ -396,7 +458,10 @@ export class CityRenderer {
     const cuts = this.cuts;
     const h = cuts?.count ? (x, z) => cuts.clamp(x, z, terrainHeight(x, z)) : terrainHeight;
     g.heightGrid(x0, z0, x1, z1, step, h, 8, col, null, tint);
-    this._mesh(g.build(), this.materials.terrain, { cast: false, name: 'terreno' });
+    // REN-01: en losas que comparten los vértices (sin costuras ni memoria de
+    // más): antes era una sola malla de medio millón de triángulos que se
+    // dibujaba entera aunque se viera una esquina.
+    for (const geo of splitByTile(g.build(), TERRAIN_TILE)) this._mesh(geo, this.materials.terrain, { cast: false, name: 'terreno' });
   }
 
   _backdrop() {
@@ -924,17 +989,22 @@ export class CityRenderer {
       const geo = new THREE.CylinderGeometry(0.7, 0.75, 1.3, 14);
       geo.translate(0, 0.65, 0);
       const mat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
-      const im = new THREE.InstancedMesh(geo, mat, tanks.length);
+      // REN-01: por zonas (eran 4 mil tanques en una malla que entraba entera a la sombra).
+      const zonas = instancedZones(tanks, [[geo, mat]], TANK_ZONE);
       const m = new THREE.Matrix4();
       const c = new THREE.Color();
       tanks.forEach((t, i) => {
+        const [[im], slot] = zonas.slots[i];
         m.makeTranslation(t.x, t.y, t.z);
-        im.setMatrixAt(i, m);
-        im.setColorAt(i, t.blue ? c.setRGB(0.1, 0.3, 0.65) : c.setRGB(0.07, 0.07, 0.08));
+        im.setMatrixAt(slot, m);
+        im.setColorAt(slot, t.blue ? c.setRGB(0.1, 0.3, 0.65) : c.setRGB(0.07, 0.07, 0.08));
       });
-      im.castShadow = true;
-      im.receiveShadow = true;
-      this.root.add(im);
+      for (const im of zonas.meshes) {
+        im.name = 'tanques';
+        im.castShadow = true;
+        im.receiveShadow = true;
+        this.root.add(im);
+      }
     }
     if (rebar.length) {
       const g = new THREE.BufferGeometry();
@@ -1018,27 +1088,32 @@ export class CityRenderer {
     trunkGeo.translate(0, 0.5, 0);
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.95 });
     const leafMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true, normalMap: this.tex.grass.normalMap, normalScale: new THREE.Vector2(2.5, 2.5) });
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, normal.length);
-    const canopies = new THREE.InstancedMesh(canopyGeo, leafMat, normal.length);
+    // REN-01: una malla por zona (antes una sola para todo el mapa, que entraba
+    // entera a la vista y al mapa de sombras en cada cuadro).
+    const zonas = instancedZones(normal, [
+      [trunkGeo, trunkMat],
+      [canopyGeo, leafMat],
+    ]);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
     const s = new THREE.Vector3();
     const c = new THREE.Color();
     normal.forEach((t, i) => {
+      const [[trunks, canopies], slot] = zonas.slots[i];
       const k = kinds[t.kind] ?? kinds.ficus;
       const sc = t.scale ?? 1;
       const y = terrainHeight(t.x, t.z) + (t.onBlock === false ? 0 : GRID.curb);
       const h = k.h * sc;
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rng.next() * 6.28);
       m.compose(v.set(t.x, y, t.z), q, s.set(sc * (k.r / 3), h * 0.7, sc * (k.r / 3)));
-      trunks.setMatrixAt(i, m);
+      trunks.setMatrixAt(slot, m);
       m.compose(v.set(t.x, y + h * 0.72, t.z), q, s.set(k.r * sc * 0.55, k.r * sc * 0.55, k.r * sc * 0.55));
-      canopies.setMatrixAt(i, m);
+      canopies.setMatrixAt(slot, m);
       const j = rng.range(0.85, 1.12);
-      canopies.setColorAt(i, c.setRGB(k.canopy[0] * j, k.canopy[1] * j, k.canopy[2] * j));
+      canopies.setColorAt(slot, c.setRGB(k.canopy[0] * j, k.canopy[1] * j, k.canopy[2] * j));
     });
-    for (const im of [trunks, canopies]) {
+    for (const im of zonas.meshes) {
       im.castShadow = true;
       im.receiveShadow = true;
       this.root.add(im);
@@ -1063,18 +1138,21 @@ export class CityRenderer {
       }
       const frondGeo = mergeGeos(fronds);
       frondGeo.computeVertexNormals();
-      const pt = new THREE.InstancedMesh(ptrunk, trunkMat, palms.length);
-      const pf = new THREE.InstancedMesh(frondGeo, new THREE.MeshStandardMaterial({ color: 0x3f6b2a, roughness: 0.8, side: THREE.DoubleSide }), palms.length);
+      const palmas = instancedZones(palms, [
+        [ptrunk, trunkMat],
+        [frondGeo, new THREE.MeshStandardMaterial({ color: 0x3f6b2a, roughness: 0.8, side: THREE.DoubleSide })],
+      ]);
       palms.forEach((t, i) => {
+        const [[pt, pf], slot] = palmas.slots[i];
         const y = terrainHeight(t.x, t.z) + GRID.curb;
         const h = 8 * (t.scale ?? 1);
         q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rng.next() * 6.28);
         m.compose(v.set(t.x, y, t.z), q, s.set(1, h, 1));
-        pt.setMatrixAt(i, m);
+        pt.setMatrixAt(slot, m);
         m.compose(v.set(t.x, y + h, t.z), q, s.set(1, 1, 1));
-        pf.setMatrixAt(i, m);
+        pf.setMatrixAt(slot, m);
       });
-      for (const im of [pt, pf]) {
+      for (const im of palmas.meshes) {
         im.castShadow = true;
         im.receiveShadow = true;
         this.root.add(im);

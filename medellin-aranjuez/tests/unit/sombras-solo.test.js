@@ -1,7 +1,8 @@
-// REN-01: copias de solo sombra en celdas chicas.
+// REN-01: copias de solo sombra en celdas chicas y terreno en losas.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { SHADOW_CELL, ShadowProxies, proxyable, showInShadowPassOnly } from '../../src/render/shadowProxies.js';
+import { splitByTile } from '../../src/render/cityRenderer.js';
 
 /** Malla de `n` x `n` cuadros de `step` m en el plano XZ (y = altura fija). */
 function grid(n, step, y = 0) {
@@ -80,3 +81,22 @@ describe('sombras solo en el mapa de sombras (REN-01)', () => {
   });
 });
 
+describe('terreno en losas (REN-01)', () => {
+  it('reparte todos los triángulos y comparte los atributos', () => {
+    const g = grid(30, 40); // 1200 m de lado: 2 x 2 losas de 600 m
+    const tiles = splitByTile(g, 600);
+    expect(tiles.length).toBe(4);
+    let tris = 0;
+    for (const t of tiles) {
+      expect(t.attributes.position).toBe(g.attributes.position);
+      expect(t.boundingSphere.radius).toBeLessThan(600);
+      tris += t.index.count / 3;
+    }
+    expect(tris).toBe(g.index.count / 3);
+  });
+
+  it('una sola losa: la misma geometría', () => {
+    const g = grid(4, 10);
+    expect(splitByTile(g, 600)).toEqual([g]);
+  });
+});
