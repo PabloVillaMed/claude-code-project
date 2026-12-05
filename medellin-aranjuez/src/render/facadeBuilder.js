@@ -699,7 +699,19 @@ export class FacadeBuilder {
     const sBot = bal ? L.floorH - 0.12 : o.v1 + 0.3;
     const sTop = bal ? L.floorH + 0.62 : Math.min(o.v1 + 1.05, L.floorH + 0.85);
     const sOff = bal ? bal.depth + 0.03 : 0.07;
-    fq(G('sign'), s0, s1, sBot, sTop, sOff, [[uvS[0], uvS[1]], [uvS[2], uvS[1]], [uvS[2], uvS[3]], [uvS[0], uvS[3]]]);
+    // VIS-08: el aviso es una caja con grosor (no un tablero suelto) y un marco
+    // que sobresale alrededor de la cara; el marco cambia de casa en casa
+    // (metal oscuro, blanco o aluminio), fijo por la posición.
+    const mh = ventanaHash(P(s0, sBot, 0.5));
+    const marco = mh < 0.45 ? [0.09, 0.09, 0.1] : mh < 0.75 ? [0.86, 0.86, 0.84] : [0.62, 0.64, 0.66];
+    const mb = 0.045;
+    const fondo = bal ? sOff - 0.06 : 0.0;
+    fbox(G('detail'), s0, s1, sBot, sTop, fondo, sOff - 0.004, marco.map((v) => v * 0.8));
+    fq(G('sign'), s0 + mb * 0.5, s1 - mb * 0.5, sBot + mb * 0.5, sTop - mb * 0.5, sOff, [[uvS[0], uvS[1]], [uvS[2], uvS[1]], [uvS[2], uvS[3]], [uvS[0], uvS[3]]]);
+    fbox(G('detail'), s0 - 0.01, s1 + 0.01, sTop - mb, sTop + 0.01, sOff - 0.01, sOff + 0.025, marco);
+    fbox(G('detail'), s0 - 0.01, s1 + 0.01, sBot - 0.01, sBot + mb, sOff - 0.01, sOff + 0.025, marco);
+    fbox(G('detail'), s0 - 0.01, s0 + mb, sBot, sTop, sOff - 0.01, sOff + 0.025, marco);
+    fbox(G('detail'), s1 - mb, s1 + 0.01, sBot, sTop, sOff - 0.01, sOff + 0.025, marco);
     if (!bal) fbox(G('detail'), s0, s1, sBot - 0.04, sBot, 0, 0.09, [0.2, 0.2, 0.2]);
     // Toldo de rayas (inclinado hacia la calle, con faldón al frente).
     if (shop.awning >= 0) {
