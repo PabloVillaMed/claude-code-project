@@ -20,6 +20,10 @@ import { ATLAS, BACK_M, INTERIOR_KINDS, LUZ_INTERIOR as LUZ, SIDE_M, interiorAtl
 import { proxyable } from './shadowProxies.js';
 
 const CHUNK = 360; // m por lado de cada trozo (menos llamadas de dibujo en el mapa grande)
+// Detalle y relieve (DETAIL, MID) solo se dibujan cerca: van en zonas más
+// chicas, así no entra un trozo de 360 m entero (ni a la vista ni al mapa de
+// sombras) por tener una esquina cerca de la cámara (REN-01).
+const NEAR = 120;
 // Utilería de adentro de los locales: celdas más chicas, que solo se dibujan
 // cerca (de lejos queda el cuarto pintado: fondo, paredes, piso y techo).
 const CELL = 80;
@@ -184,19 +188,28 @@ export class FacadeBuilder {
   }
 
   // ------------------------------------------------------------ utilidades
+  /**
+   * Trozo de la casa `b`: "i,j/n:k,l" (trozo grande / zona cercana del
+   * detalle). _g elige cuál según el material.
+   */
   _chunkOf(b) {
     const cx = (b.minX + b.maxX) / 2;
     const cz = (b.minZ + b.maxZ) / 2;
     const ci = Math.max(0, Math.floor((cx - MAP_MIN_X) / CHUNK));
     const cj = Math.max(0, Math.floor((cz - MAP_MIN_Z) / CHUNK));
+    const ni = Math.max(0, Math.floor((cx - MAP_MIN_X) / NEAR));
+    const nj = Math.max(0, Math.floor((cz - MAP_MIN_Z) / NEAR));
     const key = `${ci},${cj}`;
-    let c = this.chunks.get(key);
-    if (!c) this.chunks.set(key, (c = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, detail: [], mid: [] }));
-    c.minX = Math.min(c.minX, b.minX);
-    c.maxX = Math.max(c.maxX, b.maxX);
-    c.minZ = Math.min(c.minZ, b.minZ);
-    c.maxZ = Math.max(c.maxZ, b.maxZ);
-    return key;
+    const near = `n:${ni},${nj}`;
+    for (const k of [key, near]) {
+      let c = this.chunks.get(k);
+      if (!c) this.chunks.set(k, (c = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, detail: [], mid: [] }));
+      c.minX = Math.min(c.minX, b.minX);
+      c.maxX = Math.max(c.maxX, b.maxX);
+      c.minZ = Math.min(c.minZ, b.minZ);
+      c.maxZ = Math.max(c.maxZ, b.maxZ);
+    }
+    return `${key}/${near}`;
   }
 
   /** Celda de utilería de los locales que contiene el punto (x, z). */
@@ -212,6 +225,8 @@ export class FacadeBuilder {
   }
 
   _g(chunk, key) {
+    const slash = chunk.indexOf('/');
+    if (slash >= 0) chunk = DETAIL.has(key) || MID.has(key) ? chunk.slice(slash + 1) : chunk.slice(0, slash);
     const k = `${chunk}|${key}`;
     let g = this.groups.get(k);
     if (!g) this.groups.set(k, (g = new GeoBuilder()));
