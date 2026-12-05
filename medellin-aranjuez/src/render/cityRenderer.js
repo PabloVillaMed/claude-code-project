@@ -15,8 +15,8 @@ import { makeRng } from '../sim/rng.js';
 import { GRID, MAPA, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, RIVER, alturaVia, backdropHeight, deckAt, onRoad, terrainHeight } from '../sim/terrain.js';
 import { buildViaductoMesh } from './viaducto.js';
 import { faceFrame } from '../sim/facades.js';
-import { pointAlong, pointInPoly, polyArea } from '../sim/geom2d.js';
-import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polyBand, polylineFrames, polyWall, ribbon, simplifyRing } from './drape.js';
+import { distToPolyEdge, pointAlong, pointInPoly, polyArea } from '../sim/geom2d.js';
+import { densify, drapePolygon, drapeTris, lastValue, orientedQuad, polyBand, polylineFrames, polyWall, ribbon, simplifyClosed } from './drape.js';
 import { buildRoof, roofParapet } from './roofs.js';
 import { buildMetro } from './metro.js';
 import { applyGroundLights } from './groundLights.js';
@@ -43,10 +43,176 @@ export const BORDE_SIN_ESCALONES = 0.55;
 
 /** Borde de la manzana para dibujar (sin escalones), o el de siempre si algún lote se saldría. */
 export function bordeManzana(b, tol = BORDE_SIN_ESCALONES) {
-  const r = simplifyRing(b.curb, tol);
-  if (r.length === b.curb.length) return b.curb;
+  const r = simplifyClosed(b.curb, tol);
+  if (r === b.curb) return b.curb;
   for (const l of b.lots ?? []) for (const [x, z] of l) if (!pointInPoly(x, z, r)) return b.curb;
   return r;
+}
+
+/** ¿Se cruzan dos lados no vecinos del anillo? */
+function anilloSeCruza(r) {
+  const n = r.length;
+  const o = (p, q, s) => Math.sign((q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0]));
+  for (let i = 0; i < n; i++) {
+    const a = r[i];
+    const b = r[(i + 1) % n];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const c = r[j];
+      const d = r[(j + 1) % n];
+      if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Distancia del punto p al segmento a-b. */
+function distSeg(p, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1e-9)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+}
+
+/**
+ * Contorno de un lote para dibujar: sin la escalera de la rejilla (como el
+ * borde de la manzana). El andén y el patio usan el MISMO anillo, así no queda
+ * una raya escalonada ni rendijas entre los dos. Los huecos de los cuartos
+ * (locales) tienen que quedar adentro: si alguno se sale, se fijan los
+ * vértices del lado más cercano y se repite. Si algo sale mal (se sale del
+ * borde, se cruza o cambia el área más de 3 %), el lote de siempre.
+ */
+export function loteDibujo(l, huecos = [], borde = null, tol = BORDE_SIN_ESCALONES) {
+  const fijos = new Set();
+  let r = l;
+  for (let it = 0; ; it++) {
+    r = simplifyClosed(l, tol, fijos.size ? (_, i) => fijos.has(i) : null);
+    if (r === l) return l;
+    let malo = null;
+    for (const h of huecos) for (const p of h) if (!pointInPoly(p[0], p[1], r)) malo = p;
+    if (!malo) break;
+    if (it >= 12) return l;
+    let bi = 0;
+    let bd = Infinity;
+    for (let i = 0; i < l.length; i++) {
+      const d = distSeg(malo, l[i], l[(i + 1) % l.length]);
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    }
+    fijos.add(bi);
+    fijos.add((bi + 1) % l.length);
+  }
+  if (borde) for (const [x, z] of r) if (!pointInPoly(x, z, borde) && distToPolyEdge(x, z, borde) > 1e-6) return l;
+  if (anilloSeCruza(r)) return l;
+  const a0 = Math.abs(polyArea(l));
+  if (Math.abs(Math.abs(polyArea(r)) - a0) > 0.03 * a0) return l;
+  return r;
+}
+
+/**
+ * Contorno de las jardineras del parque para dibujar. La rejilla `es` (celdas
+ * de 1 m) da bordes en escalera donde la jardinera sigue una diagonal o la
+ * plazoleta redonda; aquí se sacan los anillos del borde de la rejilla, se toma
+ * el punto medio de cada lado de 1 m (la escalera queda en diagonal, las
+ * esquinas con un chaflán de medio metro) y se simplifica. Devuelve anillos en
+ * coordenadas del mundo, cada uno con `afuera` (signo para polyWall) y
+ * `hueco` (si es un hueco dentro de otra jardinera). La colisión sigue con
+ * las celdas.
+ */
+export function anillosJardinera(J, tol = 0.3) {
+  const { x0, z0, nx, nz, es } = J;
+  const isJ = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && es[j * nx + i] === 1;
+  // Lados del borde, dirigidos con la jardinera a la izquierda (en i, j).
+  const sale = new Map();
+  const key = (i, j) => j * (nx + 1) + i;
+  const add = (a, b) => {
+    const k = key(a[0], a[1]);
+    if (!sale.has(k)) sale.set(k, []);
+    sale.get(k).push(b);
+  };
+  let lados = 0;
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      if (!isJ(i, j)) continue;
+      if (!isJ(i, j - 1)) (add([i + 1, j], [i, j]), lados++);
+      if (!isJ(i + 1, j)) (add([i + 1, j + 1], [i + 1, j]), lados++);
+      if (!isJ(i, j + 1)) (add([i, j + 1], [i + 1, j + 1]), lados++);
+      if (!isJ(i - 1, j)) (add([i, j], [i, j + 1]), lados++);
+    }
+  }
+  const anillos = [];
+  let usados = 0;
+  for (const [k0, lista] of sale) {
+    while (lista.length) {
+      const ring = [[k0 % (nx + 1), Math.floor(k0 / (nx + 1))]];
+      let cur = ring[0];
+      let prev = null;
+      for (let guard = 0; guard <= lados; guard++) {
+        const out = sale.get(key(cur[0], cur[1]));
+        if (!out?.length) return null;
+        // En un vértice con dos salidas (celdas que se tocan en diagonal), girar
+        // hacia la jardinera: así los anillos no se cruzan.
+        let pick = 0;
+        if (out.length > 1 && prev) {
+          const dx = cur[0] - prev[0];
+          const dz = cur[1] - prev[1];
+          pick = out.findIndex((p) => (p[0] - cur[0]) * -dz + (p[1] - cur[1]) * dx > 0);
+          if (pick < 0) pick = 0;
+        }
+        const nxt = out.splice(pick, 1)[0];
+        usados++;
+        prev = cur;
+        cur = nxt;
+        if (cur[0] === ring[0][0] && cur[1] === ring[0][1]) break;
+        ring.push(cur);
+      }
+      if (ring.length < 4) continue;
+      // Puntos medios de cada lado de 1 m, en el mundo.
+      const n = ring.length;
+      const medios = ring.map((p, q) => [x0 + (p[0] + ring[(q + 1) % n][0]) / 2, z0 + (p[1] + ring[(q + 1) % n][1]) / 2]);
+      const r = simplifyClosed(medios, tol);
+      // Hacia dónde queda la jardinera: se prueba un punto al lado del primer lado.
+      const [ax, az] = r[0];
+      const [bx, bz] = r[1];
+      const l = Math.hypot(bx - ax, bz - az) || 1;
+      const px = (ax + bx) / 2 + ((bz - az) / l) * 0.3;
+      const pz = (az + bz) / 2 - ((bx - ax) / l) * 0.3;
+      const adentro = isJ(Math.floor(px - x0), Math.floor(pz - z0));
+      anillos.push({ r, afuera: adentro ? -1 : 1, area: polyArea(r) });
+    }
+  }
+  if (usados !== lados || !anillos.length) return null;
+  // Los anillos con el área del signo contrario al de la mayor son huecos.
+  const mayor = anillos.reduce((a, b) => (Math.abs(b.area) > Math.abs(a.area) ? b : a));
+  for (const a of anillos) a.hueco = Math.sign(a.area) !== Math.sign(mayor.area);
+  return anillos;
+}
+
+/** Anillo corrido `d` m hacia el lado `sign` (como polyWall), con inglete. */
+function correrAnillo(r, sign, d) {
+  const n = r.length;
+  const nx = [];
+  const nz = [];
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = r[i];
+    const [bx, bz] = r[(i + 1) % n];
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    nx.push(((bz - az) / l) * sign);
+    nz.push((-(bx - ax) / l) * sign);
+  }
+  return r.map(([x, z], i) => {
+    const j = (i - 1 + n) % n;
+    let mx = nx[i] + nx[j];
+    let mz = nz[i] + nz[j];
+    const ml = Math.hypot(mx, mz);
+    if (ml < 1e-6) return [x + nx[i] * d, z + nz[i] * d];
+    mx /= ml;
+    mz /= ml;
+    const k = Math.min(2.5, 1 / Math.max(0.2, mx * nx[i] + mz * nz[i]));
+    return [x + mx * k * d, z + mz * k * d];
+  });
 }
 
 export class CityRenderer {
@@ -375,17 +541,23 @@ export class CityRenderer {
     const tramosLosas = ZONAS.flatMap((z) => z.calle?.pavimento ?? []).filter((p) => p.via && p.bbox && /concreto/i.test(p.material));
     const deLosas = (e, [x, z]) => tramosLosas.some((p) => e.name === p.via && x >= p.bbox[0] && x <= p.bbox[1] && z >= p.bbox[2] && z <= p.bbox[3]);
     let hayLosas = false;
+    const esLosa = new Set();
     for (const e of all) {
       const hw = e.width / 2;
       const mid = e.pts[Math.floor(e.pts.length / 2)];
-      const ls = this.materials.losas && deLosas(e, mid);
+      // El material se decide en la mitad del tramo a lo largo (no en el vértice
+      // del medio, que en un tramo de dos puntos es la punta y puede caer fuera).
+      const centro = e.cum && e.length ? pointAlong(e.pts, e.cum, e.length / 2) : mid;
+      const ls = this.materials.losas && deLosas(e, [centro.x ?? centro[0], centro.z ?? centro[1]]);
+      if (ls) esLosa.add(e);
       hayLosas ||= ls;
       // En el viaducto, a la altura del tablero.
       const hv = e.viaducto ? ((h) => (x, z) => h(x, z) + lift)(alturaVia(e.pts)) : hf;
       ribbon((ls ? losas : g)(mid[0], mid[1]), e.pts, -hw, hw, hv, { step: 4, across: Math.max(1, Math.ceil(e.width / 4)), uv });
     }
-    if (hayLosas) losas.build(this.materials.losas, { cast: false, name: 'vias-losas' });
-    // Intersecciones: disco de asfalto que tapa las uniones.
+    // Intersecciones: disco de asfalto que tapa las uniones (de losas si todas
+    // las vías que llegan son de losas: el carril del Metroplús no lleva
+    // parches de asfalto en cada quiebre).
     const gi = this._chunked();
     for (const n of this.city.nodes) {
       if (n.links.length < 2) continue;
@@ -398,8 +570,10 @@ export class CityRenderer {
         tris.push([[n.x, n.z], [n.x + Math.cos(a0) * r, n.z + Math.sin(a0) * r], [n.x + Math.cos(a1) * r, n.z + Math.sin(a1) * r]]);
       }
       const sobre = n.links.every((l) => this.city.edges[l.edge].viaducto);
-      drapeTris(gi(n.x, n.z), tris, (x, z) => (sobre ? deckAt(x, z, 0)?.h ?? terrainHeight(x, z) : terrainHeight(x, z)) + lift + 0.004, { step: 3, uv: (x, z) => [x / 9, -z / 9] });
+      const deLosasTodo = hayLosas && n.links.every((l) => esLosa.has(this.city.edges[l.edge]));
+      drapeTris((deLosasTodo ? losas : gi)(n.x, n.z), tris, (x, z) => (sobre ? deckAt(x, z, 0)?.h ?? terrainHeight(x, z) : terrainHeight(x, z)) + lift + 0.004, { step: 3, uv: (x, z) => [x / 9, -z / 9] });
     }
+    if (hayLosas) losas.build(this.materials.losas, { cast: false, name: 'vias-losas' });
     g.build(this.materials.asphalt, { cast: false, name: 'vias' });
     gi.build(this.materials.asphaltPlain, { cast: false, name: 'intersecciones' });
     if (this.photo) this._roadMarkings();
@@ -504,20 +678,22 @@ export class CityRenderer {
         continue;
       }
       // Andén: el contorno menos los lotes; los lotes son patios de concreto.
-      drapePolygon(walk(b.cx, b.cz), borde, hf, { step: 5, simplify: 0.25, uv: (x, z) => [x / 4, -z / 4], ...adapt }, b.lots);
+      // Lotes sin escalones, compartidos por el andén (huecos) y los patios.
+      const huecos = b.lots.map((_, li) => this.cuts?.holes.get(`${b.id}:${li}`) ?? []);
+      const lotes = b.lots.map((l, li) => loteDibujo(l, huecos[li], borde));
+      drapePolygon(walk(b.cx, b.cz), borde, hf, { step: 5, uv: (x, z) => [x / 4, -z / 4], ...adapt }, lotes);
       const lotArea = b.lots.reduce((acc, l) => acc + Math.abs(polyArea(l)), 0);
       const coverage = (built.get(b.id) ?? 0) / Math.max(1, lotArea);
       for (let li = 0; li < b.lots.length; li++) {
-        const l = b.lots[li];
-        const [cx, cz] = l[Math.floor(l.length / 2)];
-        // Huecos bajo los cuartos de los locales (sin simplificar el contorno: no los corta).
-        const holes = this.cuts?.holes.get(`${b.id}:${li}`) ?? [];
-        const simp = holes.length ? 0 : 0.4;
+        const [cx, cz] = b.lots[li][Math.floor(b.lots[li].length / 2)];
+        const l = lotes[li];
+        // Huecos bajo los cuartos de los locales (loteDibujo los deja adentro).
+        const holes = huecos[li];
         // Colegios, salud y parques: lo que no es edificio es prado aunque la manzana esté construida.
         const isGreen = coverage < 0.35 || greenAreas.some((a) => (a.block === b || a.block === b.id || ['colegio', 'salud', 'parque'].includes(a.kind)) && pointInPoly(cx, cz, a.poly));
-        if (losas && b.piso === 'losas') drapePolygon(losas(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 4, -z / 4], ...adapt }, holes);
-        else if (isGreen) drapePolygon(green(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 10, -z / 10], ...adapt }, holes);
-        else drapePolygon(lots(b.cx, b.cz), l, hLot, { step: 8, simplify: simp, uv: (x, z) => [x / 3, -z / 3], color: [0.8, 0.78, 0.74], ...adapt }, holes);
+        if (losas && b.piso === 'losas') drapePolygon(losas(b.cx, b.cz), l, hLot, { step: 8, uv: (x, z) => [x / 4, -z / 4], ...adapt }, holes);
+        else if (isGreen) drapePolygon(green(b.cx, b.cz), l, hLot, { step: 8, uv: (x, z) => [x / 10, -z / 10], ...adapt }, holes);
+        else drapePolygon(lots(b.cx, b.cz), l, hLot, { step: 8, uv: (x, z) => [x / 3, -z / 3], color: [0.8, 0.78, 0.74], ...adapt }, holes);
       }
     }
     walk.build(this.materials.sidewalk, { cast: false, name: 'andenes' });
@@ -1002,6 +1178,26 @@ export class CityRenderer {
       const { x0, z0, nx, nz, es, celdas, alto, grueso, colores, cx, cz } = J;
       const cols = colores.map(rgb);
       const colorDe = (x, z) => cols[(x > cx ? 0 : 1) + (z > cz ? 1 : 0)] ?? cols[0];
+      // Contorno suavizado (sin la escalera de la rejilla de 1 m); si no sale, las celdas.
+      const anillos = anillosJardinera(J);
+      if (anillos) {
+        const h0 = hf(0);
+        const piso = (x, z) => h0(x, z) - 0.1;
+        const tope = (x, z) => h0(x, z) + alto;
+        const yt = (x, z) => h0(x, z) + alto - 0.06;
+        for (const A of anillos) {
+          const [mx, mz] = A.r.reduce((acc, [x, z]) => [acc[0] + x / A.r.length, acc[1] + z / A.r.length], [0, 0]);
+          const c = colorDe(mx, mz);
+          // Cara de afuera, tapa del murete y cara de adentro (hacia la tierra).
+          polyWall(muros, A.r, A.afuera, piso, tope, { step: 2, uvScale: 2, color: c });
+          polyBand(muros, A.r, -A.afuera, grueso, tope, { step: 2, color: c.map((v) => Math.min(1, v * 1.08)) });
+          polyWall(muros, correrAnillo(A.r, -A.afuera, grueso), -A.afuera, yt, tope, { step: 2, uvScale: 2, color: c.map((v) => v * 0.8) });
+          if (A.hueco) continue;
+          const huecos = anillos.filter((H) => H.hueco && pointInPoly(H.r[0][0], H.r[0][1], A.r)).map((H) => H.r);
+          drapePolygon(tierra, A.r, yt, { step: 1.5, uv: (x, z) => [x / 4, -z / 4], color: [0.42, 0.52, 0.3] }, huecos);
+        }
+        continue;
+      }
       const isJ = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && es[j * nx + i] === 1;
       for (const [i, j] of celdas) {
         const x = x0 + i;

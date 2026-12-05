@@ -235,6 +235,68 @@ export function simplifyRing(pts, tol) {
   return out.length >= 3 ? out : pts;
 }
 
+/**
+ * Simplifica un anillo CERRADO (Douglas-Peucker cíclico). simplifyRing fija los
+ * vértices 0 y n-1, que en un anillo son vecinos, y deja una muesca donde
+ * empieza; aquí las anclas son el vértice más lejano del centro y el más
+ * lejano de ese (dos esquinas de verdad), más los que `fijo(p, i)` pida
+ * conservar. Devuelve el mismo arreglo si no hay nada que quitar.
+ */
+export function simplifyClosed(pts, tol, fijo) {
+  const n = pts.length;
+  if (!tol || n < 8) return pts;
+  const keep = new Uint8Array(n);
+  let cx = 0;
+  let cz = 0;
+  for (const [x, z] of pts) {
+    cx += x;
+    cz += z;
+  }
+  const lejano = (px, pz) => {
+    let bi = 0;
+    let bd = -1;
+    for (let i = 0; i < n; i++) {
+      const d = (pts[i][0] - px) ** 2 + (pts[i][1] - pz) ** 2;
+      if (d > bd) {
+        bd = d;
+        bi = i;
+      }
+    }
+    return bi;
+  };
+  const a = lejano(cx / n, cz / n);
+  keep[a] = keep[lejano(pts[a][0], pts[a][1])] = 1;
+  if (fijo) for (let i = 0; i < n; i++) if (fijo(pts[i], i)) keep[i] = 1;
+  const P = (i) => pts[i % n];
+  const dp = (i0, i1) => {
+    const [ax, az] = P(i0);
+    const [bx, bz] = P(i1);
+    const dx = bx - ax;
+    const dz = bz - az;
+    const l = Math.hypot(dx, dz) || 1e-9;
+    let best = -1;
+    let bd = tol;
+    for (let i = i0 + 1; i < i1; i++) {
+      const p = P(i);
+      const d = Math.abs((p[0] - ax) * dz - (p[1] - az) * dx) / l;
+      if (d > bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    if (best >= 0) {
+      keep[best % n] = 1;
+      dp(i0, best);
+      dp(best, i1);
+    }
+  };
+  const anclas = [];
+  for (let i = 0; i < n; i++) if (keep[i]) anclas.push(i);
+  for (let k = 0; k < anclas.length; k++) dp(anclas[k], k + 1 < anclas.length ? anclas[k + 1] : anclas[0] + n);
+  const out = pts.filter((_, i) => keep[i]);
+  return out.length >= 3 && out.length < n ? out : pts;
+}
+
 /** Triangula un polígono (con huecos opcionales) y lo cuelga del terreno. */
 export function drapePolygon(g, poly, hf, opts = {}, holes = []) {
   if (!poly || poly.length < 3) return;
