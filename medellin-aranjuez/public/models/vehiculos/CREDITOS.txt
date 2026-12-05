@@ -92,3 +92,7 @@ moto_xr.glb (moto doble propósito 125): "Honda XR 125" por ISAACLAB (stevelamue
 scooter.glb (scooter): "honda-smart-dio-z4-2006-1" por PhotoCanon (AlexanderChen394)
   https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c
   This work is based on "honda-smart-dio-z4-2006-1" (https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c) by PhotoCanon (AlexanderChen394) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+bus_urbano.glb (bus de ruta) y metroplus.glb (Metroplús articulado): modelados
+  para este juego en Blender (assets-src/vehiculos/buses.py y sus .blend), sin
+  marcas ni logos; misma licencia que el juego (no CC BY como los de arriba).
