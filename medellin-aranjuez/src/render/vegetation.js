@@ -535,7 +535,15 @@ export function buildShrubs(r, shrubs) {
         const o = (i + 0.5) / n - 0.5;
         const x = p.x + Math.cos(rot) * o * len;
         const z = p.z - Math.sin(rot) * o * len;
-        set(sets.get(sp.model), x, y, z, rot, (len / n / lx) * 1.12, k, k * (p.depth ?? 1));
+        // Cada pedazo se apoya en el suelo de su propio tramo (el más bajo de
+        // sus puntas): con una sola altura, en las lomas las puntas volaban.
+        let yi = y;
+        if (p.y === undefined) {
+          const h = (len / n) / 2;
+          const base = p.onBlock === false ? 0 : GRID.curb;
+          yi = Math.min(terrainHeight(x, z), terrainHeight(x - Math.cos(rot) * h, z + Math.sin(rot) * h), terrainHeight(x + Math.cos(rot) * h, z - Math.sin(rot) * h)) + base - 0.04;
+        }
+        set(sets.get(sp.model), x, yi, z, rot, (len / n / lx) * 1.12, k, k * (p.depth ?? 1));
       }
       continue;
     }
