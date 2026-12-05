@@ -146,6 +146,7 @@ const _q2 = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
+const _ejeZ = new THREE.Vector3(0, 0, 1);
 
 /**
  * Trozo con nivel de detalle POR INSTANCIA: cada árbol/poste elige su versión
@@ -748,6 +749,24 @@ function buildFixedProps(r, byType) {
   }
 }
 
+/**
+ * Zócalo de concreto bajo el andén de la estación del Metroplús: la calle
+ * también baja de lado (hacia el carril del bus), y sin él quedaba una
+ * rendija bajo el andén, como si flotara. Va de la base del modelo hacia
+ * abajo (lo que queda bajo tierra no se ve).
+ */
+function zocaloEstacion(r, p) {
+  const g = new THREE.BoxGeometry(48.1, 1.6, 4.3);
+  g.translate(0, -0.78, 0.015);
+  const mat = (r._matZocalo ??= new THREE.MeshStandardMaterial({ color: 0x8e8b85, roughness: 0.9 }));
+  const m = new THREE.Mesh(g, mat);
+  m.name = 'estacion-zocalo';
+  m.position.set(p.x, p.y, p.z);
+  m.quaternion.setFromAxisAngle(_up, p.rot ?? 0).multiply(_q2.setFromAxisAngle(_ejeZ, p.pitch ?? 0));
+  m.receiveShadow = true;
+  r.root.add(m);
+}
+
 /** Tipos de SMALL que guardan su instancia (para moverla después). */
 const CON_INSTANCIA = new Set(['trashbag', 'jardinera', 'hydrant']);
 
@@ -784,7 +803,10 @@ function buildSmallProps(r, byType) {
         for (let k = 0; k < (p.stack ?? 1); k++) set.add(p.x, y + k * h * 0.98, p.z, p.rot + (k % 2) * 0.08, s);
         continue;
       }
-      set.add(p.x, y, p.z, (p.rot ?? 0) + cfg.rot, s, s, s, p.color ? col.set(p.color) : null, null, CON_INSTANCIA.has(type) ? p : null);
+      // Inclinado a lo largo (la estación del Metroplús sigue la pendiente de la calle).
+      const q = p.pitch ? _q.setFromAxisAngle(_up, (p.rot ?? 0) + cfg.rot).multiply(_q2.setFromAxisAngle(_ejeZ, p.pitch)) : null;
+      set.add(p.x, y, p.z, (p.rot ?? 0) + cfg.rot, s, s, s, p.color ? col.set(p.color) : null, q, CON_INSTANCIA.has(type) ? p : null);
+      if (type === 'estacionMetroplus') zocaloEstacion(r, p);
     }
     set.build(r.root, lodChunks);
   }

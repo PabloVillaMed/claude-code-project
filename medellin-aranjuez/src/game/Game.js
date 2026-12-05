@@ -11,7 +11,7 @@ const LOD_JUGADOR = [[Infinity, 1]];
 import { dist2D } from '../sim/math.js';
 import { circleVsObb } from '../sim/collision.js';
 import { createPlayerState, stepPlayer } from '../sim/playerController.js';
-import { stepVehicle, exitPoint, speedKmh, VEHICLE_TYPES, CRASH, crashOtherDamage, crashOnDriver, standUpMoto, startMotoFall } from '../sim/vehiclePhysics.js';
+import { stepVehicle, exitPoint, speedKmh, VEHICLE_TYPES, CRASH, crashOtherDamage, crashOnDriver, standUpMoto, startMotoFall, empujarVehiculo } from '../sim/vehiclePhysics.js';
 import { VEHICLE_VARIANTS, defaultVariant, isPoliceVehicle } from '../sim/vehicleVariants.js';
 import { Inventory, WEAPONS, WEAPON_BY_ID, giveStartingKit } from '../sim/weapons.js';
 import { WantedSystem } from '../sim/wanted.js';
@@ -1342,8 +1342,8 @@ export class Game {
         if (d < (o.state.spec.length + s.spec.length) / 2 + 0.3) {
           const k = (s.spec.mass / (s.spec.mass + o.state.spec.mass)) * prevSpeed * 0.6;
           const l = d || 1;
-          o.state.vx += ((o.state.x - s.x) / l) * k;
-          o.state.vz += ((o.state.z - s.z) / l) * k;
+          // (Una moto parqueada se cae: sim/vehiclePhysics.js empujarVehiculo.)
+          empujarVehiculo(o.state, (o.state.x - s.x) / l, (o.state.z - s.z) / l, k, !o.driver);
           o.state.health -= crashOtherDamage(impact);
           o.lastHitBy = 'player';
           if (o.driver === 'npc') o.panic = 10;

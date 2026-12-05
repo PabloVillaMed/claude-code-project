@@ -134,27 +134,30 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // VIS-04: los árboles de andén guardan el giro del sardinel (`alcorque`, para
 // dibujar su cuadro de concreto): cambia solo la utilería (los mismos árboles en
 // el mismo sitio, con un campo más); la colisión y lo demás siguen iguales.
+// Estación del Metroplús (5 dic): se asienta en la loma (altura e inclinación)
+// y su colisión es por partes (andén caminable, paredes, taquilla y barandas):
+// cambian la utilería y la colisión; lo demás sigue igual.
 const EXPECTED = {
   4: {
-    all: '749254bb400ddee2',
+    all: '65a937ae59591544',
     counts: [16572, 20597, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: '75947292fe3612d3',
+    props: '76c8d0754db104a9',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
-    collision: '690a3c0d3b392ee5',
+    collision: 'a4a35051a73a5363',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'ec74cc19de2b4465',
+    all: 'cbf700df76523d59',
     counts: [16565, 21052, 255],
     buildings: '086917a2829d41eb',
-    props: '92a8fdb86e7de624',
+    props: 'cfab7717e83bf7be',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',
-    collision: '87d451897be87efa',
+    collision: 'fe619f5b96ee05cb',
     metro: '8ef5eeef08119bb0',
   },
 };
