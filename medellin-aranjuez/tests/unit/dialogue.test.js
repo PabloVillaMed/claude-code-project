@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { LINES, VOICES, CIVIL_VOICES, VENDOR_KINDS, CONVERSATIONS, voiceFile } from '../../src/game/dialogueLines.js';
-import { LinePicker, Cooldowns, Emitter, hashId, voiceForPed, inHours, voiceGain, estimateSeconds } from '../../src/game/dialogue.js';
+import { LinePicker, Cooldowns, Emitter, hashId, voiceForPed, inHours, voiceGain, estimateSeconds, Dialogue, POLICIA_VE } from '../../src/game/dialogue.js';
 
 /** Aleatorio con semilla (mulberry32). */
 function rng(seed) {
@@ -179,5 +179,32 @@ describe('voces y utilidades', () => {
     e.emit('shot', { x: 2 });
     console.error = err;
     expect(got).toEqual([1]);
+  });
+});
+
+describe('policía: solo grita si ve al jugador (UI-02)', () => {
+  /** Juego mínimo: un agente a `d` m del jugador; `pared` corta la línea de vista. */
+  function escena(d, pared) {
+    const dichos = [];
+    const game = {
+      player: { x: 0, y: 0, z: 0, aiming: false, inventory: null },
+      wanted: { sinceSeen: 0 },
+      combat: { lineOfSight: () => !pared },
+      world: { peds: [] },
+    };
+    const dl = new Dialogue(game);
+    dl.speak = (q, cat) => (dichos.push(cat), true);
+    dl._nearestUnit = () => null;
+    const cop = { faction: 'police', alive: true, x: d, z: 0 };
+    return { dl, game, cop, dichos };
+  }
+
+  it('a 20 m y con vista libre le grita; detrás de una pared o a 40 m, no', () => {
+    for (const [d, pared, espera] of [[20, false, true], [20, true, false], [40, false, false]]) {
+      const { dl, game, cop, dichos } = escena(d, pared);
+      dl._police([cop], game.player, 1);
+      expect(dichos.some((c) => ['policia_alto', 'policia_arma', 'policia_rodeo'].includes(c)), `${d} m, pared ${pared}`).toBe(espera);
+      expect(POLICIA_VE).toBe(30);
+    }
   });
 });

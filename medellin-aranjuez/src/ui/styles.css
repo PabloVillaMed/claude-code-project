@@ -84,6 +84,37 @@ body {
   letter-spacing: 0.02em;
 }
 
+/* Suma junto a su contador (hud.delta): a la izquierda, sin mover el contador (top y right los pone hud.js). */
+.hud-delta {
+  position: absolute;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-weight: 600;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.hud-delta.money {
+  font-size: 1.3em;
+  color: #32c36c;
+}
+
+.hud-delta.ammo {
+  font-size: 1.15em;
+  color: #f2d27a;
+}
+
+.hud-delta.vivo {
+  animation: delta-in 1.8s ease-out forwards;
+}
+
+@keyframes delta-in {
+  0% { opacity: 0; transform: translate(0.6em, -50%); }
+  12% { opacity: 1; transform: translate(0, -50%); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 #money.bump {
   animation: bump 0.35s ease-out;
 }

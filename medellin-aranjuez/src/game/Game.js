@@ -671,7 +671,7 @@ export class Game {
     if (n > 0) {
       this.audio.ui('money');
       this.hud.bumpMoney();
-      this.hud.toast(`<span style="color:#32c36c">+$${n.toLocaleString('es-CO')}</span>`);
+      this.hud.delta('money', n);
     }
   }
 
@@ -853,12 +853,12 @@ export class Game {
     if (this.companions.locked) a = this.companions.mask(a);
     if (a.camera) {
       this.camRig.cycleZoom();
-      if (this.player.inVehicle) this.hud.toast(`Cámara: ${{ cerca: 'cerca', lejos: 'lejos', capo: this.player.vehicle.type === 'moto' ? 'sobre el hombro' : 'capó' }[this.camRig.vehicleViewName]}`, 1.2);
-      else this.hud.toast(`Cámara: ${{ normal: 'normal', lejos: 'lejos', cerca: 'cerca', primera: 'primera persona' }[this.camRig.footViewName]}`, 1.2);
+      if (this.player.inVehicle) this.hud.toast(`Cámara: ${{ cerca: 'cerca', lejos: 'lejos', capo: this.player.vehicle.type === 'moto' ? 'sobre el hombro' : 'capó' }[this.camRig.vehicleViewName]}`, 1.2, 'camara');
+      else this.hud.toast(`Cámara: ${{ normal: 'normal', lejos: 'lejos', cerca: 'cerca', primera: 'primera persona' }[this.camRig.footViewName]}`, 1.2, 'camara');
     }
     if (a.shoulder && !this.player.inVehicle) {
       this.camRig.swapShoulder();
-      this.hud.toast(`Cámara: hombro ${this.camRig.side > 0 ? 'derecho' : 'izquierdo'}`, 1.2);
+      this.hud.toast(`Cámara: hombro ${this.camRig.side > 0 ? 'derecho' : 'izquierdo'}`, 1.2, 'camara');
     }
 
     // Rueda de armas.
