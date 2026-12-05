@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { generateCity } from '../sim/cityLayout.js';
 import { groundHeight } from '../sim/terrain.js';
 import { piezasCamara } from '../sim/piezasCamara.js';
+
+/** El jugador se anima en todos los cuadros (characterRig ANIM_LOD). */
+const LOD_JUGADOR = [[Infinity, 1]];
 import { dist2D } from '../sim/math.js';
 import { circleVsObb } from '../sim/collision.js';
 import { createPlayerState, stepPlayer } from '../sim/playerController.js';
@@ -1205,6 +1208,10 @@ export class Game {
       aimPitch: this.camRig.pitch,
       style: playerStyle(p.health), // herido: cojea
       fidget: true, // quieto un rato: mira alrededor, se rasca, bosteza...
+      // El jugador, cada cuadro: viewDist es de la última cámara que lo dibujó
+      // (no siempre la de juego) y, saltándose cuadros, lo que fpArms pone
+      // encima de la pose (dedos cerrados, giro del torso) se acumulaba (FP-03).
+      lod: LOD_JUGADOR,
     });
 
     // Subirse a un vehículo.

@@ -105,6 +105,8 @@ export const FP_RETRACT_BACK = 0.16;
 export const FP_RETRACT_TILT = 0.95;
 /** Puños: cuánto se cierran los dedos (rad por falange) en primera persona. */
 export const FP_FIST_CURL = 1.25;
+/** Doblez de cada falange (rad) antes de cerrar la mano: la del clip de reposo (_curl). */
+export const FP_DEDO_BASE = 0.3;
 /**
  * Primera persona: ranuras de la ropa (sim/ropa.js) que, además de la cabeza
  * y lo que va en ella, no se dibujan para la cámara (sí dan sombra). Vacía:
@@ -1727,17 +1729,34 @@ export class SkinnedRig {
     this._curl('L', !armed || id === 'machete' ? FP_FIST_CURL : 0.7);
   }
 
-  /** Cierra los dedos de una mano (`side` 'R' o 'L') `amt` rad por falange. */
+  /**
+   * Cierra los dedos de una mano (`side` 'R' o 'L'): cada falange queda
+   * doblada FP_DEDO_BASE + `amt` rad (× 0,8 la de la base), sin importar cómo
+   * los traiga el clip (FP-03: trotando, el clip ya los doblaba y, sumando
+   * encima, cada dedo pasaba del puño y quedaba abierto, como señalando). El
+   * pulgar, desde la pose del clip (animPose): llamado dos veces sin animar
+   * en medio, no se suma.
+   */
   _curl(side, amt) {
     const B = this.bones;
+    this._poseIdx ??= new Map(this.poseBones.map((b, i) => [b, i]));
+    const e = (this._curlE ??= new THREE.Euler());
     for (let f = 1; f <= 4; f++) {
       for (const k of ['', '1', '2']) {
         const b = B[`Bip01_${side}_Finger${f}${k}`];
-        if (b) b.rotateZ(amt * (k === '' ? 0.8 : 1));
+        if (!b) continue;
+        // (Se conserva cuánto se abren los dedos hacia los lados: x e y.)
+        e.setFromQuaternion(b.quaternion, 'XYZ');
+        e.z = FP_DEDO_BASE + amt * (k === '' ? 0.8 : 1);
+        b.quaternion.setFromEuler(e);
       }
     }
     const th = B[`Bip01_${side}_Finger01`];
-    if (th) th.rotateZ(amt * 0.3);
+    if (th) {
+      const i = this._poseIdx.get(th);
+      if (i !== undefined) th.quaternion.copy(this.animPose[i]);
+      th.rotateZ(amt * 0.3);
+    }
     this.bones[`Bip01_${side}_Hand`]?.updateMatrixWorld(true);
   }
 
