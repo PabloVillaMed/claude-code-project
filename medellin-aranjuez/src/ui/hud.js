@@ -441,13 +441,56 @@ export class Hud {
     }
   }
 
-  toast(msg, time = 2.2) {
-    const d = document.createElement('div');
-    d.className = 'toast';
+  /**
+   * Aviso corto arriba al centro. Con `key`, reemplaza al aviso vivo de la
+   * misma clave en vez de apilarse (UI-01: «Cámara: …» al cambiar varias veces).
+   */
+  toast(msg, time = 2.2, key = null) {
+    let d = key ? [...this.toasts.children].find((c) => c.dataset.key === key) : null;
+    if (d) {
+      clearTimeout(d._t);
+      d.style.animation = 'none';
+      void d.offsetWidth;
+      d.style.animation = '';
+    } else {
+      d = document.createElement('div');
+      d.className = 'toast';
+      if (key) d.dataset.key = key;
+      this.toasts.appendChild(d);
+    }
     d.innerHTML = msg;
-    this.toasts.appendChild(d);
     while (this.toasts.children.length > 4) this.toasts.firstChild.remove();
-    setTimeout(() => d.remove(), time * 1000);
+    d._t = setTimeout(() => d.remove(), time * 1000);
+  }
+
+  /**
+   * Suma junto a su contador, arriba a la derecha (UI-01): `kind` 'money'
+   * (al lado de la plata) o 'ammo' (al lado del arma). Varias seguidas se
+   * acumulan en una sola cifra.
+   */
+  delta(kind, n, time = 1.8) {
+    // Cuelga de #top-right (el texto de #money se reescribe cada cuadro y se
+    // llevaría lo que tenga adentro), a la izquierda del contador y a su altura.
+    const host = $(kind === 'money' ? 'money' : 'weapon-box');
+    const box = $('top-right');
+    if (!host || !box || !n) return;
+    let d = box.querySelector(`:scope > .hud-delta.${kind}`);
+    if (d) clearTimeout(d._t);
+    else {
+      d = document.createElement('div');
+      d.className = `hud-delta ${kind}`;
+      d._n = 0;
+      box.appendChild(d);
+    }
+    d.style.top = `${host.offsetTop + host.offsetHeight / 2}px`;
+    d.style.right = `calc(${box.offsetWidth - host.offsetLeft}px + 0.6em)`;
+    d._n += n;
+    const v = Math.abs(d._n).toLocaleString('es-CO');
+    d.textContent = kind === 'money' ? `${d._n < 0 ? '−' : '+'}$${v}` : `+${v} balas`;
+    d.classList.remove('vivo');
+    void d.offsetWidth;
+    d.classList.add('vivo');
+    d._t = setTimeout(() => d.remove(), time * 1000);
   }
 
   big(title, sub = '', cls = 'gold', time = 3) {

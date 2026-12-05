@@ -292,7 +292,7 @@ export class Pickups {
           g.hud.toast(`Recogiste: ${WEAPONS.find((w) => w.id === id).name}`);
         } else {
           inv.addAmmo(id, it.amount);
-          g.hud.toast(`+${it.amount} balas`);
+          g.hud.delta('ammo', it.amount);
         }
         g.audio.ui('ok');
         return true;
