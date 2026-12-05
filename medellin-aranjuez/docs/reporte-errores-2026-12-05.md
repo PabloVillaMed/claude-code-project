@@ -19,7 +19,7 @@ calidad Media, resolución al 50 %). Los tiempos son del clip.
 | CAM-03 | Corregido | La cámara del carro quedaba dentro de las copas de los árboles (1:30 y 2:04). Ahora las hojas que quedan entre la cámara y lo que sigue (el jugador o su vehículo) se borran con una trama de puntos, en un tubo de 2 m alrededor de la línea de vista (1,1 m a pie) que se angosta hacia la cámara. El resto del árbol y su sombra no cambian; en primera persona no actúa. Está en `render/vegetation.js` (`HUECO_COPA`, `HUECO_RADIO`) y lo actualiza `game/Game.js` en cada cuadro. La prueba es `tests/unit/hueco-copa.test.js`. |
 | NOC-01 | No es error | Visto a resolución completa (2:05 a 2:07): las manchas negras son bolsas de basura negras sobre el andén y ramas bajas del árbol. |
 | VIS-05 | Ya resuelto | En el clip (2:00 a 2:22) y en capturas nuevas a las 21:30, calidad Media, la noche se ve pareja: el andén bajo el farol no se quema y lo oscuro se lee. Lo arreglaron los cambios de luz del lote D (LUZ-01 a LUZ-04). |
-| REN-01 | Diagnosticado, sin cambio | Ver abajo. |
+| REN-01 | Corregido (tercera ronda) | Media: −31 % de triángulos y −7 % de llamadas por cuadro; el paso de sombras, −53 %. Ver abajo. |
 
 ### REN-01: de dónde salen los triángulos (calidad Media, parque, 11:00)
 
@@ -34,6 +34,84 @@ calidad Media, resolución al 50 %). Los tiempos son del clip.
   - trozos de fachada más pequeños solo para la sombra;
   - sombras cada dos cuadros en Media y Baja;
   - menos distancia de dibujo de las fachadas lejanas en Media.
+
+### REN-01: el arreglo (tercera ronda)
+
+Medido con `renderer.info` alrededor de un `postfx.render` síncrono, con el
+juego compilado, en Media, en el parque a las 11:00, a 1280×720. Son cuatro
+vistas (norte, este, sur y oeste) y se da el promedio. En esta máquina el juego
+va a 60 cuadros con tope, así que se comparan triángulos y llamadas, no cuadros
+por segundo.
+
+| Media | Antes | Después |
+| --- | --- | --- |
+| Total por cuadro | 831 llamadas, 5,69 M triángulos | 776 llamadas, 3,94 M |
+| Paso de sombras | 130 llamadas, 1,40 M | 110 llamadas, 0,66 M |
+| Paso principal | 701 llamadas, 4,29 M | 666 llamadas, 3,27 M |
+| Vista más pesada (este) | 1.158 llamadas, 6,38 M | 1.032 llamadas, 4,71 M |
+
+Baja: de 523 llamadas y 3,78 M a 507 llamadas y 2,71 M. Alta: de 1.026
+llamadas y 7,17 M a 1.054 llamadas y 5,40 M. En Alta no hay fachadas de lejos;
+suben un poco las llamadas por las zonas chicas, pero bajan los triángulos.
+
+Contado malla por malla, el paso de sombras no era lo que decía el
+diagnóstico. Las fachadas ponían 0,36 M, los cuerpos de los edificios 0,28 M
+(una malla por material para todo el mapa, que entraba entera), los 4.119
+tanques de agua de las azoteas 0,23 M (una sola malla instanciada) y los
+mangos del parque 0,20 M.
+
+Qué se cambió:
+
+1. Geometría solo para la sombra (opción 1), en `render/shadowProxies.js`.
+   Los muros de fachada de los trozos grandes y los cuerpos de los edificios
+   copian sus posiciones a celdas de 128 m, con una malla por celda que junta
+   todos los materiales. Las mallas originales ya no proyectan sombra; las
+   copias sí, con las mismas posiciones. El tapón no cambia: el sol no entra a
+   los locales. Las copias viven en un grupo oculto que solo se muestra
+   mientras three dibuja el mapa de sombras. three arma la lista del paso
+   principal antes de llamar a `shadowMap.render`, así que la vista nunca las
+   ve. En Media son unas 7 llamadas y 15 mil triángulos, en vez de unas 40
+   llamadas y 0,6 M.
+2. Detalle y relieve de las fachadas (`detail`, `relieve`, `trim`, `awning`,
+   `grille`, `railingBars`) en zonas de 120 m. Solo se dibujan cerca, pero
+   iban en trozos de 360 m que entraban enteros, a la vista y a la sombra.
+3. El terreno se parte en losas de 600 m que comparten los vértices: no hay
+   costuras ni memoria de más. Los tanques de agua van por zonas de 600 m,
+   y los árboles y palmas sin modelo por zonas de 300 m.
+4. Fachadas lejanas (opción 3, `facadeFar`: 800 m en Media, 600 m en Baja).
+   Más allá de esa distancia, cada trozo cambia las fachadas modeladas
+   (unos 19 materiales) por las cuatro paredes simples de cada casa. Usan el
+   material de ladrillo o de pañete de los edificios, con las ventanas
+   pintadas. Se quedan las bases (muro y piedra) y los techos. Las paredes
+   lejanas tienen su propia luz de noche (0,25 en vez de 1,4): con la luz de
+   los edificios, todas las ventanas pintadas encendidas se veían de lejos
+   como una mancha naranja. Alta y Ultra no cambian.
+
+Lo que no se hizo:
+
+- Sombras cada dos cuadros (opción 2). Con los cambios de arriba, el paso de
+  sombras pesa menos de la mitad. Saltar cuadros dejaría cuadros pesados y
+  livianos alternados, y a 25-30 cuadros eso se nota como tirones. Además,
+  las sombras de lo que se mueve (un carro a 60 km/h avanza medio metro por
+  cuadro) quedarían un cuadro atrás.
+- La sombra del mango con el modelo lejano. La sombra moteada bajo los
+  árboles del parque se vería distinta.
+
+Comprobación de REN-01:
+
+- Capturas de antes y después, en Media, comparadas píxel a píxel.
+- Cuatro locales cerca del parque, de frente, a las 11:00 y a las 15:30:
+  interiores iguales, sin sol adentro. Las diferencias son peatones y el
+  marcador de misión.
+- Calles a 1,8 m de altura a las 8:00 y a las 16:30, con sombras largas, y
+  vistas a 25 m de altura a 250 m. La diferencia media es menor de 0,4 sobre
+  255.
+- Vistas altas sobre la ciudad hacia los cuatro lados, a las 11:00 y a las
+  20:30. De día no cambian. De noche, la ciudad lejana queda con puntos de
+  luz tenues, como antes.
+- Prueba nueva: `tests/unit/sombras-solo.test.js`. Revisa las copias de
+  sombra (celdas, doble cara, que solo se vean en el paso de sombras) y las
+  losas del terreno.
 
 ## Comprobación
 
