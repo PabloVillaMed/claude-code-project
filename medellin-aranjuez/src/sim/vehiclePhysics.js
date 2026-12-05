@@ -264,6 +264,30 @@ export function crashSelfDamage(impact) {
   return impact > CRASH.selfThreshold ? (impact - CRASH.selfThreshold) * CRASH.selfFactor : 0;
 }
 
+/**
+ * Moto sin piloto que recibe un empujón de al menos esto (m/s): se cae hacia
+ * donde la empujan. Un carro a ~8 km/h ya la tumba; un roce no.
+ */
+export const EMPUJON_TUMBA_MOTO = 1.2;
+
+/**
+ * Empuja un vehículo que recibió un choque: le suma `k` m/s en la dirección
+ * (dx, dz) (unitaria). Una moto sin piloto (`sinPiloto`) que recibe
+ * EMPUJON_TUMBA_MOTO o más se cae hacia ese lado (startMotoFall) y se
+ * arrastra por el piso. Devuelve true si la tumbó.
+ */
+export function empujarVehiculo(v, dx, dz, k, sinPiloto = false) {
+  v.vx += dx * k;
+  v.vz += dz * k;
+  if (!v.spec.twoWheels || !sinPiloto || v.fallen || k < EMPUJON_TUMBA_MOTO) return false;
+  // (+ inclinación = hacia la izquierda: empujada a su derecha cae a la derecha.)
+  const lado = dx * rightX(v.heading) + dz * rightZ(v.heading);
+  startMotoFall(v, lado > 0 ? -1 : 1);
+  // Arranca a caer de una vez (un golpe, no un empujoncito).
+  v.leanVel = (v.fallen || 1) * Math.min(3, k * 0.6);
+  return true;
+}
+
 /** Salud que pierde el vehículo que el jugador embiste con un impacto de `impact` m/s. */
 export function crashOtherDamage(impact) {
   return impact > CRASH.otherThreshold ? (impact - CRASH.otherThreshold) * CRASH.otherFactor : 0;

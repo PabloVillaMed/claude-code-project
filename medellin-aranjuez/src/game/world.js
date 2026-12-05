@@ -556,7 +556,9 @@ export class World {
         else v.honk = 0;
         // (Los cercanos también tumban postes y árboles: sim/destructibles.js.)
         stepVehicle(s, v.input, dt, far ? envFar : near(v));
-      } else if (Math.abs(s.forwardSpeed) > 0.05 || Math.abs(s.lateralSpeed) > 0.05 || s.wheelie || (s.fallen && !s.fallSettled)) {
+      } else if (Math.abs(s.forwardSpeed) > 0.05 || Math.abs(s.lateralSpeed) > 0.05 || Math.abs(s.vx) + Math.abs(s.vz) > 0.05 || s.wheelie || (s.fallen && !s.fallSettled)) {
+        // (vx/vz: el empujón de un choque llega ahí y forwardSpeed no lo ve
+        // hasta el primer paso; sin esto lo parqueado no se movía nunca.)
         // Estacionado / abandonado: sigue rodando hasta detenerse.
         // (Una moto que quedó en caballito sigue hasta bajar la rueda; una
         // que se quedó sin piloto, hasta quedar acostada en el piso.)
