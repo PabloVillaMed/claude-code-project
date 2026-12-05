@@ -7,6 +7,7 @@
 // Entrada principal: buildVegetation(renderer, trees, gardens, extra).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registerAssets } from './assetManifest.js';
 import { ChunkedInstances, propTemplate } from './props.js';
 import { GRID, terrainHeight } from '../sim/terrain.js';
@@ -166,11 +167,92 @@ function copaDeNoche(m) {
   m.customProgramCacheKey = () => `${key}-noche`;
 }
 
+/**
+ * VIS-04: copas de hoja ancha con volumen. Cada tarjeta de hojas traía su
+ * propia normal plana y de cerca la copa se leía como grupos de polígonos
+ * (unos claros, otros oscuros según hacia dónde mirara cada tarjeta). Aquí la
+ * normal se lleva hacia la de un elipsoide que envuelve la copa: la luz pasa
+ * de suave del lado del sol al lado en sombra, como en un volumen, y las hojas
+ * de adentro y de abajo quedan más oscuras (oclusión en el color de vértice).
+ * Las palmas, el plátano, la guadua y la araucaria no: sus hojas sueltas se ven
+ * bien con su normal.
+ */
+const COPA_VOLUMEN = { arbol_copa_ancha: 0.72, arbol_copa_redonda: 0.65, 'vegetacion/arbol_mango': 0.45, 'vegetacion/arbol_aguacate': 0.45, 'vegetacion/arbol_saman': 0.45, 'vegetacion/arbol_guayabo': 0.45 };
+/** Corteza: la textura de algunos modelos es casi negra (sRGB ~60); se aclara (factor lineal). */
+const CORTEZA_CLARA = { arbol_copa_ancha: 2.3, arbol_copa_redonda: 1.6, 'vegetacion/arbol_guayabo': 1.6 };
+
+function copaConVolumen(tpl, isLeaf) {
+  const k = COPA_VOLUMEN[tpl.key];
+  if (!k) return;
+  const hojas = tpl.cerca.filter((p) => isLeaf(p.material));
+  if (!hojas.length) return;
+  const box = new THREE.Box3();
+  for (const p of hojas) {
+    p.geometry.computeBoundingBox();
+    box.union(p.geometry.boundingBox);
+  }
+  const c = box.getCenter(new THREE.Vector3());
+  const r = box.getSize(new THREE.Vector3()).multiplyScalar(0.5).max(new THREE.Vector3(0.5, 0.5, 0.5));
+  // El centro de la luz un poco abajo: la copa es más plana por debajo.
+  c.y -= r.y * 0.15;
+  const n = new THREE.Vector3();
+  const e = new THREE.Vector3();
+  const hecho = new Set();
+  for (const p of [...tpl.cerca, ...(tpl.lejos ?? [])]) {
+    const g = p.geometry;
+    if (!isLeaf(p.material) || hecho.has(g)) continue;
+    hecho.add(g);
+    const pos = g.attributes.position;
+    const nor = g.attributes.normal;
+    if (!nor) continue;
+    let col = g.attributes.color;
+    if (!col) {
+      col = new THREE.Float32BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3);
+      g.setAttribute('color', col);
+      p.material.vertexColors = true;
+    }
+    const ao = new Float32Array(pos.count);
+    let suma = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const dx = (pos.getX(i) - c.x) / r.x;
+      const dy = (pos.getY(i) - c.y) / r.y;
+      const dz = (pos.getZ(i) - c.z) / r.z;
+      e.set(dx / r.x, dy / r.y, dz / r.z);
+      if (e.lengthSq() < 1e-8) e.set(0, 1, 0);
+      e.normalize();
+      n.fromBufferAttribute(nor, i);
+      if (n.dot(e) < 0) n.negate();
+      n.multiplyScalar(1 - k).addScaledVector(e, k).normalize();
+      nor.setXYZ(i, n.x, n.y, n.z);
+      // Oclusión: adentro de la copa y por debajo, más oscuro.
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const t = Math.min(1, Math.max(0, (d - 0.25) / 0.7));
+      const hy = Math.min(1, Math.max(0, (pos.getY(i) - box.min.y) / (box.max.y - box.min.y)));
+      ao[i] = (0.72 + 0.28 * t * t * (3 - 2 * t)) * (0.88 + 0.12 * hy);
+      suma += ao[i];
+    }
+    // La copa conserva su brillo promedio: lo de afuera algo más claro, lo de adentro más oscuro.
+    const media = suma / Math.max(1, pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const a = ao[i] / media;
+      col.setXYZ(i, col.getX(i) * a, col.getY(i) * a, col.getZ(i) * a);
+    }
+    nor.needsUpdate = true;
+    col.needsUpdate = true;
+  }
+}
+
 /** Prepara los materiales de hoja de una plantilla (una sola vez por modelo). */
 function prepareLeaves(tpl) {
   const isLeaf = (m) => m.name === 'follaje' || m.alphaTest > 0;
   if (tpl._hojas) return isLeaf;
   tpl._hojas = true;
+  copaConVolumen(tpl, isLeaf);
+  const clara = CORTEZA_CLARA[tpl.key];
+  if (clara) for (const p of [...tpl.cerca, ...(tpl.lejos ?? [])]) if (p.material.name === 'corteza' && !p.material.userData.clara) {
+    p.material.userData.clara = true;
+    p.material.color.multiplyScalar(clara);
+  }
   for (const p of [...tpl.cerca, ...(tpl.lejos ?? [])]) {
     const m = p.material;
     if (!isLeaf(m)) continue;
@@ -225,13 +307,130 @@ export function buildTrees(r, trees) {
     const f = formaArbol(kind === t.kind ? t : { ...t, kind }, tpl.height, forma);
     const y = pisoArbol(t) - ARBOL_HUNDIDO;
     // Tono: los verdes van de amarillento a azulado (los de flor, como el guayacán, casi fijos).
-    const tono = sp.color === '#f2c230' ? 0.01 : 0.03;
+    const flor = sp.color === '#f2c230' || sp.color === '#e78fb3';
+    const tono = flor ? 0.01 : 0.035;
     col.set(sp.color).offsetHSL(rng.range(-tono, tono), rng.range(-sp.jitter, sp.jitter) * 0.5, rng.range(-sp.jitter, sp.jitter));
+    // VIS-04: no todos con el mismo verde: algunos más secos (amarillentos y
+    // claros, como en verano) y otros más tupidos y oscuros.
+    if (!flor) {
+      const v = rng.next();
+      if (v < 0.16) col.offsetHSL(-0.035, -0.04, 0.05);
+      else if (v < 0.32) col.multiplyScalar(0.88);
+    }
     // Los que tienen colisión se pueden tumbar con un carro (render/destructibles.js).
     sets.get(sp.model).add(t.x, y, t.z, f.rot, f.sx, f.sy, f.sz, col, null, t.collider ? t : null);
   }
   for (const s of sets.values()) s.build(r.root, r.lodChunks);
+  buildAlcorques(r, trees);
   return leftovers;
+}
+
+/**
+ * VIS-04: alcorque de los árboles de andén. Antes el tronco salía directo del
+ * piso y las raíces del modelo quedaban sobre el andén como una mancha oscura
+ * y dentada. Ahora hay un cuadro de concreto un poco más alto que el andén,
+ * con tierra adentro algo abombada hacia el tronco (tapa las puntas de las
+ * raíces). Va girado con el sardinel (t.alcorque, de sim/cityLayout.js) e
+ * inclinado con la pendiente; solo se ve cerca (no proyecta sombra).
+ */
+const ALCORQUE = { lado: 1.0, borde: 0.08, alto: 0.06, tierra: 0.025, loma: 0.05, fondo: 0.3 };
+/** Largo (a lo largo del sardinel, × lado) según qué tanto abren las raíces del modelo. */
+const ALCORQUE_LARGO = { almendro: 1.45, carbonero: 1.35, guayacan: 1.3, mango: 1.2, aguacate: 1.1, palma: 0.95 };
+let _alcorque = null;
+
+function texturaTierra() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const rng = makeRng(404);
+  ctx.fillStyle = '#5a4532';
+  ctx.fillRect(0, 0, 128, 128);
+  // Grumos de tierra, piedritas y hojas secas.
+  for (let i = 0; i < 900; i++) {
+    const v = rng.range(-28, 22);
+    ctx.fillStyle = `rgb(${90 + v},${69 + v * 0.8},${50 + v * 0.6})`;
+    ctx.fillRect(rng.next() * 128, rng.next() * 128, rng.range(1, 3), rng.range(1, 3));
+  }
+  for (let i = 0; i < 40; i++) {
+    const g = rng.range(140, 185);
+    ctx.fillStyle = `rgb(${g},${g * 0.95},${g * 0.88})`;
+    ctx.fillRect(rng.next() * 128, rng.next() * 128, rng.range(1, 2.5), rng.range(1, 2.5));
+  }
+  for (let i = 0; i < 26; i++) {
+    ctx.save();
+    ctx.translate(rng.next() * 128, rng.next() * 128);
+    ctx.rotate(rng.next() * Math.PI);
+    ctx.fillStyle = rng.pick(['#8a6a2e', '#9c7b3a', '#6f5a2a', '#7d7a3a']);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rng.range(3, 6), rng.range(1.2, 2.4), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+function alcorqueTemplate() {
+  if (_alcorque) return _alcorque;
+  const { lado, borde, alto, tierra, loma, fondo } = ALCORQUE;
+  const h = lado / 2;
+  const caja = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  const marco = mergeGeometries([caja(-h, h, -fondo, alto, -h, -h + borde), caja(-h, h, -fondo, alto, h - borde, h), caja(-h, -h + borde, -fondo, alto, -h + borde, h - borde), caja(h - borde, h, -fondo, alto, -h + borde, h - borde)]);
+  const a = lado - 2 * borde;
+  const suelo = new THREE.PlaneGeometry(a, a, 8, 8).rotateX(-Math.PI / 2);
+  const p = suelo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const q = Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / (a / 2));
+    p.setY(i, tierra + loma * (1 - q * q));
+  }
+  suelo.computeVertexNormals();
+  const uv = suelo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.9, uv.getY(i) * 0.9);
+  const concreto = new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.95, name: 'alcorque-concreto' });
+  const tierraM = new THREE.MeshStandardMaterial({ map: texturaTierra(), roughness: 1, name: 'alcorque-tierra' });
+  const cerca = [
+    { geometry: marco, material: concreto },
+    { geometry: suelo, material: tierraM },
+  ];
+  const box = new THREE.Box3();
+  for (const c of cerca) {
+    c.geometry.computeBoundingBox();
+    box.union(c.geometry.boundingBox);
+  }
+  _alcorque = { key: 'alcorque', cerca, lejos: null, extras: {}, box, height: box.max.y - box.min.y, tierra: tierraM };
+  return _alcorque;
+}
+
+export function buildAlcorques(r, trees) {
+  const lista = trees.filter((t) => t.alcorque != null);
+  if (!lista.length || typeof document === 'undefined') return;
+  const tpl = alcorqueTemplate();
+  const far = Math.max(60, Math.round((r.quality?.detailDraw ?? 120) * 0.8));
+  const ci = new ChunkedInstances(tpl, { near: far, far, castShadow: false, perInstance: true, tint: (m) => m === tpl.tierra, name: 'alcorques' });
+  const col = new THREE.Color();
+  const q = new THREE.Quaternion();
+  const qy = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const nrm = new THREE.Vector3();
+  for (const t of lista) {
+    const y = pisoArbol(t);
+    // Pendiente del andén bajo el cuadro.
+    const d = 0.5;
+    const sx = (terrainHeight(t.x + d, t.z) - terrainHeight(t.x - d, t.z)) / (2 * d);
+    const sz = (terrainHeight(t.x, t.z + d) - terrainHeight(t.x, t.z - d)) / (2 * d);
+    nrm.set(-sx, 1, -sz).normalize();
+    qy.setFromAxisAngle(up, t.alcorque);
+    q.setFromUnitVectors(up, nrm).multiply(qy);
+    // La tierra cambia un poco: más seca o más oscura (recién regada).
+    const v = Math.abs(Math.sin(t.x * 3.17 + t.z * 7.31) * 43758.5453) % 1;
+    col.setRGB(1, 1, 1).multiplyScalar(0.8 + 0.35 * v);
+    const largo = (ALCORQUE_LARGO[t.kind] ?? 1) * Math.min(1.12, Math.max(0.9, t.scale ?? 1));
+    ci.add(t.x, y, t.z, t.alcorque, largo, 1, 1, col, q);
+  }
+  ci.build(r.root, r.lodChunks);
 }
 
 /** Arbustos: setos, crotos, buganvilias, heliconias, helechos y costillas de Adán. */
