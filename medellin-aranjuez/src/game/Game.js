@@ -25,6 +25,7 @@ import { HUECO_COPA, HUECO_RADIO } from '../render/vegetation.js';
 import { setWeaponNightFill } from '../render/weaponModels.js';
 import { checkStatic, freezeStatic, sceneSkipsHidden } from '../render/staticScene.js';
 import { releaseStaticGeometry } from '../render/releaseGeometry.js';
+import { showInShadowPassOnly } from '../render/shadowProxies.js';
 import { Environment } from '../render/environment.js';
 import { Horizon } from '../render/horizon.js';
 import { BirdRenderer } from '../render/birds.js';
@@ -282,6 +283,8 @@ export class Game {
     this.horizon = new Horizon(this.scene, this.quality);
     await step(0.55);
     this.cityRenderer = new CityRenderer(this.scene, this.city, this.textures, this.quality);
+    // Copias de solo sombra (render/shadowProxies.js): ocultas fuera del mapa de sombras.
+    if (this.cityRenderer.shadowOnly) showInShadowPassOnly(this.renderer, this.cityRenderer.shadowOnly);
     // La ciudad fusionada no se vuelve a leer en JS: sus arreglos se sueltan al
     // subirse a la GPU (cientos de MB menos; con ?exportar no se suelta nada).
     this.releasedGeometry = releaseStaticGeometry(this.cityRenderer.root);

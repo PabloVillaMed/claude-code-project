@@ -17,6 +17,7 @@ import { MAP_MIN_X, MAP_MIN_Z } from '../sim/terrain.js';
 import { makeRng } from '../sim/rng.js';
 import { AWNING_SLOTS, DOOR_SLOTS, GRILLE_SLOTS, SIGN_COLS, SIGN_ROWS, STONE_M, VENTANA_SLOTS, awningAtlas, doorAtlas, grilleAtlas, signAtlas, slot, stoneVeneer, ventanaNocheAtlas, wallDirt } from './facadeTextures.js';
 import { ATLAS, BACK_M, INTERIOR_KINDS, LUZ_INTERIOR as LUZ, SIDE_M, interiorAtlas, shopProps } from './shopInteriors.js';
+import { proxyable } from './shadowProxies.js';
 
 const CHUNK = 360; // m por lado de cada trozo (menos llamadas de dibujo en el mapa grande)
 // Utilería de adentro de los locales: celdas más chicas, que solo se dibujan
@@ -807,7 +808,11 @@ export class FacadeBuilder {
   }
 
   // ------------------------------------------------------------ mallas
-  build(root) {
+  /**
+   * Arma las mallas. Con `shadows` (render/shadowProxies.js), los muros de
+   * los trozos grandes pasan su sombra a las celdas chicas de solo sombra.
+   */
+  build(root, shadows = null) {
     const out = [];
     for (const [k, g] of this.groups) {
       if (!g.idx.length) continue;
@@ -819,6 +824,7 @@ export class FacadeBuilder {
       mesh.name = `fachadas-${key}`;
       mesh.castShadow = !NO_SHADOW.has(key) && !DETAIL.has(key);
       mesh.receiveShadow = true;
+      if (shadows && mesh.castShadow && !MID.has(key) && !chunk.startsWith('c:') && proxyable(mat) && shadows.add(mesh.geometry, mat.side)) mesh.castShadow = false;
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
       root.add(mesh);

@@ -23,6 +23,7 @@ import { applyGroundLights } from './groundLights.js';
 import { LOSAS_PARQUE, LOSAS_VIA, texturaLosas } from './losasParque.js';
 import { wireLines } from './wires.js';
 import { addBuildingBase, roomCuts } from './baseBuilder.js';
+import { ShadowProxies, proxyable } from './shadowProxies.js';
 
 const FACADE_M = 12; // metros que cubre una textura de fachada
 
@@ -881,14 +882,22 @@ export class CityRenderer {
       buildRoof(b, get, rng, out);
     }
 
-    this.facades.build(this.root);
+    // Sombra de muros y edificios en celdas chicas de solo sombra (REN-01):
+    // los cuerpos de los edificios son una malla por material para todo el
+    // mapa y entraban enteros al mapa de sombras en cada cuadro.
+    const shadows = this.quality.shadows > 0 ? new ShadowProxies() : null;
+    this.facades.build(this.root, shadows);
     for (const [key, gb] of groups) {
       let mat;
       if (key.startsWith('brick')) mat = this.materials.brick[+key.slice(5)];
       else if (key.startsWith('stucco')) mat = this.materials.stucco[+key.slice(6)];
       else if (key.startsWith('mural')) mat = this.materials.mural[+key.slice(5)];
       else mat = this.materials[key];
-      this._mesh(gb.build(), mat, { name: `edificios-${key}` });
+      const mesh = this._mesh(gb.build(), mat, { name: `edificios-${key}` });
+      if (shadows && proxyable(mat) && shadows.add(mesh.geometry, mat.side)) mesh.castShadow = false;
+    }
+    if (shadows) {
+      this.shadowOnly = shadows.build(this.root);
     }
 
     // Murales: planos pegados a una culata, una sola malla por diseño.
