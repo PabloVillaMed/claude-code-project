@@ -293,6 +293,16 @@ const SIGN_STYLES = [
 ];
 
 /** Avisos pintados de los negocios, un nombre por casilla (índice = SIGN_NAMES). */
+/** Letras de los avisos (VIS-08): de molde gruesa, condensada, con serifa y cursiva de brocha (con respaldo si no están). */
+const LETRAS_AVISO = [
+  { familia: 'Impact, "Arial Narrow Bold", "Arial Black", sans-serif', peso: 'normal', size: 62 },
+  { familia: '"Arial Black", "Segoe UI Black", Arial, sans-serif', peso: '900', size: 50 },
+  { familia: 'Georgia, "Times New Roman", serif', peso: 'bold italic', size: 56 },
+  { familia: '"Brush Script MT", "Segoe Script", cursive', peso: 'bold', size: 66 },
+  { familia: '"Trebuchet MS", "Segoe UI", sans-serif', peso: 'bold', size: 56 },
+  { familia: '"Cooper Black", "Bookman Old Style", Georgia, serif', peso: 'bold', size: 54 },
+];
+
 export function signAtlas() {
   const W = 512;
   const H = 128;
@@ -310,21 +320,45 @@ export function signAtlas() {
     ctx.strokeStyle = fg;
     ctx.lineWidth = 5;
     ctx.strokeRect(ox + 6, oy + 6, W - 12, H - 12);
-    ctx.fillStyle = fg;
+    // VIS-08: letra de aviso pintado (no la del sistema tan limpia): cada
+    // aviso con una de varias letras, contorno y sombra corrida, como los
+    // pintan a mano en el barrio. El fondo con un degradado leve.
+    const gr = ctx.createLinearGradient(0, oy, 0, oy + H);
+    gr.addColorStop(0, 'rgba(255,255,255,0.10)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(ox, oy, W, H);
+    const letra = LETRAS_AVISO[i % LETRAS_AVISO.length];
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let size = 54;
-    ctx.font = `bold ${size}px "Segoe UI", Arial, sans-serif`;
-    while (ctx.measureText(name).width > W - 40 && size > 22) {
+    let size = letra.size;
+    const fuente = (sz) => `${letra.peso} ${sz}px ${letra.familia}`;
+    ctx.font = fuente(size);
+    while (ctx.measureText(name).width > W - 44 && size > 22) {
       size -= 2;
-      ctx.font = `bold ${size}px "Segoe UI", Arial, sans-serif`;
+      ctx.font = fuente(size);
     }
-    ctx.fillText(name, ox + W / 2, oy + H * 0.42);
+    const tx = ox + W / 2;
+    const ty = oy + H * 0.42;
+    // Sombra corrida y contorno del color del fondo oscurecido.
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillText(name, tx + 3, ty + 3);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, size * 0.09);
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.strokeText(name, tx, ty);
+    ctx.fillStyle = fg;
+    ctx.fillText(name, tx, ty);
     const sub = { tienda: 'Víveres · Rancho · Licores', panaderia: 'Pan caliente todo el día', drogueria: 'Drogas · Perfumería', carniceria: 'Res · Cerdo · Pollo', fruteria: 'Frutas y verduras', peluqueria: 'Cortes · Tintes · Barbería', ferreteria: 'Todo para la casa', papeleria: 'Fotocopias · Minutos', heladeria: 'Helados · Postres', cafeteria: 'Tinto · Desayunos', billares: 'Cerveza fría', ropa: 'Ropa para toda la familia' }[kind];
     const subText = own ?? sub;
     ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
     ctx.fillText(subText, ox + W / 2, oy + H * 0.78);
-    // Desgaste del aviso.
+    // Desgaste del aviso: manchas y la pintura saltada en el borde.
+    for (let k = 0; k < 14; k++) {
+      ctx.fillStyle = `rgba(255,255,255,${rng.range(0.04, 0.12)})`;
+      const bx = rng.chance(0.5) ? ox + rng.range(0, 14) : ox + W - rng.range(4, 18);
+      ctx.fillRect(bx, oy + rng.next() * H, rng.range(2, 8), rng.range(2, 12));
+    }
     for (let k = 0; k < 25; k++) {
       ctx.fillStyle = `rgba(0,0,0,${rng.range(0.03, 0.09)})`;
       ctx.fillRect(ox + rng.next() * W, oy + rng.next() * H, rng.range(4, 40), rng.range(2, 10));
