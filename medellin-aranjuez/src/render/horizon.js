@@ -12,10 +12,20 @@
 //    pintan encima como si el horizonte estuviera en el infinito.
 //  - Iluminación propia (sol, cielo, bruma que aumenta con la distancia y el
 //    esmog del fondo del valle) y luces de la ciudad como puntos aditivos.
+//  - Dentro del mapa jugable (y su orilla) no se dibuja mientras esté al
+//    alcance de la cámara: ahí manda el suelo del juego, que no coincide con
+//    el del valle. Si se dibujaba, los cerros del horizonte que quedaban por
+//    encima de la cámara (abajo en el río, junto al puente de la Madre Laura,
+//    o en la orilla alta del mapa) se proyectaban sobre el cielo como una
+//    capa café escalonada.
 
 import * as THREE from 'three';
 import { makeRng } from '../sim/rng.js';
 import { VALLEY_FLOOR, GEO_REF, urbanAmount, valleyAsl, valleyHeight } from '../sim/geography.js';
+import { MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z } from '../sim/terrain.js';
+
+/** Orilla (m) alrededor del mapa donde el horizonte tampoco se dibuja de cerca. */
+const ORILLA_MAPA = 200;
 
 const D_MIN = 600; // empieza antes del plano lejano de la cámara: sin franja de cielo entre el fondo y el horizonte
 const D_MAX = 34000;
@@ -24,6 +34,12 @@ const R = 400; // radio del cilindro de proyección (unidades del mundo)
 const PROJECT = /* glsl */ `
   uniform vec3 uCam;
   uniform float uMaxD;
+  uniform vec4 uMapa;
+  uniform float uCerca;
+  // ¿Lo tapa el suelo del juego? Dentro del mapa y al alcance de la cámara.
+  float enMapa(vec3 w, float hd) {
+    return (hd < uCerca && w.x > uMapa.x && w.x < uMapa.z && w.z > uMapa.y && w.z < uMapa.w) ? 1.0 : 0.0;
+  }
   float projectHorizon(vec3 world, float bias) {
     vec3 rel = world - uCam;
     float hd = max(length(rel.xz), 1.0);
@@ -44,12 +60,14 @@ const VERT = /* glsl */ `
   varying vec3 vAlbedo;
   varying float vUrban;
   varying float vDist;
+  varying float vMapa;
   void main() {
     vWorld = position;
     vNormal = normal;
     vAlbedo = albedo;
     vUrban = urban;
     vDist = projectHorizon(position, 0.0);
+    vMapa = enMapa(position, vDist);
   }
 `;
 
@@ -67,6 +85,7 @@ const FRAG = /* glsl */ `
   varying vec3 vAlbedo;
   varying float vUrban;
   varying float vDist;
+  varying float vMapa;
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p) {
@@ -77,6 +96,7 @@ const FRAG = /* glsl */ `
   }
 
   void main() {
+    if (vMapa > 0.01) discard;
     float detail = 1.0 - smoothstep(9000.0, 24000.0, vDist);
     // Microrrelieve: cañadas pequeñas que la malla no alcanza a modelar.
     vec2 q = vWorld.xz / vec2(260.0, 110.0);
@@ -131,7 +151,7 @@ const LIGHTS_VERT = /* glsl */ `
     float tw = 0.8 + 0.2 * sin(uTime * (1.3 + seed * 3.0) + seed * 40.0);
     float fade = clamp(1.25 - hd / 16000.0, 0.25, 1.0);
     vColor = color * uNight * tw * fade;
-    gl_PointSize = uScale * (hd < 5000.0 ? 2.2 : 1.6);
+    gl_PointSize = enMapa(position, hd) > 0.5 ? 0.0 : uScale * (hd < 5000.0 ? 2.2 : 1.6);
   }
 `;
 
@@ -167,6 +187,8 @@ export class Horizon {
     this.uniforms = {
       uCam: { value: new THREE.Vector3() },
       uMaxD: { value: D_MAX * 1.05 },
+      uMapa: { value: new THREE.Vector4(MAP_MIN_X - ORILLA_MAPA, MAP_MIN_Z - ORILLA_MAPA, MAP_MAX_X + ORILLA_MAPA, MAP_MAX_Z + ORILLA_MAPA) },
+      uCerca: { value: 1e9 },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uSunColor: { value: new THREE.Color() },
       uSkyColor: { value: new THREE.Color() },
@@ -297,6 +319,8 @@ export class Horizon {
   update(dt, camera, env, pixelRatio = 1) {
     const u = this.uniforms;
     u.uCam.value.copy(camera.position);
+    // Lo del mapa más allá del plano lejano sí se dibuja (si no, quedaría un hueco de cielo).
+    u.uCerca.value = camera.far * 0.95;
     u.uTime.value += dt;
     u.uNight.value = env.night;
     u.uScale.value = pixelRatio;
