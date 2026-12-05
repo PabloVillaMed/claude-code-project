@@ -749,7 +749,7 @@ function buildFixedProps(r, byType) {
 }
 
 /** Tipos de SMALL que guardan su instancia (para moverla después). */
-const CON_INSTANCIA = new Set(['trashbag', 'jardinera']);
+const CON_INSTANCIA = new Set(['trashbag', 'jardinera', 'hydrant']);
 
 function buildSmallProps(r, byType) {
   buildFixedProps(r, byType);

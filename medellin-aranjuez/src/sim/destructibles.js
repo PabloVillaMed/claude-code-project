@@ -17,6 +17,8 @@
 export const VEL_TUMBA_POSTE = 6;
 /** Velocidad mínima (m/s) con la que un vehículo voltea una jardinera de la calle (~13 km/h). */
 export const VEL_TUMBA_JARDINERA = 3.5;
+/** Hidrante: lo tumba un carro o una moto desde ~11 km/h (y lo revienta: game/destructibles.js abre el chorro). */
+export const VEL_TUMBA_HIDRANTE = 3;
 /** Velocidad mínima (m/s) con la que un CARRO tumba un árbol (las motos nunca los tumban). */
 export const VEL_TUMBA_ARBOL = 9;
 /** Árboles con escala (prop.scale) desde este valor no se caen: son muy grandes. */
@@ -82,6 +84,8 @@ export const TUMBABLES = {
   parkLamp: { h: 4.4, minVel: VEL_TUMBA_POSTE, soloCarro: false, perdida: 0.12, empuje: 1.1, arrastre: 1, reposo: 0.03, luz: true, material: 'metal' },
   streetSign: { h: 2.9, minVel: VEL_TUMBA_POSTE, soloCarro: false, perdida: 0.06, empuje: 1.4, arrastre: 1.2, reposo: 0.02, material: 'metal' },
   tree: { h: 8, minVel: VEL_TUMBA_ARBOL, soloCarro: true, perdida: 0.35, empuje: 0.55, arrastre: 0, reposo: 0.32, material: 'madera' },
+  // Hidrante: sale volando corto (empuje) y bota agua (`agua`: game/destructibles.js).
+  hydrant: { h: 0.8, minVel: VEL_TUMBA_HIDRANTE, soloCarro: false, perdida: 0.05, empuje: 2.4, arrastre: 1.5, reposo: 0.12, material: 'metal', agua: true },
   // Jardinera de concreto de la calle (levantamiento): un carro (o una moto
   // rápida) la voltea y sigue de largo, en vez de quedar parado en seco.
   // `caja`: medio largo y medio fondo (m) para que se voltee sobre su borde.
@@ -303,6 +307,27 @@ export class Destructibles {
     const g0 = this.ground(e.prop.x, e.prop.z);
     this._evento('golpe', e, e.prop.x, g0 + 0.8, e.prop.z, vel);
     return true;
+  }
+
+  /**
+   * Explosión en (x, z) de radio R: tumba lo liviano que alcance (como un
+   * golpe de hasta `vel` m/s que baja con la distancia: hidrantes, placas,
+   * jardineras cerca), hacia afuera. Devuelve cuántos tumbó.
+   */
+  estallido(x, z, R, vel = 12, porJugador = false) {
+    let n = 0;
+    for (const e of this.entries) {
+      if (e.estado !== DE_PIE) continue;
+      const dx = e.prop.x - x;
+      const dz = e.prop.z - z;
+      if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
+      const d = Math.hypot(dx, dz);
+      const v = vel * (1 - d / R);
+      if (d >= R || v < e.minCarro) continue;
+      const l = d || 1;
+      if (this.tumbar(e, d ? dx / l : 1, d ? dz / l : 0, v, 1, porJugador)) n++;
+    }
+    return n;
   }
 
   /** Ángulo final de la caída: acostado según la pendiente o recostado contra una pared. */
