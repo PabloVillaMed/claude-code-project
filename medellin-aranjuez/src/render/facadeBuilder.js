@@ -22,8 +22,10 @@ const CHUNK = 360; // m por lado de cada trozo (menos llamadas de dibujo en el m
 // Utilería de adentro de los locales: celdas más chicas, que solo se dibujan
 // cerca (de lejos queda el cuarto pintado: fondo, paredes, piso y techo).
 const CELL = 80;
-// Materiales de detalle: se ocultan de lejos.
-const DETAIL = new Set(['detail', 'grille']);
+// Materiales de detalle: se ocultan de lejos. 'relieve' (VIS-01: dinteles,
+// molduras, cornisas, marcos de puerta) usa el material de 'trim' pero solo se
+// dibuja cerca y sin sombra: en todo el mapa son cientos de miles de cajas.
+const DETAIL = new Set(['detail', 'grille', 'relieve']);
 // Relieve de la fachada (jambas, vigas, columnas, balcones, toldos): a media
 // distancia ya no se distingue y en el mapa real son millones de triángulos.
 const MID = new Set(['trim', 'awning', 'railingBars']);
@@ -106,8 +108,8 @@ export class FacadeBuilder {
   _materials() {
     const r = this.r;
     const dirt = wallDirt(9);
-    const wall = (id) => {
-      const m = photoMaterial(id, { uvMeters: 1, vertexColors: true, normalScale: 1.1 });
+    const wall = (id, normalScale = 1.1) => {
+      const m = photoMaterial(id, { uvMeters: 1, vertexColors: true, normalScale });
       if (!m) return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
       const k = (PHOTO_TEXTURES[id]?.m ?? 2) / 12;
       m.onBeforeCompile = (shader) => {
@@ -163,6 +165,7 @@ export class FacadeBuilder {
       zinc: photoMaterial('corrugated_iron_02', { uvMeters: 1, vertexColors: true, extra: { metalness: 0.4, side: THREE.DoubleSide } }) ?? std({ vertexColors: true, metalness: 0.4, roughness: 0.6, side: THREE.DoubleSide }),
     };
     m.shopTex = m.interior;
+    m.relieve = m.trim;
     // Bases en la loma (render/baseBuilder.js): muro de contención de
     // concreto y enchape de piedra laja (el mismo programa de los muros: no
     // compila nada nuevo). UV en metros.
@@ -174,7 +177,8 @@ export class FacadeBuilder {
       m.piedra.map = stone;
       m.piedra.color.setRGB(1, 1, 1);
     } else m.piedra = std({ map: stone, vertexColors: true, roughness: 0.9 });
-    for (const [k, id] of Object.entries(WALLS)) m[k] = wall(id);
+    // VIS-01: el ladrillo con más relieve (pega y bordes de cada ladrillo).
+    for (const [k, id] of Object.entries(WALLS)) m[k] = wall(id, k.startsWith('brick') ? 1.75 : 1.1);
     return m;
   }
 
@@ -256,6 +260,18 @@ export class FacadeBuilder {
       face(g, [P(u0, v1, o1), P(u1, v1, o1), P(u1, v1, o0), P(u0, v1, o0)], UP, [[0, 0], [du, 0], [du, dd], [0, dd]], color);
       face(g, [P(u0, v0, o0), P(u1, v0, o0), P(u1, v0, o1), P(u0, v0, o1)], DOWN, [[0, 0], [du, 0], [du, dd], [0, dd]], color);
     };
+    // Relieve pegado al muro (VIS-01): caja de o = 0 a o1 sin la cara de atrás;
+    // caras: f (frente), l / r (lados), t (arriba), b (abajo).
+    const rbox = (u0, u1, v0, v1, o1, color, caras = 'flrtb') => {
+      const g = G('relieve');
+      const du = u1 - u0;
+      const dv = v1 - v0;
+      if (caras.includes('f')) face(g, [P(u0, v0, o1), P(u1, v0, o1), P(u1, v1, o1), P(u0, v1, o1)], N, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], color);
+      if (caras.includes('r')) face(g, [P(u1, v0, o1), P(u1, v0, 0), P(u1, v1, 0), P(u1, v1, o1)], R, [[0, 0], [o1, 0], [o1, dv], [0, dv]], color);
+      if (caras.includes('l')) face(g, [P(u0, v0, 0), P(u0, v0, o1), P(u0, v1, o1), P(u0, v1, 0)], L_, [[0, 0], [o1, 0], [o1, dv], [0, dv]], color);
+      if (caras.includes('t')) face(g, [P(u0, v1, o1), P(u1, v1, o1), P(u1, v1, 0), P(u0, v1, 0)], UP, [[0, 0], [du, 0], [du, o1], [0, o1]], color);
+      if (caras.includes('b')) face(g, [P(u0, v0, 0), P(u1, v0, 0), P(u1, v0, o1), P(u0, v0, o1)], DOWN, [[0, 0], [du, 0], [du, o1], [0, o1]], color);
+    };
     // Muro con huecos: franjas verticales entre los bordes de los huecos.
     const wallWithHoles = (g, holes, vMin, vMax, off, color) => {
       const us = [0, len];
@@ -286,6 +302,29 @@ export class FacadeBuilder {
     };
     // Rectángulo de un atlas mapeado a un cuadrilátero.
     const atlasUv = ([a0, b0, a1, b1]) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
+    // Espacio libre (m) a la izquierda y a la derecha de un vano (hasta otro vano o el borde).
+    const holgura = (o) => {
+      let l = o.u0;
+      let r = len - o.u1;
+      for (const p of L.openings) {
+        if (p === o || p.v1 <= o.v0 - 0.25 || p.v0 >= o.v1 + 0.25) continue;
+        if (p.u1 <= o.u0 + 1e-3) l = Math.min(l, o.u0 - p.u1);
+        else if (p.u0 >= o.u1 - 1e-3) r = Math.min(r, p.u0 - o.u1);
+      }
+      return [l, r];
+    };
+    // VIS-01: dintel (y jambas) con volumen alrededor de un vano: antes solo el
+    // hueco y su jamba hacia adentro, sin nada que volara del muro.
+    const marcoVano = (o, ancho, alto, vuelo, jambas) => {
+      const [hl, hr] = holgura(o);
+      const wl = Math.min(ancho, hl / 2 - 0.01);
+      const wr = Math.min(ancho, hr / 2 - 0.01);
+      if (o.v1 + alto < top - 0.12) rbox(o.u0 - Math.max(0, wl), o.u1 + Math.max(0, wr), o.v1, o.v1 + alto, vuelo, trimColor, 'flrtb');
+      if (!jambas) return;
+      const j = jambas === true ? vuelo : jambas;
+      if (wl > 0.025) rbox(o.u0 - wl, o.u0, o.v0, o.v1, j, trimColor, 'flr');
+      if (wr > 0.025) rbox(o.u1, o.u1 + wr, o.v0, o.v1, j, trimColor, 'flr');
+    };
 
     // ---- muro principal con los huecos, culatas y trasera en ladrillo
     wallWithHoles(G(wallKey), L.openings, 0, top, 0, wallColor);
@@ -329,6 +368,8 @@ export class FacadeBuilder {
           const cu0 = o.curtain.left ? o.u0 + fw : o.u1 - fw - cw;
           fq(G('detail'), cu0, cu0 + cw, o.v0 + fw, o.v1 - fw, -D + 0.03, null, CURTAIN_COLORS[o.curtain.color]);
         }
+        // Dintel de concreto que vuela 3 cm (en ladrillo) o moldura alrededor (repello).
+        marcoVano(o, 0.08, 0.12, 0.03, L.wall === 'brick' ? false : 0.02);
         if (o.kind === 'window') {
           // Alféizar de concreto.
           fbox(G('trim'), o.u0 - 0.07, o.u1 + 0.07, o.v0 - 0.06, o.v0, -0.02, 0.06, trimColor);
@@ -346,8 +387,26 @@ export class FacadeBuilder {
           fq(G('detail'), (o.u0 + o.u1) / 2 - 0.03, (o.u0 + o.u1) / 2 + 0.03, o.v0, o.v1, -D + 0.04, null, fc);
         } else {
           const s = o.kind === 'garage' ? 5 : o.design % (DOOR_SLOTS - 1);
-          fq(G('door'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, atlasUv(slot(s, DOOR_SLOTS, 1)), o.rgb ?? METAL_COLORS[o.color]);
+          const dc = o.rgb ?? METAL_COLORS[o.color];
+          fq(G('door'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, atlasUv(slot(s, DOOR_SLOTS, 1)), dc);
+          // VIS-01: la hoja con volumen: marco de ángulo alrededor, manija y,
+          // en el portón, los nervios de la lámina (antes solo la textura).
+          const mc = dc.map((c) => c * 0.78);
+          const d0 = -D + 0.01;
+          const d1 = -D + 0.045;
+          fbox(G('detail'), o.u0, o.u0 + 0.045, o.v0, o.v1, d0, d1, mc);
+          fbox(G('detail'), o.u1 - 0.045, o.u1, o.v0, o.v1, d0, d1, mc);
+          fbox(G('detail'), o.u0 + 0.045, o.u1 - 0.045, o.v1 - 0.045, o.v1, d0, d1, mc);
+          if (o.kind === 'garage') {
+            for (let v = o.v0 + 0.3; v < o.v1 - 0.25; v += 0.34) fbox(G('detail'), o.u0 + 0.045, o.u1 - 0.045, v, v + 0.035, d0, d0 + 0.018, mc);
+          } else {
+            const hu = o.u1 - o.u0 > 1.3 ? (o.u0 + o.u1) / 2 - 0.07 : o.u1 - 0.13;
+            fbox(G('detail'), hu - 0.016, hu + 0.016, o.v0 + 0.92, o.v0 + 1.1, d0, d0 + 0.065, [0.72, 0.71, 0.68]);
+            fbox(G('detail'), hu - 0.03, hu + 0.03, o.v0 + 0.84, o.v0 + 0.9, d0, d0 + 0.025, [0.72, 0.71, 0.68]);
+          }
         }
+        // Jambas y dintel que vuelan del muro alrededor del vano.
+        marcoVano(o, o.kind === 'door' ? 0.1 : 0.08, o.kind === 'door' ? 0.16 : 0.14, 0.045, true);
         // Escalón de la puerta.
         if (o.kind === 'door') fbox(G('trim'), o.u0 - 0.05, o.u1 + 0.05, -0.02, 0.08, -D, 0.22, [0.62, 0.6, 0.57]);
       } else if (o.kind === 'shop') {
@@ -444,6 +503,25 @@ export class FacadeBuilder {
         const cc = [c[0] - f.nx * 0.06, c[1], c[2] - f.nz * 0.06];
         g.tri(cc, a, b2, dn, [[0.5, 0.5], [0, 0], [1, 0]], col);
         g.tri(cc, b2, a, back, [[0.5, 0.5], [1, 0], [0, 0]], col);
+      }
+    }
+
+    // ---- VIS-01: cornisa de dos escalones en el remate del muro de la terraza
+    // (sin alero) y, en las casas repelladas sin vigas a la vista, una moldura
+    // entre pisos que corta alrededor de los vanos.
+    if (parapet > 0 && !L.eave && top > 2.4) {
+      rbox(0, len, top - 0.09, top + 0.025, 0.085, trimColor, 'flrtb');
+      rbox(0, len, top - 0.16, top - 0.09, 0.045, trimColor, 'flrb');
+    }
+    if (!L.frame && L.wall !== 'brick' && L.floors >= 2) {
+      for (let fl = 1; fl < L.floors; fl++) {
+        const v = fl * L.floorH;
+        const cortes = L.openings.filter((o) => o.v0 < v + 0.16 && o.v1 + 0.16 > v - 0.04).map((o) => [o.u0 - 0.12, o.u1 + 0.12]).sort((a, c) => a[0] - c[0]);
+        let u = 0;
+        for (const [a, c] of [...cortes, [len, len]]) {
+          if (a - u > 0.3) rbox(u, Math.min(a, len), v - 0.045, v + 0.045, 0.03, trimColor, 'flrtb');
+          u = Math.max(u, c);
+        }
       }
     }
 
