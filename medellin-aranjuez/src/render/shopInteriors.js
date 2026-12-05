@@ -974,6 +974,74 @@ function fridge(api, u0, d0, width = 0.72, rng = null, body = WHITE) {
   api.box(u0, u1, 1.76, 1.95, d0 - 0.01, d0 + 0.02, rng ? [rng.pick([1.9, 0.3, 0.2]), rng.pick([0.3, 1.2, 0.2]), rng.pick([0.2, 0.4, 1.7])] : [1.8, 0.3, 0.2]);
 }
 
+/**
+ * VIS-07: productos con volumen en las repisas (antes solo el cuadro pintado
+ * del atlas detrás, que de cerca se leía como bloques de colores). Por tipo
+ * de estante: qué formas van y en qué colores. Formas: lata (angosta),
+ * botella (con tapa), caja, bolsa (ancha y delgada), tarro (pintura).
+ */
+const PRODUCTOS = {
+  'gondola-viveres': { formas: ['caja', 'bolsa', 'botella', 'lata', 'caja'], colores: [[0.95, 0.85, 0.3], [0.92, 0.92, 0.88], [0.8, 0.15, 0.1], [0.2, 0.45, 0.75], [0.95, 0.6, 0.1], [0.3, 0.6, 0.25]] },
+  'gondola-mecato': { formas: ['bolsa', 'bolsa', 'caja', 'lata'], colores: [[0.95, 0.75, 0.1], [0.85, 0.15, 0.12], [0.15, 0.4, 0.8], [0.25, 0.65, 0.2], [0.95, 0.45, 0.1]] },
+  'gondola-drogas': { formas: ['caja', 'caja', 'botella', 'caja'], colores: [[0.95, 0.95, 0.93], [0.9, 0.92, 0.95], [0.3, 0.55, 0.8], [0.85, 0.3, 0.3], [0.4, 0.7, 0.45]] },
+  botellas: { formas: ['botella', 'botella', 'botella', 'lata'], colores: [[0.35, 0.18, 0.06], [0.12, 0.35, 0.15], [0.75, 0.78, 0.8], [0.5, 0.1, 0.1], [0.85, 0.65, 0.2]] },
+  pintura: { formas: ['tarro', 'tarro', 'lata', 'caja'], colores: [[0.78, 0.79, 0.8], [0.85, 0.2, 0.15], [0.2, 0.4, 0.75], [0.95, 0.85, 0.2], [0.3, 0.6, 0.3]] },
+  cuadernos: { formas: ['caja', 'caja', 'bolsa'], colores: [[0.2, 0.45, 0.8], [0.85, 0.25, 0.3], [0.95, 0.8, 0.2], [0.3, 0.65, 0.35], [0.6, 0.3, 0.7]] },
+};
+/** Medidas (m) de cada forma: ancho, alto, fondo. */
+const FORMA = { lata: [0.07, 0.12, 0.07], botella: [0.075, 0.26, 0.075], caja: [0.14, 0.2, 0.09], bolsa: [0.17, 0.24, 0.06], tarro: [0.17, 0.19, 0.17] };
+
+/** Número en [0, 1) fijo para un estante (no gasta el rng del local). */
+function semilla(a, b, c) {
+  const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+  return Math.floor((x - Math.floor(x)) * 2 ** 31);
+}
+
+/**
+ * Llena una repisa: a lo largo de `t` (de t0 a t1) pone productos de pie sobre
+ * la altura v, con el frente en `f` (hacia el pasillo). `put(t0, t1, v0, v1,
+ * f0, f1, color)` traduce a la caja del local (t corre a lo largo de la repisa,
+ * f es la profundidad hacia el pasillo).
+ */
+function llenarRepisa(put, t0, t1, v, alto, f, hondo, prod, rng) {
+  let t = t0 + rng.range(0, 0.04);
+  while (t < t1 - 0.06) {
+    // Una fila de 2 a 6 iguales (así se acomodan en las tiendas), y a veces un hueco.
+    const forma = rng.pick(prod.formas);
+    const [a, h0, p] = FORMA[forma];
+    const col = rng.pick(prod.colores).map((c) => c * rng.range(0.85, 1.05));
+    const n = rng.int(2, 6);
+    for (let k = 0; k < n && t + a <= t1; k++) {
+      const h = Math.min(alto - 0.04, h0 * rng.range(0.9, 1.08));
+      // De frente: una o dos en fondo.
+      for (let q = 0; q < (hondo > 2.2 * p ? 2 : 1); q++) {
+        const f0 = f - (q + 1) * (p + 0.01);
+        if (forma === 'botella') {
+          put(t, t + a, v, v + h * 0.7, f0, f0 + p, col);
+          put(t + a * 0.3, t + a * 0.7, v + h * 0.7, v + h, f0 + p * 0.3, f0 + p * 0.7, col);
+          put(t + a * 0.28, t + a * 0.72, v + h, v + h + 0.02, f0 + p * 0.28, f0 + p * 0.72, [0.9, 0.9, 0.88]);
+        } else {
+          put(t, t + a, v, v + h, f0, f0 + p, col);
+          // Etiqueta clara al frente (latas, tarros y cajas).
+          if (forma !== 'bolsa' && q === 0) put(t + 0.005, t + a - 0.005, v + h * 0.3, v + h * 0.65, f0 + p, f0 + p + 0.004, [0.92, 0.9, 0.85]);
+        }
+      }
+      t += a + 0.012;
+    }
+    t += rng.chance(0.2) ? rng.range(0.06, 0.2) : 0.02;
+  }
+}
+
+/** Niveles (altura de cada repisa) y su alto libre, para un estante de alto h. */
+function repisas(h) {
+  const out = [[0.1, (h - 0.1) / 5 + 0.03 - 0.1]];
+  for (let k = 1; k < 5; k++) {
+    const v = (k / 5) * (h - 0.1) + 0.05;
+    out.push([v, (h - 0.1) / 5 - 0.02]);
+  }
+  return out;
+}
+
 /** Góndola (estantería) contra una pared lateral, mirando al centro del local. */
 function sideShelf(api, u, dir, d0, d1, name, h = 2.0, deep = 0.4, frame = STEEL) {
   const a = dir > 0 ? u : u - deep;
@@ -986,6 +1054,14 @@ function sideShelf(api, u, dir, d0, d1, name, h = 2.0, deep = 0.4, frame = STEEL
     const v = (k / 5) * (h - 0.1) + 0.05;
     api.box(a, b + (dir > 0 ? 0.03 : 0), v - 0.02, v, d0, d1, frame);
   }
+  const prod = PRODUCTOS[name];
+  if (!prod) return;
+  // A lo largo del local (d); el frente mira al centro (u crece con dir).
+  const rng = makeRng(semilla(u, d0, d1));
+  const frente = dir > 0 ? b - 0.01 : a + 0.01;
+  // (f baja desde el frente hacia la pared: con dir > 0 la pared está en u chico, igual que f; con dir < 0, al revés.)
+  const put = (t0, t1, v0, v1, f0, f1, c) => (dir > 0 ? api.box(f0, f1, v0, v1, t0, t1, c) : api.box(2 * frente - f1, 2 * frente - f0, v0, v1, t0, t1, c));
+  for (const [v, alto] of repisas(h)) llenarRepisa(put, d0 + 0.06, d1 - 0.02, v, alto, frente, deep - 0.06, prod, rng);
 }
 
 /** Estantería de frente a la calle (contra el fondo). */
@@ -998,6 +1074,13 @@ function backShelf(api, u0, u1, back, name, h = 2.1, deep = 0.38, frame = STEEL)
     const v = (k / 5) * (h - 0.1) + 0.05;
     api.box(u0, u1, v - 0.02, v, back - deep, back - deep + 0.05, frame);
   }
+  const prod = PRODUCTOS[name];
+  if (!prod) return;
+  // A lo largo de u; el frente mira a la calle (d chico), lo de atrás hacia el fondo.
+  const rng = makeRng(semilla(u0, u1, back));
+  const frente = back - deep + 0.01;
+  const put = (t0, t1, v0, v1, f0, f1, c) => api.box(t0, t1, v0, v1, 2 * frente - f1, 2 * frente - f0, c);
+  for (const [v, alto] of repisas(h)) llenarRepisa(put, u0 + 0.03, u1 - 0.03, v, alto, frente, deep - 0.08, prod, rng);
 }
 
 /** Pila de canastas de cerveza (canastas plásticas con botellas cafés arriba). */
