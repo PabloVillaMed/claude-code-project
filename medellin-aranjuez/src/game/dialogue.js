@@ -9,6 +9,10 @@
 // (scripts/assets/voces.mjs); si faltan, igual se muestran los subtítulos.
 
 import { LINES, VOICES, CIVIL_BY_GENDER, POLICE_VOICES, CONVERSATIONS, voiceFile } from './dialogueLines.js';
+import { groundHeight } from '../sim/terrain.js';
+
+/** Distancia (m) máxima a la que un agente que ve al jugador le grita (UI-02). */
+export const POLICIA_VE = 30;
 
 // =================================================================== partes puras
 
@@ -289,6 +293,14 @@ export class Dialogue {
   }
 
   // ------------------------------------------------------------ policía
+  /** ¿El agente q ve al jugador p? (de sus ojos al pecho, contra la ciudad). */
+  _ve(q, p) {
+    const c = this.game.combat;
+    if (!c?.lineOfSight) return true;
+    const qy = groundHeight(q.x, q.z);
+    return c.lineOfSight({ x: q.x, y: qy + 1.6, z: q.z }, { x: p.x, y: (p.y ?? 0) + 1.2, z: p.z });
+  }
+
   _police(peds, p, wanted) {
     const g = this.game;
     if (this.prevWanted > 0 && wanted === 0) {
@@ -313,7 +325,10 @@ export class Dialogue {
     const seen = (g.wanted.sinceSeen ?? Infinity) < 1;
     if (cop && this.cool.ready('policia', this.now) && this.cool.ready(cop, this.now)) {
       let cat = null;
-      if (seen && best < 32) {
+      // UI-02: «¡Alto!», «¡Lo tenemos rodeado!»… solo si ESE agente está cerca
+      // y lo ve (sin una pared o un carro de por medio); si no, se oía a un
+      // policía detrás de una cuadra hablándole al jugador sin ninguno a la vista.
+      if (seen && best < POLICIA_VE && this._ve(cop, p)) {
         const armed = p.aiming || p.inventory?.current?.kind === 'gun';
         cat = near >= 2 && this.rand() < 0.35 ? 'policia_rodeo' : armed ? 'policia_arma' : 'policia_alto';
       } else if (!seen && (g.wanted.sinceSeen ?? 0) > 4) cat = 'policia_busca';
