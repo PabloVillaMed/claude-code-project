@@ -70,7 +70,7 @@ export const FP_POSES = {
   smg: { hip: [0.11, -0.22, 0.22], ads: [0, null, 0.2] },
   shotgun: { hip: [0.12, -0.21, 0.08], ads: [0, null, 0.22] },
   rifle: { hip: [0.12, -0.21, 0.17], ads: [0, null, 0.19] },
-  machete: { hip: [0.2, -0.2, 0.32], ads: [0.15, -0.14, 0.36], left: [-0.17, -0.24, 0.3] },
+  machete: { hip: [0.2, -0.2, 0.32], ads: [0.16, -0.17, 0.37], left: [-0.17, -0.24, 0.3] },
   fists: { hip: [0.16, -0.15, 0.34], ads: [0.11, -0.08, 0.32], left: [-0.16, -0.13, 0.38] },
 };
 /** Armas largas: cuánto gira el torso a la derecha (rad) para que la mano izquierda alcance el guardamanos (como en tercera persona). */
@@ -84,14 +84,28 @@ export const FP_LEFT_SLIDE = 0.12;
 /**
  * Machete en reposo: inclinación de la hoja (rad; negativo = la punta hacia
  * adelante) a la cadera y en guardia, y giro (rad; negativo = la punta hacia
- * afuera, a la derecha).
+ * afuera, a la derecha). Con más inclinación (antes −1,3) la muñeca quedaba
+ * doblada hacia abajo: la hoja ahora sale casi derecha del puño.
  */
-export const FP_MACHETE = { tilt: { hip: -1.3, ads: -1.0 }, turn: { hip: -0.25, ads: -0.15 } };
+export const FP_MACHETE = { tilt: { hip: -0.8, ads: -0.6 }, turn: { hip: -0.25, ads: -0.15 } };
 /**
  * Pistola: la mano izquierda respecto a la derecha (m: a la derecha, arriba y
  * adelante del arma) y hacia dónde apuntan sus dedos (mismos ejes).
  */
-export const FP_PISTOL_LEFT = { at: [-0.035, -0.03, 0], point: [0.8, -0.15, 0.55] };
+export const FP_PISTOL_LEFT = { at: [-0.05, -0.045, 0.03], point: [0.8, -0.15, 0.55] };
+/**
+ * Pistola y revólver apuntando: cuánto baja la mira de la línea de los ojos y
+ * cuánto se adelanta el arma (m). Con la mira justo en los ojos el dorso de la
+ * mano, más alto que la corredera, tapaba el arma (y el revólver entero).
+ */
+export const FP_ADS_PISTOLA = { baja: 0.06, adelante: 0.1 };
+/**
+ * Primera persona: el arma corrida dentro de la mano (m, en el marco del arma:
+ * x al lado de la palma, y arriba, z atrás). El agarre de tercera persona,
+ * visto a un palmo de la cámara, dejaba el mango del machete y de la navaja
+ * por fuera de los dedos y el revólver, que es bajo, escondido tras la mano.
+ */
+export const FP_GRIP = { machete: [0.025, 0, 0], navaja: [0.015, 0, 0], revolver: [0, 0.035, 0] };
 /**
  * Pantallas más angostas que esta proporción (ancho / alto; celular en
  * vertical): el corrimiento lateral de las manos y el arma se encoge en la
@@ -995,6 +1009,11 @@ export class SkinnedRig {
    */
   animate(dt, st) {
     this.frame++;
+    // Primera persona corre el arma en la mano (FP_MELEE_GRIP); fuera de ella, el agarre de siempre.
+    if (this._fpGrip) {
+      this.weaponMount.position.copy(this.tpl.grip.p);
+      this._fpGrip = false;
+    }
     const realSpeed = st.speed ?? 0;
     const driving = st.driving ?? null;
     const dead = !!st.dead;
@@ -1733,8 +1752,10 @@ export class SkinnedRig {
     const hit = t > 0 ? Math.sin(t * Math.PI) : 0;
     const sightY = this.weaponMesh?.userData.sightY ?? 0.1;
     let x = lerp(P.hip[0], P.ads[0], a) + fp.bobX + fp.swayX;
-    let y = lerp(P.hip[1], P.ads[1] ?? -sightY, a) + fp.bobY + fp.swayY - r * 0.05;
-    let z = lerp(P.hip[2], P.ads[2], a) - fp.kickBack - r * FP_RETRACT_BACK;
+    // Pistola y revólver (sin ads[1]): la mira un poco bajo los ojos y el arma más adelante (FP_ADS_PISTOLA).
+    const corta = P.ads[1] == null && id === 'pistol';
+    let y = lerp(P.hip[1], P.ads[1] ?? -sightY - (corta ? FP_ADS_PISTOLA.baja : 0), a) + fp.bobY + fp.swayY - r * 0.05;
+    let z = lerp(P.hip[2], P.ads[2] + (corta ? FP_ADS_PISTOLA.adelante : 0), a) - fp.kickBack - r * FP_RETRACT_BACK;
     // El retroceso y la pared levantan la punta; el vaivén la gira un poco.
     let tilt = fp.kickPitch + r * FP_RETRACT_TILT;
     let turn = -fp.swayX * 2.5;
@@ -1774,6 +1795,12 @@ export class SkinnedRig {
     const poleR = FPT.p.copy(right).multiplyScalar(0.7).addScaledVector(up, -1);
     // Mano derecha como si empuñara (con los puños también: puño vertical, nudillos adelante).
     const wq = weaponQuat(dir, wup, FPT.wq);
+    // El arma corrida dentro de la mano (FP_GRIP); animate la devuelve al salir de primera persona.
+    const mg = FP_GRIP[this.weaponId];
+    if (armed && mg) {
+      this.weaponMount.position.copy(FPT.t.fromArray(mg).applyQuaternion(this.tpl.grip.q).add(this.tpl.grip.p));
+      this._fpGrip = true;
+    }
     const hq = FPT.hq.copy(wq).multiply(FPT.qi.copy(this.tpl.grip?.q ?? FPT.qi.identity()).invert());
     const H = FPT.h.copy(G);
     if (armed) H.sub(FPT.t.copy(this.tpl.grip.p).applyQuaternion(hq));
