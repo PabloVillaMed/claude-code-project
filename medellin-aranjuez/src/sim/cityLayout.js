@@ -1821,10 +1821,11 @@ function addSidewalkProps(ctx, block) {
   ctx.lampGrid ??= new NearGrid(city.props, (p) => p.type === 'lamp');
   ctx.solidGrid ??= new NearGrid(city.props, (p) => p.collider);
   ctx.motoGrid ??= new NearGrid(city.parkedVehicles, () => true);
-  walkCurb(block, 0.55, rng.range(12, 20), rng.range(6, 12), (x, z) => {
+  walkCurb(block, 0.55, rng.range(12, 20), rng.range(6, 12), (x, z, s) => {
     if (!rng.chance(0.5) || onRoadCheck(x, z)) return;
     if (ctx.lampGrid.some(x, z, 3, (p) => p.type === 'lamp' && Math.abs(p.x - x) < 3 && Math.abs(p.z - z) < 3)) return;
-    addProp(ctx, { type: 'tree', kind: rng.pick(['mango', 'mango', 'ficus', 'carbonero', 'almendro', 'guayacan', 'guayabo', 'palma', 'aguacate']), x, z, scale: rng.range(0.75, 1.15), collider: { hx: 0.25, hz: 0.25 } });
+    // alcorque: giro en Y del cuadro de concreto, alineado con el sardinel (render/vegetation.js).
+    addProp(ctx, { type: 'tree', kind: rng.pick(['mango', 'mango', 'ficus', 'carbonero', 'almendro', 'guayacan', 'guayabo', 'palma', 'aguacate']), x, z, scale: rng.range(0.75, 1.15), collider: { hx: 0.25, hz: 0.25 }, alcorque: Math.atan2(-s.tz, s.tx) });
   });
   // Motos parqueadas en el andén (muy de Medellín).
   const nMotos = block.type === 'residencial' ? (rng.chance(0.55) ? rng.int(1, 2) : 0) : 0;

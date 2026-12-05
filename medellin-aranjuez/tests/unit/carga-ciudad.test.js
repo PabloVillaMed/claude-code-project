@@ -131,12 +131,15 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // Los troncos dibujados de los árboles (city.troncos, CAM-01: solo atajan al
 // jugador y a la cámara) cambian solo la suma de toda la ciudad; las partes,
 // la colisión incluida, siguen iguales.
+// VIS-04: los árboles de andén guardan el giro del sardinel (`alcorque`, para
+// dibujar su cuadro de concreto): cambia solo la utilería (los mismos árboles en
+// el mismo sitio, con un campo más); la colisión y lo demás siguen iguales.
 const EXPECTED = {
   4: {
-    all: '4e4fc24c2eca05ed',
+    all: '749254bb400ddee2',
     counts: [16572, 20597, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: 'cdef37b1e9b786f9',
+    props: '75947292fe3612d3',
     parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
@@ -144,10 +147,10 @@ const EXPECTED = {
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'f50ef42304cd3d0d',
+    all: 'ec74cc19de2b4465',
     counts: [16565, 21052, 255],
     buildings: '086917a2829d41eb',
-    props: '72225a5ef96cf705',
+    props: '92a8fdb86e7de624',
     parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',
