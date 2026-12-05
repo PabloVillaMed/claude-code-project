@@ -219,13 +219,14 @@ export function smoothingFactor(s) {
 
 export class CameraRig {
   /**
-   * collision: el mundo de colisión de la ciudad. piezas: otro mundo con lo
-   * que solo ataja la cámara (toldos, balcones y aleros: sim/piezasCamara.js), o null.
+   * collision: el mundo de colisión de la ciudad. piezas: otros mundos que
+   * también atajan la cámara (toldos, balcones y aleros: sim/piezasCamara.js;
+   * troncos dibujados: sim/arboles.js troncosJugador); los null no cuentan.
    */
-  constructor(camera, collision, piezas = null) {
+  constructor(camera, collision, piezas = []) {
     this.camera = camera;
     this.collision = collision;
-    this.piezas = piezas;
+    this.piezas = (Array.isArray(piezas) ? piezas : [piezas]).filter(Boolean);
     this.yaw = 0;
     this.pitch = -0.12;
     this.dist = 4.2;
@@ -615,10 +616,12 @@ export class CameraRig {
 
   /** Rayo de la cámara: lo más cercano entre las colisiones y las piezas que solo la atajan a ella. */
   _ray(ox, oy, oz, dx, dy, dz, maxDist) {
-    const a = this.collision.raycast(ox, oy, oz, dx, dy, dz, maxDist);
-    if (!this.piezas) return a;
-    const b = this.piezas.raycast(ox, oy, oz, dx, dy, dz, a ? a.t : maxDist);
-    return b && (!a || b.t < a.t) ? b : a;
+    let a = this.collision.raycast(ox, oy, oz, dx, dy, dz, maxDist);
+    for (const w of this.piezas) {
+      const b = w.raycast(ox, oy, oz, dx, dy, dz, a ? a.t : maxDist);
+      if (b && (!a || b.t < a.t)) a = b;
+    }
+    return a;
   }
 
   /** Rayo de puntería por el centro de la pantalla. */

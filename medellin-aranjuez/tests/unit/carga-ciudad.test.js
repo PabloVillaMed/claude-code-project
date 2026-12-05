@@ -128,34 +128,30 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // utilería y las colisiones.
 // Sin parches de pasto suelto en la manzana del parque (se regaban sobre el
 // sendero): cambia solo la utilería (7 piezas menos en la semilla 4 y 10 en la 7).
-// La colisión de los árboles sale del tronco dibujado (sim/arboles.js, CAM-01):
-// cajas giradas del tamaño del tronco, más otra a la altura de la cabeza cuando
-// se inclina o se abre, y los mangos del parque que eran matas de plátano ya
-// tienen colisión. Cambian las colisiones, y la utilería y los carros parqueados
-// que caían dentro de un tronco ya no se ponen (55 piezas y 3 carros menos en la
-// semilla 4; 75 piezas y 1 carro menos en la 7); edificios, manzanas, lugares y
-// metro iguales.
+// Los troncos dibujados de los árboles (city.troncos, CAM-01: solo atajan al
+// jugador y a la cámara) cambian solo la suma de toda la ciudad; las partes,
+// la colisión incluida, siguen iguales.
 const EXPECTED = {
   4: {
-    all: '5fae403897697588',
-    counts: [16572, 20542, 257],
+    all: '4e4fc24c2eca05ed',
+    counts: [16572, 20597, 260],
     buildings: 'ca7f4e334d6d7968',
-    props: '1974b3df09b514e1',
-    parkedVehicles: '956b07cb8323f339',
+    props: 'cdef37b1e9b786f9',
+    parkedVehicles: 'd3be160c893ddd3e',
     blocks: 'f43e8bd2299fee23',
     pois: '9128ba9dab3b48ab',
-    collision: 'bcf3a6b0b8b37a8c',
+    collision: '690a3c0d3b392ee5',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '773131c6d5e83d19',
-    counts: [16565, 20977, 254],
+    all: 'f50ef42304cd3d0d',
+    counts: [16565, 21052, 255],
     buildings: '086917a2829d41eb',
-    props: '4cc897e691aa38b9',
-    parkedVehicles: '93be89530ddeae25',
+    props: '72225a5ef96cf705',
+    parkedVehicles: '9403bda2fe8f8a13',
     blocks: 'f43e8bd2299fee23',
     pois: '8fe2228e1e02b2da',
-    collision: '676e95961f6e44cb',
+    collision: '87d451897be87efa',
     metro: '8ef5eeef08119bb0',
   },
 };

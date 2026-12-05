@@ -93,3 +93,63 @@ export function cortar(tris, y) {
   }
   return out;
 }
+
+/**
+ * Trozos de un corte (cortar): cada triángulo da un segmento (4 números) y los
+ * segmentos que comparten punta forman un trozo (el contorno del tronco, de
+ * una rama...). Devuelve [{ p: [x, z, ...], x0, x1, z0, z1 }].
+ */
+export function trozos(p) {
+  const n = p.length >> 2;
+  const padre = Array.from({ length: n }, (_, i) => i);
+  const raiz = (i) => {
+    while (padre[i] !== i) i = padre[i] = padre[padre[i]];
+    return i;
+  };
+  const visto = new Map();
+  for (let j = 0; j < n; j++) {
+    for (let k = 0; k < 2; k++) {
+      const key = `${Math.round(p[j * 4 + k * 2] * 1e4)},${Math.round(p[j * 4 + k * 2 + 1] * 1e4)}`;
+      const o = visto.get(key);
+      if (o === undefined) visto.set(key, j);
+      else padre[raiz(j)] = raiz(o);
+    }
+  }
+  const grupos = new Map();
+  for (let j = 0; j < n; j++) {
+    const r = raiz(j);
+    let g = grupos.get(r);
+    if (!g) grupos.set(r, (g = { p: [], x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }));
+    for (let k = 0; k < 4; k += 2) {
+      const x = p[j * 4 + k];
+      const z = p[j * 4 + k + 1];
+      g.p.push(x, z);
+      if (x < g.x0) g.x0 = x;
+      if (x > g.x1) g.x1 = x;
+      if (z < g.z0) g.z0 = z;
+      if (z > g.z1) g.z1 = z;
+    }
+  }
+  return [...grupos.values()];
+}
+
+/** Distancia (m) del punto (x, z) a la caja de un trozo (0 si cae dentro). */
+const aTrozo = (g, x, z) => Math.hypot(Math.max(g.x0 - x, 0, x - g.x1), Math.max(g.z0 - z, 0, z - g.z1));
+
+/**
+ * El trozo del tronco en un corte: el más cercano a (cx, cz), el centro del
+ * tronco un poco más abajo; null si no hay ninguno a menos de `lejos` m (las
+ * ramas sueltas y la copa no cuentan: con ellas la caja cerraba andenes).
+ */
+export function trozoTronco(p, cx, cz, lejos = 0.6) {
+  let mejor = null;
+  let d = lejos;
+  for (const g of trozos(p)) {
+    const dg = aTrozo(g, cx, cz);
+    if (dg < d || (dg === d && mejor === null)) {
+      d = dg;
+      mejor = g;
+    }
+  }
+  return mejor;
+}

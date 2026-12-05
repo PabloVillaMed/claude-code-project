@@ -50,7 +50,7 @@ export function emptyMoveInput() {
 }
 
 /**
- * Avanza el estado del jugador. `env` = {groundHeight(x,z), collision: CollisionWorld,
+ * Avanza el estado del jugador. `env` = {groundHeight(x,z), collision: CollisionWorld, troncos?: CollisionWorld,
  * obstacles?: [{x,z,hx,hz,angle}]}. Se subdivide el paso para evitar
  * atravesar paredes aunque el framerate sea bajo.
  */
@@ -131,6 +131,12 @@ function substep(s, input, dt, env) {
   const res = env.collision.resolveCircle(nx, nz, PLAYER.radius, s.pos.y + PLAYER.stepHeight, headY);
   nx = res.x;
   nz = res.z;
+  // Troncos dibujados (solo el jugador: sim/arboles.js troncosJugador).
+  if (env.troncos) {
+    const rt = env.troncos.resolveCircle(nx, nz, PLAYER.radius, s.pos.y + PLAYER.stepHeight, headY);
+    nx = rt.x;
+    nz = rt.z;
+  }
   if (env.obstacles) {
     for (const o of env.obstacles) {
       const r = circleVsObb(nx, nz, PLAYER.radius, o);

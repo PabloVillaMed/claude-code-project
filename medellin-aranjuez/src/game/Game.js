@@ -269,7 +269,7 @@ export class Game {
     this.input = new Input(this.canvas);
     this.input.sensitivity = this.settings.sensitivity;
     this.input.invertY = this.settings.invertY;
-    this.camRig = new CameraRig(this.camera, this.city.collision, piezasCamara(this.city));
+    this.camRig = new CameraRig(this.camera, this.city.collision, [piezasCamara(this.city), this.city.troncos]);
     this.camRig.baseFov = this.settings.fov;
     this.applyCameraSettings();
     this.wanted = new WantedSystem();
@@ -1064,7 +1064,7 @@ export class Game {
   // ================================================================ a pie
   /** Entorno de la física del jugador a pie (reciclado: nada nuevo por cuadro). */
   _envPie(obstacles) {
-    const env = (this._envPieObj ??= { groundHeight, collision: this.city.collision, obstacles: null });
+    const env = (this._envPieObj ??= { groundHeight, collision: this.city.collision, troncos: this.city.troncos, obstacles: null });
     env.obstacles = obstacles;
     return env;
   }

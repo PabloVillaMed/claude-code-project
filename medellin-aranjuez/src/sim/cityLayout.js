@@ -14,7 +14,7 @@ import { esDelViaducto } from './viaducto.js';
 import { BANCA, CASETA, bancasParque } from './bancasParque.js';
 import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
-import { colisionArbol } from './arboles.js';
+import { troncosJugador } from './arboles.js';
 import { buildMetroStation } from './metroStation.js';
 import {
   closestOnSeg,
@@ -184,6 +184,8 @@ export function generateCity(seed = 4) {
   // faroles en su sitio (mismo azar, mismas motos); aquí se quitan los que
   // sobran porque esa cuadra ya la alumbran los postes de redes.
   city.alumbrado = ordenarAlumbrado(city, { roadAt, claseDe: (i) => MAPA.edges[i]?.cls ?? '', esCalzada: (i) => !!MAPA.edges[i]?.car });
+  // Troncos dibujados, solo para el jugador y la cámara (CAM-01: sim/arboles.js).
+  city.troncos = troncosJugador(city);
   return city;
 }
 
@@ -292,18 +294,6 @@ function addPropCollider(city, p) {
   if (c.boxes) {
     for (const b of c.boxes) city.collision.add({ ...b, minY: c.minY ?? -1000, kind: p.type });
     return;
-  }
-  // Árboles: la base, del tamaño del tronco dibujado (crece con la escala) y
-  // girada con él, y si el tronco se inclina o se abre a la altura de la
-  // cabeza, otra caja en ese tramo, anexa a la de la base (cae con el árbol:
-  // sim/destructibles.js). Ver sim/arboles.js.
-  if (p.type === 'tree') {
-    const a = colisionArbol(p);
-    if (a.base) {
-      const base = city.collision.add({ obb: a.base, minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
-      if (a.tronco) base.anexas = [city.collision.add({ ...a.tronco, kind: p.type, anexa: base })];
-      return;
-    }
   }
   // Caja orientada (estaciones): la misma huella que el edificio que reemplazan.
   if (c.obb) {
@@ -1015,8 +1005,7 @@ function placeParqueLevantamiento(city) {
       const j = (best - i) / nx;
       // Que no queden pegados: se reserva la vecindad (radio 2 celdas).
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) libres.delete((j + dj) * nx + (i + di));
-      // (Los que eran matas de plátano del solar no traían colisión: un mango sí la lleva.)
-      Object.assign(t, { x: x0 + i + 0.5, z: z0 + j + 0.5, kind: P.arboles?.especie ?? 'mango', scale: Math.max(t.scale ?? 1, 1.15), collider: t.collider ?? { hx: 0.35, hz: 0.35 } });
+      Object.assign(t, { x: x0 + i + 0.5, z: z0 + j + 0.5, kind: P.arboles?.especie ?? 'mango', scale: Math.max(t.scale ?? 1, 1.15) });
     }
     // Matas de las jardineras (una cada ~14 celdas, en orden fijo).
     const plantas = J.plantas ?? ['helecho', 'heliconia', 'monstera'];

@@ -8,6 +8,7 @@
 
 import { GRID, onRoad, terrainHeight } from './terrain.js';
 import { TRONCOS } from './troncos.js';
+import { CollisionWorld } from './collision.js';
 import { ARBOL_BASE, ARBOL_HUNDIDO, ARBOL_LADERA_MAX, ARBOL_LADERA_R, ARBOL_TRONCO, ESPECIES_ARBOL } from './especiesArbol.js';
 
 export { ARBOL_BASE, ARBOL_ESCALA_MIN, ARBOL_HUNDIDO, ARBOL_LADERA_MAX, ARBOL_LADERA_R, ARBOL_TRONCO, ESPECIES_ARBOL } from './especiesArbol.js';
@@ -21,6 +22,9 @@ function azar(x, z, s) {
   const v = Math.sin(x * (12.9898 + s * 1.731) + z * (78.233 - s * 0.917) + s * 3.17) * 43758.5453;
   return v - Math.floor(v);
 }
+
+/** Caja de colisión de un árbol sin collider (los mangos del parque que eran matas de plátano). */
+const COLISION_DE_SIEMPRE = { hx: 0.35, hz: 0.35 };
 
 /** Árbol de andén (la colisión delgada de siempre): copa algo más angosta. */
 const esDeAnden = (t) => !!t.collider && t.collider.hx <= 0.25;
@@ -107,7 +111,7 @@ export function subidaLadera(t) {
  * (el plátano): base null, la caja de siempre.
  */
 export function colisionArbol(t) {
-  const c = t.collider;
+  const c = t.collider ?? COLISION_DE_SIEMPRE;
   const forma = formaArbol(t);
   const b = forma && cajaTronco(t, ARBOL_BASE[0], ARBOL_BASE[1], forma);
   if (!b) return { base: null, tronco: null };
@@ -133,4 +137,25 @@ export function colisionArbol(t) {
       maxY: piso + ARBOL_TRONCO_TOPE + sube,
     },
   };
+}
+
+/**
+ * Mundo de colisión con los troncos dibujados (colisionArbol de cada árbol),
+ * que solo atajan al jugador y a la cámara: peatones, carros y policía siguen
+ * con la caja delgada de siempre (city.collision), con la que se hicieron sus
+ * rutas; con troncos anchos cerraban andenes y esquinas. `porArbol` da las
+ * cajas de cada árbol, para quitarlas cuando lo tumban (sim/destructibles.js).
+ */
+export function troncosJugador(city) {
+  const w = new CollisionWorld();
+  w.porArbol = new Map();
+  for (const t of city.props) {
+    if (t.type !== 'tree' || t.kind === 'platano') continue;
+    const a = colisionArbol(t);
+    if (!a.base) continue;
+    const cajas = [w.add({ obb: a.base, minY: -1000, maxY: 1000, kind: 'tree' })];
+    if (a.tronco) cajas.push(w.add({ ...a.tronco, kind: 'tree', anexa: cajas[0] }));
+    w.porArbol.set(t, cajas);
+  }
+  return w;
 }

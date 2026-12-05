@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ARBOL_ESCALA_MIN, ARBOL_HUNDIDO, ARBOL_LADERA_MAX, ARBOL_TRONCO, ESPECIES_ARBOL } from '../../src/sim/especiesArbol.js';
-import { cortar, leerTronco } from './cortes-tronco.mjs';
+import { cortar, leerTronco, trozoTronco } from './cortes-tronco.mjs';
 
 const SALIDA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/sim/troncos.js');
 const NIVELES = 50; // cortes por alto del modelo
@@ -37,12 +37,19 @@ for (const [model, hMin] of modelos) {
   const sy = ((hMin * ARBOL_ESCALA_MIN) / M.alto) * 0.94;
   const n = Math.min(NIVELES, Math.ceil((ARBOL_TRONCO[1] + ARBOL_LADERA_MAX + ARBOL_HUNDIDO) / sy / paso) + 2);
   const s = [];
+  // Solo el tronco: en cada corte, el trozo de corteza más cerca del tronco
+  // del corte de abajo (sin las ramas ni la copa), empezando en el eje del modelo.
+  let cx = 0;
+  let cz = 0;
   for (let i = 0; i <= n; i++) {
-    const p = cortar(M.tris, M.minY + i * paso + 1e-6);
-    if (!p.length) {
+    const g = trozoTronco(cortar(M.tris, M.minY + i * paso + 1e-6), cx, cz);
+    if (!g) {
       s.push(null);
       continue;
     }
+    cx = (g.x0 + g.x1) / 2;
+    cz = (g.z0 + g.z1) / 2;
+    const p = g.p;
     s.push(
       DIRS.map(([ux, uz]) => {
         let m = -Infinity;

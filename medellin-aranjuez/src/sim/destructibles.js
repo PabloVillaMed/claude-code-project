@@ -162,6 +162,8 @@ export class Destructibles {
    */
   constructor(city, { groundHeight = () => 0 } = {}) {
     this.collision = city.collision;
+    // Troncos del jugador y la cámara (sim/arboles.js troncosJugador): caen con el árbol.
+    this.troncos = city.troncos ?? null;
     this.ground = groundHeight;
     this.entries = [];
     // Caja (por su id) → índice de la entrada, o -1.
@@ -178,16 +180,13 @@ export class Destructibles {
     }
     for (const b of this.collision.boxes) {
       const cfg = TUMBABLES[b.kind];
-      // (Cajas giradas: solo las de los árboles, centradas en el tronco: sim/arboles.js.)
-      if (!cfg || (b.obb && b.kind !== 'tree') || b.anexa) continue;
+      if (!cfg || b.obb) continue;
       const l = porLugar.get(clave(b.kind, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2));
       const p = l?.shift();
       if (!p) continue;
       this.byBox[b.id] = this.entries.length;
       this.entries.push(new Entrada(p, b, cfg));
     }
-    // Cajas anexas (el tronco inclinado de un árbol: sim/arboles.js): de la misma entrada.
-    for (const b of this.collision.boxes) if (b.anexa && b.anexa.id < this.byBox.length) this.byBox[b.id] = this.byBox[b.anexa.id];
     this.cayendo = new Array(MAX_CAYENDO).fill(null);
     this.nCayendo = 0;
     this.tumbados = [];
@@ -204,8 +203,7 @@ export class Destructibles {
   /** Entrada de una caja de colisión (O(1)), o null. */
   entryOf(box) {
     const i = box && box.id < this.byBox.length ? this.byBox[box.id] : -1;
-    const e = i >= 0 ? this.entries[i] : null;
-    return e && (e.box === box || box.anexa === e.box) ? e : null;
+    return i >= 0 && this.entries[i].box === box ? this.entries[i] : null;
   }
 
   /**
@@ -273,7 +271,7 @@ export class Destructibles {
     }
     if (this.nCayendo >= MAX_CAYENDO) this._asentar(this.cayendo[0], 0);
     this.collision.remove(e.box);
-    if (e.box.anexas) for (const a of e.box.anexas) this.collision.remove(a);
+    for (const b of this.troncos?.porArbol.get(e.prop) ?? []) this.troncos.remove(b);
     const cfg = e.cfg;
     e.estado = CAYENDO;
     e.dirX = dx;
@@ -366,7 +364,7 @@ export class Destructibles {
       }
     }
     this.collision.restore(e.box);
-    if (e.box.anexas) for (const a of e.box.anexas) this.collision.restore(a);
+    for (const b of this.troncos?.porArbol.get(e.prop) ?? []) this.troncos.restore(b);
     e.estado = DE_PIE;
     e.ang = e.vAng = e.giro = e.vGiro = e.desliz = e.vDesliz = e.dy = 0;
     e.t = 0;
