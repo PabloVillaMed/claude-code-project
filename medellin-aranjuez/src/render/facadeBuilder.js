@@ -15,7 +15,7 @@ import { photoMaterial, PHOTO_TEXTURES } from './photoMaterials.js';
 import { CURTAIN_COLORS, FACADE, FRAME_COLORS, METAL_COLORS, SIGN_NAMES, ZOCALO_COLORS, faceFrame } from '../sim/facades.js';
 import { MAP_MIN_X, MAP_MIN_Z } from '../sim/terrain.js';
 import { makeRng } from '../sim/rng.js';
-import { AWNING_SLOTS, DOOR_SLOTS, GRILLE_SLOTS, SIGN_COLS, SIGN_ROWS, STONE_M, awningAtlas, doorAtlas, grilleAtlas, signAtlas, slot, stoneVeneer, wallDirt } from './facadeTextures.js';
+import { AWNING_SLOTS, DOOR_SLOTS, GRILLE_SLOTS, SIGN_COLS, SIGN_ROWS, STONE_M, VENTANA_SLOTS, awningAtlas, doorAtlas, grilleAtlas, signAtlas, slot, stoneVeneer, ventanaNocheAtlas, wallDirt } from './facadeTextures.js';
 import { ATLAS, BACK_M, INTERIOR_KINDS, LUZ_INTERIOR as LUZ, SIDE_M, interiorAtlas, shopProps } from './shopInteriors.js';
 
 const CHUNK = 360; // m por lado de cada trozo (menos llamadas de dibujo en el mapa grande)
@@ -67,6 +67,15 @@ function face(g, pts, n, uvs, color = WHITE) {
 
 const lighten = (c, k = 1.1, add = 0.04) => c.map((v) => Math.min(1, v * k + add));
 
+/** Número en [0, 1) fijo para un punto del mundo (variante y brillo de cada ventana encendida). */
+function ventanaHash(p) {
+  const x = p[0] ?? p.x;
+  const y = p[1] ?? p.y;
+  const z = p[2] ?? p.z;
+  const s = Math.sin(x * 12.9898 + y * 4.1414 + z * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
 /**
  * Luz propia por vértice: el color hasta 1 tiñe (y se ilumina un poco con la
  * luz del local); lo que pase de 1 brilla (tubos, neveras, lámparas). Así la
@@ -116,7 +125,7 @@ export class FacadeBuilder {
     };
     const std = (o) => new THREE.MeshStandardMaterial(o);
     const litGlass = () => {
-      const g = std({ color: 0x3a4248, vertexColors: true, roughness: 0.08, metalness: 0.45, envMapIntensity: 2.2, emissive: 0xffffff, emissiveIntensity: 0 });
+      const g = std({ color: 0x3a4248, vertexColors: true, roughness: 0.08, metalness: 0.45, envMapIntensity: 2.2, emissive: 0xffffff, emissiveMap: ventanaNocheAtlas(), emissiveIntensity: 0 });
       g.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;');
       };
@@ -294,7 +303,14 @@ export class FacadeBuilder {
       if (o.kind === 'window' || o.kind === 'balconyDoor') {
         const D = 0.14;
         reveal(o, D, trimColor, true);
-        if (o.lit) fq(G('glassLit'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, [[0, 0], [1, 0], [1, 1], [0, 1]], o.cool ? LIT_COOL : LIT_WARM);
+        if (o.lit) {
+          // Qué se ve adentro y qué tan fuerte (por la posición de la ventana: no gasta el rng de la casa).
+          const h = ventanaHash(P(o.u0, o.v0, 0));
+          const k = Math.floor(h * VENTANA_SLOTS) % VENTANA_SLOTS;
+          const luz = 0.7 + 0.3 * ((h * 7.31) % 1);
+          const c = o.cool ? LIT_COOL : LIT_WARM;
+          fq(G('glassLit'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, atlasUv(slot(k, VENTANA_SLOTS, 1)), [c[0] * luz, c[1] * luz, c[2] * luz]);
+        }
         else fq(G('glass'), o.u0, o.u1, o.v0, o.v1, -D + 0.01, [[0, 0], [1, 0], [1, 1], [0, 1]], glassTint);
         // Marco de aluminio con división central (corrediza).
         const fc = FRAME_COLORS[o.frame];

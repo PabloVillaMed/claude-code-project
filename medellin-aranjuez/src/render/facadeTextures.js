@@ -22,6 +22,86 @@ function atlasTexture(c, srgb = true) {
   return t;
 }
 
+// ------------------------------------------------------- ventanas de noche
+export const VENTANA_SLOTS = 4;
+
+/**
+ * VIS-02: lo que se ve por una ventana encendida (gris: la luz; el color
+ * cálido o frío lo pone el vértice). Antes era un rectángulo de luz pareja que
+ * con el bloom se comía el marco. Casillas: cortinas a los lados, persiana,
+ * cuarto con la lámpara del techo y un mueble, y visillo. Todas con el borde
+ * del vidrio más oscuro, para que el marco se lea.
+ */
+export function ventanaNocheAtlas() {
+  const S = 128;
+  const c = canvas(S * VENTANA_SLOTS, S);
+  const g = c.getContext('2d');
+  const rng = makeRng(71).next;
+  const gris = (v) => {
+    const k = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    return `rgb(${k},${k},${k})`;
+  };
+  // Fondo de cuarto: más claro arriba (la luz del techo) que abajo.
+  const cuarto = (x0, top, bottom) => {
+    const gr = g.createLinearGradient(0, 0, 0, S);
+    gr.addColorStop(0, gris(top));
+    gr.addColorStop(1, gris(bottom));
+    g.fillStyle = gr;
+    g.fillRect(x0, 0, S, S);
+  };
+  for (let i = 0; i < VENTANA_SLOTS; i++) {
+    const x0 = i * S;
+    g.save();
+    g.beginPath();
+    g.rect(x0, 0, S, S);
+    g.clip();
+    if (i === 0) {
+      // Cortinas recogidas a los lados, con pliegues.
+      cuarto(x0, 0.95, 0.6);
+      for (const lado of [0, 1]) {
+        const w = S * (0.22 + rng() * 0.1);
+        const cx = lado ? x0 + S - w : x0;
+        for (let x = 0; x < w; x++) {
+          const v = 0.42 + 0.12 * Math.sin((x / w) * Math.PI * 5 + lado) + (rng() - 0.5) * 0.04;
+          g.fillStyle = gris(v);
+          g.fillRect(cx + x, 0, 1, S);
+        }
+      }
+    } else if (i === 1) {
+      // Persiana: tablillas claras y rendijas oscuras.
+      cuarto(x0, 0.85, 0.7);
+      for (let y = 0; y < S; y += 7) {
+        g.fillStyle = gris(0.38);
+        g.fillRect(x0, y + 5, S, 2);
+      }
+    } else if (i === 2) {
+      // Cuarto: la lámpara del techo, la pared del fondo y un mueble abajo.
+      cuarto(x0, 0.75, 0.45);
+      const gr = g.createRadialGradient(x0 + S * 0.55, S * 0.08, 2, x0 + S * 0.55, S * 0.08, S * 0.7);
+      gr.addColorStop(0, gris(1));
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(x0, 0, S, S);
+      g.fillStyle = gris(0.18);
+      g.fillRect(x0 + S * 0.12, S * 0.66, S * 0.46, S * 0.34);
+      g.fillRect(x0 + S * 0.7, S * 0.5, S * 0.16, S * 0.5);
+    } else {
+      // Visillo: tela clara con ondas verticales suaves.
+      cuarto(x0, 0.9, 0.72);
+      for (let x = 0; x < S; x++) {
+        g.fillStyle = `rgba(0,0,0,${0.06 + 0.06 * Math.sin(x * 0.45)})`;
+        g.fillRect(x0 + x, 0, 1, S);
+      }
+    }
+    // Borde del vidrio, más oscuro.
+    g.strokeStyle = gris(0.15);
+    g.lineWidth = 6;
+    g.strokeRect(x0 + 3, 3, S - 6, S - 6);
+    g.restore();
+  }
+  return atlasTexture(c);
+}
+
 // ------------------------------------------------------------------ rejas
 export const GRILLE_SLOTS = 4;
 
