@@ -128,9 +128,12 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // utilería y las colisiones.
 // Sin parches de pasto suelto en la manzana del parque (se regaban sobre el
 // sendero): cambia solo la utilería (7 piezas menos en la semilla 4 y 10 en la 7).
+// Los troncos dibujados de los árboles (city.troncos, CAM-01: solo atajan al
+// jugador y a la cámara) cambian solo la suma de toda la ciudad; las partes,
+// la colisión incluida, siguen iguales.
 const EXPECTED = {
   4: {
-    all: '1eba49e0f089398a',
+    all: '4e4fc24c2eca05ed',
     counts: [16572, 20597, 260],
     buildings: 'ca7f4e334d6d7968',
     props: 'cdef37b1e9b786f9',
@@ -141,7 +144,7 @@ const EXPECTED = {
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '946b95bb2fac00cf',
+    all: 'f50ef42304cd3d0d',
     counts: [16565, 21052, 255],
     buildings: '086917a2829d41eb',
     props: '72225a5ef96cf705',

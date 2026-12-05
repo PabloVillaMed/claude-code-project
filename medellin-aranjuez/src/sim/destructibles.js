@@ -162,6 +162,8 @@ export class Destructibles {
    */
   constructor(city, { groundHeight = () => 0 } = {}) {
     this.collision = city.collision;
+    // Troncos del jugador y la cámara (sim/arboles.js troncosJugador): caen con el árbol.
+    this.troncos = city.troncos ?? null;
     this.ground = groundHeight;
     this.entries = [];
     // Caja (por su id) → índice de la entrada, o -1.
@@ -269,6 +271,7 @@ export class Destructibles {
     }
     if (this.nCayendo >= MAX_CAYENDO) this._asentar(this.cayendo[0], 0);
     this.collision.remove(e.box);
+    for (const b of this.troncos?.porArbol.get(e.prop) ?? []) this.troncos.remove(b);
     const cfg = e.cfg;
     e.estado = CAYENDO;
     e.dirX = dx;
@@ -361,6 +364,7 @@ export class Destructibles {
       }
     }
     this.collision.restore(e.box);
+    for (const b of this.troncos?.porArbol.get(e.prop) ?? []) this.troncos.restore(b);
     e.estado = DE_PIE;
     e.ang = e.vAng = e.giro = e.vGiro = e.desliz = e.vDesliz = e.dy = 0;
     e.t = 0;

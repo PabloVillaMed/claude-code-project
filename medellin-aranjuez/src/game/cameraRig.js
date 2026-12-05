@@ -218,9 +218,15 @@ export function smoothingFactor(s) {
 }
 
 export class CameraRig {
-  constructor(camera, collision) {
+  /**
+   * collision: el mundo de colisión de la ciudad. piezas: otros mundos que
+   * también atajan la cámara (toldos, balcones y aleros: sim/piezasCamara.js;
+   * troncos dibujados: sim/arboles.js troncosJugador); los null no cuentan.
+   */
+  constructor(camera, collision, piezas = []) {
     this.camera = camera;
     this.collision = collision;
+    this.piezas = (Array.isArray(piezas) ? piezas : [piezas]).filter(Boolean);
     this.yaw = 0;
     this.pitch = -0.12;
     this.dist = 4.2;
@@ -478,7 +484,7 @@ export class CameraRig {
     // cámara vuelve al centro)...
     if (Math.abs(sh) > 0.01) {
       const sd = Math.sign(sh);
-      const hs = this.collision.raycast(t.x, t.y, t.z, rx * sd, 0, rz * sd, Math.abs(sh) + 0.25);
+      const hs = this._ray(t.x, t.y, t.z, rx * sd, 0, rz * sd, Math.abs(sh) + 0.25);
       const s2 = hs ? Math.max(0, hs.t - 0.25) * sd : sh;
       pivot.x += rx * s2;
       pivot.z += rz * s2;
@@ -499,7 +505,7 @@ export class CameraRig {
       const len = Math.hypot(ox, oz);
       if (len > 1e-4) {
         const gap = head ? FP_WALL_GAP : 0.2;
-        const he = this.collision.raycast(pivot.x, pivot.y, pivot.z, ox / len, 0, oz / len, len + gap);
+        const he = this._ray(pivot.x, pivot.y, pivot.z, ox / len, 0, oz / len, len + gap);
         const a = he ? Math.max(0, he.t - gap) / len : 1;
         if (a < 1) {
           ox *= a;
@@ -517,7 +523,7 @@ export class CameraRig {
     } else {
       if (!hood) {
         // ...y acercar la cámara si una pared se interpone.
-        const hit = this.collision.raycast(pivot.x, pivot.y, pivot.z, -fx, -fy, -fz, d + 0.3);
+        const hit = this._ray(pivot.x, pivot.y, pivot.z, -fx, -fy, -fz, d + 0.3);
         if (hit) d = Math.max(Math.min(d, 0.6), hit.t - 0.3); // (en los ojos, d ≈ 0: no la echa para atrás)
       }
       this.pos.set(pivot.x - fx * d, pivot.y - fy * d, pivot.z - fz * d);
@@ -603,9 +609,19 @@ export class CameraRig {
     F.kick = damp(F.kick, 0, 14, dt);
     F.kickBack = F.kick * FP_KICK_BACK;
     F.kickPitch = F.kick * FP_KICK_PITCH;
-    const hit = this.collision.raycast(this.pos.x, this.pos.y, this.pos.z, fx, fy, fz, FP_WALL_REACH);
+    const hit = this._ray(this.pos.x, this.pos.y, this.pos.z, fx, fy, fz, FP_WALL_REACH);
     const want = hit ? clamp((FP_WALL_REACH - hit.t) / (FP_WALL_REACH - FP_WALL_MIN), 0, 1) : 0;
     F.retract = damp(F.retract, want, want > F.retract ? 16 : 7, dt);
+  }
+
+  /** Rayo de la cámara: lo más cercano entre las colisiones y las piezas que solo la atajan a ella. */
+  _ray(ox, oy, oz, dx, dy, dz, maxDist) {
+    let a = this.collision.raycast(ox, oy, oz, dx, dy, dz, maxDist);
+    for (const w of this.piezas) {
+      const b = w.raycast(ox, oy, oz, dx, dy, dz, a ? a.t : maxDist);
+      if (b && (!a || b.t < a.t)) a = b;
+    }
+    return a;
   }
 
   /** Rayo de puntería por el centro de la pantalla. */

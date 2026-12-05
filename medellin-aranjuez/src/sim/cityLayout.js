@@ -14,6 +14,7 @@ import { esDelViaducto } from './viaducto.js';
 import { BANCA, CASETA, bancasParque } from './bancasParque.js';
 import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
 import { CollisionWorld, obbBounds, obbFromAxis } from './collision.js';
+import { troncosJugador } from './arboles.js';
 import { buildMetroStation } from './metroStation.js';
 import {
   closestOnSeg,
@@ -183,6 +184,8 @@ export function generateCity(seed = 4) {
   // faroles en su sitio (mismo azar, mismas motos); aquí se quitan los que
   // sobran porque esa cuadra ya la alumbran los postes de redes.
   city.alumbrado = ordenarAlumbrado(city, { roadAt, claseDe: (i) => MAPA.edges[i]?.cls ?? '', esCalzada: (i) => !!MAPA.edges[i]?.car });
+  // Troncos dibujados, solo para el jugador y la cámara (CAM-01: sim/arboles.js).
+  city.troncos = troncosJugador(city);
   return city;
 }
 

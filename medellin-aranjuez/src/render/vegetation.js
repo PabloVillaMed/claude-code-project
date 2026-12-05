@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { registerAssets } from './assetManifest.js';
 import { ChunkedInstances, propTemplate } from './props.js';
 import { GRID, terrainHeight } from '../sim/terrain.js';
+import { ARBOL_HUNDIDO, ESPECIES_ARBOL, formaArbol, pisoArbol } from '../sim/arboles.js';
 import { makeRng } from '../sim/rng.js';
 import { pointInPoly, polyArea } from '../sim/geom2d.js';
 
@@ -23,30 +24,30 @@ export const VEG_MODELS = [
 
 registerAssets(VEG_MODELS.map((k) => ({ key: `vegetacion/${k}`, type: 'gltf', url: `models/vegetacion/${k}.glb` })));
 
-// Especies de árbol: modelo, altura base (m, se multiplica por prop.scale),
-// factor de ancho de copa y color del follaje por instancia. Los modelos de
+// Color del follaje por especie (el modelo, la altura y el ancho están en
+// sim/especiesArbol.js: la colisión usa la misma forma). Los modelos de
 // utilería (arbol_copa_*) y el guayabo tienen el atlas de hojas casi gris y el
 // color es el verde real; los de vegetación traen su textura verde y el color
 // solo varía un poco el tono. Verde casi todo: los guayacanes son el acento.
-const SPECIES = {
-  guayacan: { model: 'arbol_copa_ancha', h: 8.5, w: 0.85, color: '#f2c230', jitter: 0.06 },
-  guayacanRosado: { model: 'arbol_copa_ancha', h: 8.5, w: 0.85, color: '#e78fb3', jitter: 0.06 },
-  ceiba: { model: 'arbol_copa_ancha', h: 13, w: 1.05, color: '#6f9a45', jitter: 0.08 },
-  carbonero: { model: 'arbol_copa_ancha', h: 9, w: 1.15, color: '#5e8a3a', jitter: 0.08 },
-  ficus: { model: 'arbol_copa_redonda', h: 6.2, w: 1.0, color: '#4a7a34', jitter: 0.08 },
-  mango: { model: 'vegetacion/arbol_mango', h: 9, w: 1.0, color: '#e2efd2', jitter: 0.08 },
-  aguacate: { model: 'vegetacion/arbol_aguacate', h: 10, w: 1.0, color: '#93ad7c', jitter: 0.07 },
-  saman: { model: 'vegetacion/arbol_saman', h: 14, w: 1.0, color: '#dcebc8', jitter: 0.07 },
-  guayabo: { model: 'vegetacion/arbol_guayabo', h: 5, w: 1.05, color: '#6c9a45', jitter: 0.08 },
-  almendro: { model: 'vegetacion/arbol_guayabo', h: 8, w: 1.35, color: '#4f8a3c', jitter: 0.12 },
-  palma: { model: 'vegetacion/palma_coco', h: 9, w: 1.0, color: '#eef6e4', jitter: 0.06 },
-  // Araucaria (el "pino" de los parques de Medellín): pisos de ramas horizontales.
-  araucaria: { model: 'vegetacion/araucaria', h: 14, w: 1.0, color: '#3d6a34', jitter: 0.06 },
-  palmaReal: { model: 'vegetacion/palma_real', h: 16, w: 0.9, color: '#d4e6c0', jitter: 0.05 },
-  palmaAreca: { model: 'vegetacion/palma_areca', h: 3.5, w: 1.0, color: '#e6f2c8', jitter: 0.06 },
-  platano: { model: 'vegetacion/platano', h: 4.5, w: 1.0, color: '#f2f8e6', jitter: 0.06 },
-  guadua: { model: 'vegetacion/guadua', h: 13, w: 1.2, color: '#e8f2d2', jitter: 0.06 },
+const TONOS = {
+  guayacan: { color: '#f2c230', jitter: 0.06 },
+  guayacanRosado: { color: '#e78fb3', jitter: 0.06 },
+  ceiba: { color: '#6f9a45', jitter: 0.08 },
+  carbonero: { color: '#5e8a3a', jitter: 0.08 },
+  ficus: { color: '#4a7a34', jitter: 0.08 },
+  mango: { color: '#e2efd2', jitter: 0.08 },
+  aguacate: { color: '#93ad7c', jitter: 0.07 },
+  saman: { color: '#dcebc8', jitter: 0.07 },
+  guayabo: { color: '#6c9a45', jitter: 0.08 },
+  almendro: { color: '#4f8a3c', jitter: 0.12 },
+  palma: { color: '#eef6e4', jitter: 0.06 },
+  araucaria: { color: '#3d6a34', jitter: 0.06 },
+  palmaReal: { color: '#d4e6c0', jitter: 0.05 },
+  palmaAreca: { color: '#e6f2c8', jitter: 0.06 },
+  platano: { color: '#f2f8e6', jitter: 0.06 },
+  guadua: { color: '#e8f2d2', jitter: 0.06 },
 };
+const SPECIES = Object.fromEntries(Object.entries(ESPECIES_ARBOL).map(([k, v]) => [k, { ...v, ...TONOS[k] }]));
 
 /**
  * Tipos de árbol que entiende props.js ({ type: 'tree', kind, x, z, scale?,
@@ -201,12 +202,15 @@ function treeKind(t) {
 
 export function buildTrees(r, trees) {
   const rng = makeRng(77);
+  const forma = {};
   const leftovers = [];
   const sets = new Map();
   const col = new THREE.Color();
   const near = r.quality?.treeNear ?? 70;
   for (const t of trees) {
-    const sp = SPECIES[treeKind(t)] ?? SPECIES[t.kind];
+    const rk = treeKind(t);
+    const kind = SPECIES[rk] ? rk : t.kind;
+    const sp = SPECIES[kind];
     const tpl = sp && propTemplate(sp.model);
     if (!tpl) {
       leftovers.push(t);
@@ -216,20 +220,15 @@ export function buildTrees(r, trees) {
       const isLeaf = prepareLeaves(tpl);
       sets.set(sp.model, new ChunkedInstances(tpl, { near, far: treeFar(r), mid: Math.max(near * 2, r.quality?.treeMid ?? 200), blob: true, tint: isLeaf, name: `arboles-${sp.model}`, refs: r.propInstances ?? null }));
     }
-    const sc = t.scale ?? 1;
-    const k = (sp.h * sc) / tpl.height;
-    // Árboles de andén (colisión delgada): copa algo más angosta.
-    const street = t.collider && t.collider.hx <= 0.25;
-    // Copa con ancho distinto en cada eje y algo más o menos alta: ni dos iguales.
-    const w = sp.w * (street ? 0.78 : 1) * rng.range(0.9, 1.1);
-    const wz = w * rng.range(0.9, 1.1);
-    const kh = k * rng.range(0.94, 1.06);
-    const y = terrainHeight(t.x, t.z) + (t.onBlock === false ? 0 : GRID.curb) - 0.08;
+    // Giro y escala de cada eje: los mismos de su colisión (sim/arboles.js;
+    // con el reparto temporal de especies, la colisión sigue la especie pedida).
+    const f = formaArbol(kind === t.kind ? t : { ...t, kind }, tpl.height, forma);
+    const y = pisoArbol(t) - ARBOL_HUNDIDO;
     // Tono: los verdes van de amarillento a azulado (los de flor, como el guayacán, casi fijos).
     const tono = sp.color === '#f2c230' ? 0.01 : 0.03;
     col.set(sp.color).offsetHSL(rng.range(-tono, tono), rng.range(-sp.jitter, sp.jitter) * 0.5, rng.range(-sp.jitter, sp.jitter));
     // Los que tienen colisión se pueden tumbar con un carro (render/destructibles.js).
-    sets.get(sp.model).add(t.x, y, t.z, rng.next() * Math.PI * 2, k * w, kh, k * wz, col, null, t.collider ? t : null);
+    sets.get(sp.model).add(t.x, y, t.z, f.rot, f.sx, f.sy, f.sz, col, null, t.collider ? t : null);
   }
   for (const s of sets.values()) s.build(r.root, r.lodChunks);
   return leftovers;
