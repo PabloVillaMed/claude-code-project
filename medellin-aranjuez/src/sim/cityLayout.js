@@ -295,7 +295,13 @@ function addPropCollider(city, p) {
     for (const b of c.boxes) city.collision.add({ ...b, minY: c.minY ?? -1000, kind: p.type });
     return;
   }
-  // Caja orientada (estaciones): la misma huella que el edificio que reemplazan.
+  // Varias cajas orientadas (la estación del Metroplús: andén, paredes, taquilla,
+  // barandas; su `obb` queda solo como la huella entera, para quien la consulte).
+  if (c.cajas) {
+    for (const b of c.cajas) city.collision.add({ obb: obbFromAxis(...b.obb), minY: b.minY, maxY: b.maxY, kind: p.type });
+    return;
+  }
+  // Caja orientada: la misma huella que el edificio que reemplaza.
   if (c.obb) {
     city.collision.add({ obb: obbFromAxis(...c.obb), minY: c.minY ?? -1000, maxY: c.maxY ?? 1000, kind: p.type });
     return;
@@ -901,7 +907,50 @@ function placeCalleLevantamiento(city) {
 // Estaciones modeladas en Blender (public/models/utileria): lugar de OSM y
 // prop. El edificio que las representaba (huella de OSM como 'terminal')
 // se quita y queda el modelo con su colisión.
-const ESTACIONES = [{ osm: 'w935436260', type: 'estacionMetroplus', largo: 48, ancho: 4.2, alto: 3.2 }];
+//
+// Medidas del modelo (m, ejes del modelo: x a lo largo, z hacia el bus, y
+// arriba; assets-src/estaciones/estacion_metroplus.blend): el andén va de
+// x -24 a 24 y z -2,1 a 2,13 con el piso a 0,9; la rampa baja por la punta +x
+// (x 24 a 33, z -2 a -0,2) de 0,92 a 0,02; la taquilla ocupa x 20 a 23,7,
+// z -2 a 0,1; el techo está a 3,24.
+const ESTACIONES = [
+  {
+    osm: 'w935436260',
+    type: 'estacionMetroplus',
+    largo: 48,
+    anden: [-24, 24, -2.1, 2.13],
+    piso: 0.9,
+    techo: 3.24,
+    rampa: { s: [24, 33], t: [-2, -0.2], y: [0.92, 0.02] },
+    // (Un poco más chica que la de vidrio: entre ella y la punta del andén se pasa a la rampa.)
+    taquilla: [20.2, 23.2, -2, 0],
+  },
+];
+
+/** Altura del suelo junto a la estación (andén de concreto, sin la calzada). */
+const sueloEstacion = (x, z) => terrainHeight(x, z) + GRID.curb;
+
+/**
+ * Asiento de la estación: sigue la pendiente de la calle a lo largo, por la
+ * cuerda del suelo entre las dos puntas (la del andén y el pie de la rampa,
+ * sobre la línea de la rampa). La loma baja cada vez más rápido hacia el
+ * norte, así que la cuerda queda por debajo del suelo entre las puntas: nada
+ * cuelga y la rampa llega al piso. Devuelve {y0, pitch, Y(s, h)}: altura en
+ * el mundo de un punto del modelo.
+ */
+function asientoEstacion(e, O, u, v) {
+  const tR = (e.rampa.t[0] + e.rampa.t[1]) / 2;
+  const s0 = e.anden[0];
+  const s1 = e.rampa.s[1];
+  const suelo = (s) => sueloEstacion(O.x + u.x * s + v.x * tR, O.z + u.z * s + v.z * tR);
+  const ya = suelo(s0);
+  const k = (suelo(s1) - ya) / (s1 - s0);
+  const y0 = ya - k * s0;
+  const pitch = Math.atan(k);
+  const sn = Math.sin(pitch);
+  const cs = Math.cos(pitch);
+  return { y0, pitch, Y: (s, h) => y0 + s * sn + h * cs };
+}
 
 function placeEstaciones(city) {
   for (const e of ESTACIONES) {
@@ -913,7 +962,60 @@ function placeEstaciones(city) {
     const f = b.frame;
     // El modelo mira a +Z (lado del bus) y su largo va en X: giro según la normal del frente.
     const rot = Math.atan2(f.nx, f.nz);
-    city.props.push({ type: e.type, x: f.x, z: f.z, rot, collider: { obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv], minY: b.baseY, maxY: b.groundY + e.alto }, survey: true });
+    const nl = Math.hypot(f.nx, f.nz) || 1;
+    const v = { x: f.nx / nl, z: f.nz / nl };
+    const u = { x: v.z, z: -v.x };
+    const O = { x: f.x, z: f.z };
+    const A = asientoEstacion(e, O, u, v);
+    // Caja del modelo (s0..s1 a lo largo, t0..t1 hacia el bus) de la altura h0 a h1.
+    const caja = (s0, s1, t0, t1, minY, maxY) => ({
+      obb: [O.x + u.x * (s0 + s1) * 0.5 + v.x * (t0 + t1) * 0.5, O.z + u.z * (s0 + s1) * 0.5 + v.z * (t0 + t1) * 0.5, u.x, u.z, (s1 - s0) / 2, (t1 - t0) / 2],
+      minY,
+      maxY,
+    });
+    const [a0, a1, b0, b1] = e.anden;
+    const cajas = [];
+    // Cuerpo del andén por tramos de 4 m (su tope sigue la pendiente): desde la
+    // calle no se sube de un paso; parado encima, no estorba.
+    for (let s = a0; s < a1 - 1e-6; s += 4) {
+      const s2 = Math.min(a1, s + 4);
+      cajas.push(caja(s, s2, b0, b1, A.Y(s, 0) - 2, Math.min(A.Y(s, e.piso), A.Y(s2, e.piso)) - 0.03));
+    }
+    // Paredes de paneles (atrás y del lado del bus, con las puertas cerradas),
+    // la punta cerrada y la taquilla. Los muros llegan al techo.
+    const alto = (s) => A.Y(s, e.techo);
+    cajas.push(caja(a0, a1, b0 - 0.05, b0 + 0.08, A.Y(a0, 0), alto(a1)));
+    cajas.push(caja(a0, a1, b1 - 0.1, b1 + 0.05, A.Y(a0, 0), alto(a1)));
+    cajas.push(caja(a0 - 0.05, a0 + 0.1, b0, b1, A.Y(a0, 0), alto(a0)));
+    const [q0, q1, r0, r1] = e.taquilla;
+    cajas.push(caja(q0, q1, r0, r1, A.Y(q0, 0), alto(q1)));
+    // Barandas de la rampa (a los dos lados; se entra por la punta de abajo).
+    const R = e.rampa;
+    cajas.push(caja(R.s[0] + 0.4, R.s[1] - 0.3, R.t[0] - 0.12, R.t[0], A.Y(R.s[1], 0) - 1, A.Y(R.s[0], R.y[0] + 1.1)));
+    cajas.push(caja(R.s[0] + 0.4, R.s[1] - 0.3, R.t[1], R.t[1] + 0.12, A.Y(R.s[1], 0) - 1, A.Y(R.s[0], R.y[0] + 1.1)));
+    // Punta del andén junto a la rampa (del lado del bus): baranda.
+    cajas.push(caja(a1, a1 + 0.12, R.t[1] + 0.12, b1, A.Y(a1, 0), A.Y(a1, e.piso + 1.1)));
+    city.props.push({ type: e.type, x: f.x, z: f.z, y: A.y0, pitch: A.pitch, rot, collider: { cajas, obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv] }, survey: true });
+    // Piso caminable: el andén y la rampa.
+    const esq = [];
+    for (const [s, t] of [[a0, b0], [a0, b1], [R.s[1], b0], [R.s[1], b1]]) esq.push([O.x + u.x * s + v.x * t, O.z + u.z * s + v.z * t]);
+    addWalkable({
+      minX: Math.min(...esq.map((p) => p[0])),
+      maxX: Math.max(...esq.map((p) => p[0])),
+      minZ: Math.min(...esq.map((p) => p[1])),
+      maxZ: Math.max(...esq.map((p) => p[1])),
+      over: false,
+      estacion: e.type,
+      height(x, z) {
+        const dx = x - O.x;
+        const dz = z - O.z;
+        const s = dx * u.x + dz * u.z;
+        const t = dx * v.x + dz * v.z;
+        if (s >= a0 && s <= a1 && t >= b0 && t <= b1) return A.Y(s, e.piso);
+        if (s > a1 && s <= R.s[1] && t >= R.t[0] && t <= R.t[1]) return A.Y(s, R.y[0] + ((s - R.s[0]) / (R.s[1] - R.s[0])) * (R.y[1] - R.y[0]));
+        return null;
+      },
+    });
     // La vegetación se sembró antes, cuando aquí había un edificio cualquiera:
     // nada dentro de la estación, y ningún árbol cuya copa le llegue al techo.
     quitarProps(city, (p) => {
