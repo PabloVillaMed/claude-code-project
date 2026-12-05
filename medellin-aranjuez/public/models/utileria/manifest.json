@@ -639,5 +639,80 @@
         1.82
       ]
     }
+  },
+  "totem_parque_aranjuez": {
+    "file": "models/utileria/totem_parque_aranjuez.glb",
+    "use": "Tótem informativo del Parque de Aranjuez (Calle 93 con Carrera 49A), con letras «Aranjuez» y tablero del mapa",
+    "name": "Tótem del Parque de Aranjuez",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/totem_parque_aranjuez.blend (script publicidad_calle.py)",
+      "Observación en Street View (sep. 2025) de la esquina de la Calle 93 con la Carrera 49A, anotada a mano (alto, colores, letras verticales)",
+      "Letras en 3D con la fuente vectorial integrada de Blender (Bfont), de licencia libre; el texto se convirtió en malla"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 1552,
+      "lejos": 36
+    },
+    "bytes": 19720,
+    "extras": {
+      "size": [
+        2.47,
+        5.84,
+        0.6
+      ]
+    }
+  },
+  "paradero_publicidad": {
+    "file": "models/utileria/paradero_publicidad.glb",
+    "use": "Paradero de bus con techo, banca y mupi iluminado para anuncios",
+    "name": "Paradero con mupi",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/paradero_publicidad.blend (script publicidad_calle.py)",
+      "Letras en 3D con la fuente vectorial integrada de Blender (Bfont), de licencia libre; el texto se convirtió en malla"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 916,
+      "lejos": 60
+    },
+    "bytes": 14316,
+    "extras": {
+      "size": [
+        3.56,
+        2.85,
+        1.45
+      ]
+    }
+  },
+  "valla_azotea": {
+    "file": "models/utileria/valla_azotea.glb",
+    "use": "Valla publicitaria de azotea (8 × 3 m) con pasarela y reflectores",
+    "name": "Valla de azotea",
+    "sources": [
+      "Modelado para este juego en Blender: assets-src/utileria/valla_azotea.blend (script publicidad_calle.py)"
+    ],
+    "authors": [
+      "Proyecto Medellín: Aranjuez"
+    ],
+    "license": "Igual que el juego",
+    "triangles": {
+      "cerca": 420,
+      "lejos": 36
+    },
+    "bytes": 9776,
+    "extras": {
+      "size": [
+        8.1,
+        5.962,
+        3.325
+      ]
+    }
   }
 }
