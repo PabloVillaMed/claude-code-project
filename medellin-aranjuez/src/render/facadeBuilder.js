@@ -24,6 +24,14 @@ const CHUNK = 360; // m por lado de cada trozo (menos llamadas de dibujo en el m
 // chicas, así no entra un trozo de 360 m entero (ni a la vista ni al mapa de
 // sombras) por tener una esquina cerca de la cámara (REN-01).
 const NEAR = 120;
+// Lejos (quality.facadeFar, Media y Baja): el trozo entero cambia sus fachadas
+// modeladas por las cuatro paredes simples de cada casa con el material de
+// los edificios (ladrillo o pañete con ventanas pintadas que se encienden de
+// noche), como las casas sin fachada modelada. A esa distancia una casa mide
+// pocos píxeles y el trozo pasa de ~19 llamadas a 3-5 (REN-01). Las bases
+// (muro, piedra) se quedan: sin ellas las casas de la loma quedarían en el aire.
+const KEEP_FAR = new Set(['muro', 'piedra']);
+const FAR_KEY = 'lejos:';
 // Utilería de adentro de los locales: celdas más chicas, que solo se dibujan
 // cerca (de lejos queda el cuarto pintado: fondo, paredes, piso y techo).
 const CELL = 80;
@@ -107,6 +115,7 @@ export class FacadeBuilder {
     this.cells = new Map(); // celdas de utilería de los locales: clave -> {minX,maxX,minZ,maxZ, meshes: []}
     this.shops = []; // locales dibujados: nombre, tipo y frente (capturas y pruebas)
     this.mats = this._materials();
+    this.farDist = r.quality?.facadeFar ?? Infinity;
   }
 
   // ------------------------------------------------------------ materiales
@@ -203,13 +212,25 @@ export class FacadeBuilder {
     const near = `n:${ni},${nj}`;
     for (const k of [key, near]) {
       let c = this.chunks.get(k);
-      if (!c) this.chunks.set(k, (c = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, detail: [], mid: [] }));
+      if (!c) this.chunks.set(k, (c = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, detail: [], mid: [], full: [], far: [], isFar: false }));
       c.minX = Math.min(c.minX, b.minX);
       c.maxX = Math.max(c.maxX, b.maxX);
       c.minZ = Math.min(c.minZ, b.minZ);
       c.maxZ = Math.max(c.maxZ, b.maxZ);
     }
     return `${key}/${near}`;
+  }
+
+  /**
+   * Paredes simples de la casa `b` para cuando su trozo está lejos (null si
+   * esta calidad no las usa): ladrillo si la casa es de ladrillo (`matKey`
+   * de los edificios), si no pañete (CityRenderer.farWallMaterial): dos
+   * llamadas por trozo a lo sumo.
+   */
+  farWalls(b, matKey) {
+    if (!(this.farDist < Infinity)) return null;
+    const chunk = this._chunkOf(b);
+    return this._g(chunk.slice(0, chunk.indexOf('/')), FAR_KEY + (matKey.startsWith('brick') ? 'brick' : 'stucco'));
   }
 
   /** Celda de utilería de los locales que contiene el punto (x, z). */
@@ -832,6 +853,23 @@ export class FacadeBuilder {
     for (const [k, g] of this.groups) {
       if (!g.idx.length) continue;
       const [chunk, key] = k.split('|');
+      if (key.startsWith(FAR_KEY)) {
+        const mat = this.r.farWallMaterial(key.slice(FAR_KEY.length));
+        if (!mat) continue;
+        const mesh = new THREE.Mesh(g.build(), mat);
+        g.release();
+        mesh.name = 'fachadas-lejos';
+        mesh.userData.soloLejos = true; // el exportador de Unreal las salta
+        mesh.castShadow = false; // lejos del mapa de sombras
+        mesh.receiveShadow = true;
+        mesh.visible = false;
+        mesh.matrixAutoUpdate = false;
+        mesh.updateMatrix();
+        root.add(mesh);
+        out.push(mesh);
+        this.chunks.get(chunk)?.far.push(mesh);
+        continue;
+      }
       const mat = key === 'railingBars' ? this.r.materials.railingBars : this.mats[key];
       if (!mat) continue;
       const mesh = new THREE.Mesh(g.build(), mat);
@@ -847,7 +885,10 @@ export class FacadeBuilder {
       if (chunk.startsWith('c:')) this.cells.get(chunk)?.meshes.push(mesh);
       else if (DETAIL.has(key)) this.chunks.get(chunk)?.detail.push(mesh);
       else if (MID.has(key)) this.chunks.get(chunk)?.mid.push(mesh);
+      else if (!KEEP_FAR.has(key)) this.chunks.get(chunk)?.full.push(mesh);
     }
+    // Trozos sin paredes de lejos (ninguna casa con fachada modelada): nada que cambiar.
+    for (const c of this.chunks.values()) if (!c.far.length) c.full.length = 0;
     this.groups.clear();
     return out;
   }
@@ -862,6 +903,12 @@ export class FacadeBuilder {
       const d = Math.hypot(dx, dz);
       for (const m of c.detail) m.visible = d < far;
       for (const m of c.mid) m.visible = d < mid;
+      const lejos = d >= this.farDist;
+      if (c.far.length && lejos !== c.isFar) {
+        c.isFar = lejos;
+        for (const m of c.full) m.visible = !lejos;
+        for (const m of c.far) m.visible = lejos;
+      }
     }
     // Utilería de los locales: de cerca (de lejos queda el cuarto pintado).
     const near = this.quality?.shopDraw ?? Math.min(90, Math.max(35, far * 0.45));

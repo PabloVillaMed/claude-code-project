@@ -216,6 +216,9 @@ function correrAnillo(r, sign, d) {
   });
 }
 
+/** Luz de noche (máxima) de las paredes simples de lejos; la de los edificios es 1.4. */
+const FAR_WALL_NIGHT = 0.25;
+
 /** Lado (m) de las losas del terreno (splitByTile). */
 const TERRAIN_TILE = 600;
 
@@ -311,6 +314,35 @@ export class CityRenderer {
     this._props();
     this.metro = buildMetro(this);
     this.viaducto = buildViaductoMesh(this);
+  }
+
+  /** Material de los edificios por clave ('brick0', 'stucco1', 'mural0', 'tower', 'plain'...). */
+  buildingMaterial(key) {
+    if (key.startsWith('brick')) return this.materials.brick[+key.slice(5)];
+    if (key.startsWith('stucco')) return this.materials.stucco[+key.slice(6)];
+    if (key.startsWith('mural')) return this.materials.mural[+key.slice(5)];
+    return this.materials[key];
+  }
+
+  /**
+   * Material de las paredes simples de lejos (facadeBuilder.js farWalls): el
+   * ladrillo o el pañete de los edificios, con menos luz de noche (de lejos
+   * las ventanas pintadas, todas encendidas, se veían como una mancha
+   * naranja; las fachadas modeladas tienen pocas ventanas prendidas).
+   */
+  farWallMaterial(kind) {
+    this._farWall ??= new Map();
+    let m = this._farWall.get(kind);
+    if (!m) {
+      const base = this.buildingMaterial(kind === 'brick' ? 'brick0' : 'stucco0');
+      m = base.clone();
+      // clone() no copia el shader propio (capa de ventanas, luz del piso): el mismo programa.
+      m.onBeforeCompile = base.onBeforeCompile;
+      m.customProgramCacheKey = base.customProgramCacheKey;
+      this.nightMaterials.push({ m, max: FAR_WALL_NIGHT });
+      this._farWall.set(kind, m);
+    }
+    return m;
   }
 
   // ---------------------------------------------------------------- materiales
@@ -933,9 +965,13 @@ export class CityRenderer {
       const isWall = b.style === 'muro';
       const uvScale = matKey === 'plain' ? 4 : matKey === 'metal' ? 3 : FACADE_M;
       const parapet = roofParapet(b);
-      for (const side of ['S', 'N', 'W', 'E']) {
-        const f = faceFrame(b, side);
-        if (!layout) g.wall(f.x0, f.z0, f.nx, f.nz, f.len, groundY, topY + parapet, uvScale, color, uOff, groundY);
+      // Con fachada modelada, las mismas paredes solo para cuando su trozo está lejos (facadeBuilder.js).
+      const wg = layout ? this.facades.farWalls(b, matKey) : g;
+      if (wg) {
+        for (const side of ['S', 'N', 'W', 'E']) {
+          const f = faceFrame(b, side);
+          wg.wall(f.x0, f.z0, f.nx, f.nz, f.len, groundY, topY + parapet, layout ? FACADE_M : uvScale, color, uOff, groundY);
+        }
       }
       if (layout) this.facades.add(b, layout, parapet);
       // Lo que queda a la vista entre el terreno y el primer piso: zócalo o
@@ -953,11 +989,7 @@ export class CityRenderer {
     const shadows = this.quality.shadows > 0 ? new ShadowProxies() : null;
     this.facades.build(this.root, shadows);
     for (const [key, gb] of groups) {
-      let mat;
-      if (key.startsWith('brick')) mat = this.materials.brick[+key.slice(5)];
-      else if (key.startsWith('stucco')) mat = this.materials.stucco[+key.slice(6)];
-      else if (key.startsWith('mural')) mat = this.materials.mural[+key.slice(5)];
-      else mat = this.materials[key];
+      const mat = this.buildingMaterial(key);
       const mesh = this._mesh(gb.build(), mat, { name: `edificios-${key}` });
       if (shadows && proxyable(mat) && shadows.add(mesh.geometry, mat.side)) mesh.castShadow = false;
     }

@@ -190,6 +190,8 @@ function collect(cityRenderer) {
   };
   const visit = (o, insideFar) => {
     if (insideFar || skip.has(o)) return;
+    // Paredes simples de los trozos lejanos (Media y Baja): repiten las fachadas.
+    if (o.userData?.soloLejos) return;
     if (o.isLOD) {
       if (o.levels[0]) visit(o.levels[0].object, false);
       return;
