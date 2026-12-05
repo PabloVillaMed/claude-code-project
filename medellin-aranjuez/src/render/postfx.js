@@ -42,9 +42,10 @@ const GradeShader = {
       float vig = uVignette * (1.0 - 0.45 * uNight); // de noche la viñeta no hunde los bordes
       float v = smoothstep(0.85, 0.2, length(d) * (1.0 + vig));
       c.rgb *= mix(1.0, v, vig * 1.4);
-      // Destello rojo al recibir daño.
-      float edge = smoothstep(0.25, 0.75, length(d) * 1.4);
-      c.rgb = mix(c.rgb, vec3(0.6, 0.0, 0.0), uDamage * edge * 0.8);
+      // Destello rojo al recibir daño: solo en las orillas, el centro limpio
+      // (COMB-04: antes empezaba casi en el centro y teñía toda la pantalla).
+      float edge = smoothstep(0.42, 0.95, length(d) * 1.4);
+      c.rgb = mix(c.rgb, vec3(0.6, 0.0, 0.0), uDamage * edge * 0.75);
       gl_FragColor = c;
     }
   `,

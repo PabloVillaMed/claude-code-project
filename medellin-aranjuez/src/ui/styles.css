@@ -613,25 +613,46 @@ kbd {
   color: #eaeaea;
 }
 
+/* De dónde vino el daño (hud.damageFrom): un arco delgado alrededor de la
+   mira, girado hacia el atacante. (COMB-03: antes era una mancha roja difusa
+   a 8em del centro que, al girar, parecía un cuadro flotando junto al jugador.) */
 #damage-indicator {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 16em;
-  height: 16em;
-  margin: -8em 0 0 -8em;
+  width: 22em;
+  height: 22em;
+  margin: -11em 0 0 -11em;
   border-radius: 50%;
-  background: radial-gradient(ellipse 45% 18% at 50% 2%, rgba(220, 40, 40, 0.75), transparent 70%);
+  border: 0.32em solid transparent;
+  border-top-color: rgba(225, 45, 40, 0.85);
+  box-sizing: border-box;
+  filter: drop-shadow(0 0 0.35em rgba(200, 20, 20, 0.6));
   opacity: 0;
   transition: opacity 0.6s;
+  pointer-events: none;
 }
 
+/* Poca vida: solo las orillas, latiendo (COMB-04: antes teñía media pantalla). */
 #low-health {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(120, 0, 0, 0.55));
+  background: radial-gradient(ellipse at center, transparent 68%, rgba(140, 0, 0, 0.5));
   opacity: 0;
   transition: opacity 0.5s;
+  pointer-events: none;
+}
+#low-health.pulso {
+  animation: pulso-vida 1.1s ease-in-out infinite;
+}
+@keyframes pulso-vida {
+  0%,
+  100% {
+    filter: brightness(0.75);
+  }
+  50% {
+    filter: brightness(1.25);
+  }
 }
 
 #fps {
