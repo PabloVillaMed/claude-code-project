@@ -3,20 +3,23 @@
 // la estación Berlín y Las Esmeraldas, sin cambiar la ciudad de siempre.
 import { describe, expect, it } from 'vitest';
 import { city } from './helpers.js';
-import { FRANJA, MAPA, MAP_MAX_X, roadAt } from '../../src/sim/terrain.js';
+import { FRANJAS, MAPA, MAP_MAX_X, roadAt } from '../../src/sim/terrain.js';
 import { RoadGraph } from '../../src/sim/roadNav.js';
 import { RUTA, circuitoRuta, paradasRuta } from '../../src/sim/rutasBus.js';
 
 const c = city();
+const FRANJA = FRANJAS[0];
+const SUR = FRANJAS[1];
 const lugar = (osm) => MAPA.places.find((p) => p.osm === osm);
 
 describe('franja oriental', () => {
   it('el mapa guarda cuánto había antes y lo nuevo va al final', () => {
     expect(FRANJA).toBeTruthy();
     expect(MAP_MAX_X).toBeGreaterThan(FRANJA.borde + 150);
-    for (const [k, n] of [['nodes', 'nodos'], ['edges', 'vias'], ['blocks', 'manzanas'], ['buildings', 'edificios']]) expect(MAPA[k].length, k).toBeGreaterThan(FRANJA[n]);
+    expect(FRANJA.nombre).toBe('oriente');
+    for (const [k, n] of [['nodes', 'nodos'], ['edges', 'vias'], ['blocks', 'manzanas'], ['buildings', 'edificios']]) expect(SUR[n], k).toBeGreaterThan(FRANJA[n]);
     // Las vías nuevas cuelgan de la red: el carril del Metroplús sigue de largo hasta Berlín.
-    expect(MAPA.edges.slice(FRANJA.vias).some((e) => e.name === 'Metroplús')).toBe(true);
+    expect(MAPA.edges.slice(FRANJA.vias, SUR.vias).some((e) => e.name === 'Metroplús')).toBe(true);
   });
 
   it('la franja tiene casas y calles, todas después de las de siempre', () => {
@@ -24,7 +27,8 @@ describe('franja oriental', () => {
     expect(k).toBeGreaterThan(0);
     expect(c.buildings.slice(k).every((b) => b.franja)).toBe(true);
     expect(c.buildings.length - k).toBeGreaterThan(500);
-    expect(c.buildings.slice(k).every((b) => b.frame.x > FRANJA.borde - 80)).toBe(true);
+    // (Las de la oriental antes que las del sur: al oriente del borde viejo o al sur del otro.)
+    expect(c.buildings.slice(k).every((b) => b.frame.x > FRANJA.borde - 80 || b.frame.z > SUR.borde - 80)).toBe(true);
     expect(c.bounds.maxX).toBe(MAP_MAX_X);
   });
 
