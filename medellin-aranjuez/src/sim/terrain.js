@@ -25,8 +25,35 @@ export const MAP_MAX_Z = MAPA.bounds.maxZ;
 /** Límite jugable: la región descargada. */
 export const PLAY_BOUNDS = { minX: MAP_MIN_X, maxX: MAP_MAX_X, minZ: MAP_MIN_Z, maxZ: MAP_MAX_Z };
 
+// ------------------------------------------------------------------ franja oriental
+// El mapa creció al oriente (scripts/mapa/extender.mjs): lo nuevo va al final
+// de cada lista y MAPA.franja dice cuánto había antes. Mientras se genera lo
+// de siempre (sim/cityLayout.js, primera pasada) el mapa se ve como era
+// —el borde viejo, sin las vías nuevas—, así el azar de la ciudad no cambia.
+export const FRANJA = MAPA.franja ?? null;
+const VIAS_VIEJAS = FRANJA?.vias ?? MAPA.edges.length;
+let modoViejo = false;
+const LISTAS = { nodes: 'nodos', edges: 'vias', blocks: 'manzanas', buildings: 'edificios', areas: 'zonas', foot: 'senderos', signals: 'semaforos', stops: 'paraderos', places: 'lugares' };
+const COMPLETO = {};
+/**
+ * Mapa como era antes de la franja oriental (true) o completo (false): en
+ * modo viejo las listas de MAPA llegan hasta donde llegaban, el borde es el
+ * de antes y las calzadas nuevas no cuentan.
+ */
+export function mapaViejo(on) {
+  if (!FRANJA || !!on === modoViejo) return;
+  modoViejo = !!on;
+  for (const [k, n] of Object.entries(LISTAS)) {
+    if (modoViejo) {
+      COMPLETO[k] = MAPA[k];
+      MAPA[k] = MAPA[k].slice(0, FRANJA[n]);
+    } else MAPA[k] = COMPLETO[k];
+  }
+}
+
 export function insideMap(x, z, margin = 0) {
-  return x >= MAP_MIN_X - margin && x <= MAP_MAX_X + margin && z >= MAP_MIN_Z - margin && z <= MAP_MAX_Z + margin;
+  const maxX = modoViejo ? FRANJA.borde : MAP_MAX_X;
+  return x >= MAP_MIN_X - margin && x <= maxX + margin && z >= MAP_MIN_Z - margin && z <= MAP_MAX_Z + margin;
 }
 
 // ------------------------------------------------------------------ terreno
@@ -214,6 +241,7 @@ for (const [ei, e] of MAPA.edges.entries()) {
     const [bx, bz] = e.pts[k];
     const seg = { ax, az, bx, bz, hw, edge: ei, dx: bx - ax, dz: bz - az, via: esDelViaducto(e) ? ei : -1 };
     seg.l2 = seg.dx * seg.dx + seg.dz * seg.dz || 1e-9;
+    if (ei >= VIAS_VIEJAS) seg.modo = 'nuevo';
     ROAD_SEGS.push(seg);
     const i0 = Math.floor((Math.min(ax, bx) - hw) / CS);
     const i1 = Math.floor((Math.max(ax, bx) + hw) / CS);
@@ -233,23 +261,34 @@ for (const [ei, e] of MAPA.edges.entries()) {
 // Intersecciones: disco de asfalto (el mismo que dibuja el render) con el
 // medio ancho de la vía más ancha que llega, para que las esquinas sean calzada.
 {
-  const deg = new Map();
-  for (const [ei, e] of MAPA.edges.entries()) {
-    if (!e.car) continue;
-    for (const n of [e.a, e.b]) {
-      const d = deg.get(n) ?? { k: 0, hw: 0, edge: ei, via: true };
-      d.k++;
-      d.via &&= esDelViaducto(e);
-      d.hw = Math.max(d.hw, e.w / 2);
-      deg.set(n, d);
+  const grados = (hasta) => {
+    const deg = new Map();
+    for (const [ei, e] of MAPA.edges.entries()) {
+      if (!e.car || ei >= hasta) continue;
+      for (const n of [e.a, e.b]) {
+        const d = deg.get(n) ?? { k: 0, hw: 0, edge: ei, via: true };
+        d.k++;
+        d.via &&= esDelViaducto(e);
+        d.hw = Math.max(d.hw, e.w / 2);
+        deg.set(n, d);
+      }
     }
-  }
-  for (const [n, d] of deg) {
+    return deg;
+  };
+  const todos = grados(MAPA.edges.length);
+  // Con la franja, los cruces del mapa viejo y los del completo: el que no es igual en los dos va con su modo.
+  const viejos = FRANJA ? grados(VIAS_VIEJAS) : todos;
+  const igual = (a, b) => a && b && a.k >= 2 && b.k >= 2 && a.hw === b.hw && a.edge === b.edge && a.via === b.via;
+  const discos = [];
+  for (const [n, d] of todos) discos.push([n, d, igual(d, viejos.get(n)) ? undefined : 'nuevo']);
+  if (FRANJA) for (const [n, d] of viejos) if (!igual(d, todos.get(n))) discos.push([n, d, 'viejo']);
+  for (const [n, d, modo] of discos) {
     if (d.k < 2) continue;
     const { x, z } = MAPA.nodes[n];
     const hw = d.hw * NODE_DISC;
     // Cruce sobre el tablero del viaducto (todas sus vías son del viaducto).
     const seg = { ax: x, az: z, bx: x, bz: z, hw, edge: d.edge, dx: 0, dz: 0, l2: 1e-9, via: d.via ? d.edge : -1 };
+    if (modo) seg.modo = modo;
     ROAD_SEGS.push(seg);
     for (let i = Math.floor((x - hw) / CS); i <= Math.floor((x + hw) / CS); i++) {
       for (let j = Math.floor((z - hw) / CS); j <= Math.floor((z + hw) / CS); j++) {
@@ -272,7 +311,9 @@ export function roadAt(x, z, margin = 0, keep = null) {
   const c = roadCells.get(key(Math.floor(x / CS), Math.floor(z / CS)));
   if (!c) return null;
   let best = null;
+  const fuera = modoViejo ? 'nuevo' : 'viejo';
   for (const s of c) {
+    if (s.modo === fuera) continue;
     if (keep && !keep(s)) continue;
     const t = Math.max(0, Math.min(1, ((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l2));
     const ex = x - s.ax - s.dx * t;
@@ -282,6 +323,11 @@ export function roadAt(x, z, margin = 0, keep = null) {
     if (d2 <= r * r && (!best || d2 - s.hw * s.hw < best.m)) best = { edge: s.edge, seg: s, t, off: Math.sqrt(d2), m: d2 - s.hw * s.hw };
   }
   return best;
+}
+
+/** ¿(x, z) está sobre una calzada de la franja oriental que antes no estaba? (sim/cityLayout.js: agregarFranja) */
+export function calzadaNueva(x, z, margin = 0) {
+  return !!FRANJA && !modoViejo && !!roadAt(x, z, margin, (s) => s.modo === 'nuevo') && !roadAt(x, z, margin, (s) => s.modo !== 'nuevo');
 }
 
 /** ¿El punto está sobre la calzada (asfalto) de alguna vía? (también el tablero del viaducto) */

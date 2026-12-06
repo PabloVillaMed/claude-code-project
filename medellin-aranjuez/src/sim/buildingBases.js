@@ -335,6 +335,7 @@ export function stepsWalkable(steps) {
       if (!list) return null;
       let best = null;
       for (const s of list) {
+        if (s.quitada) continue; // (la de una casa que se tumbó después: cityLayout.js despejarCalzadasNuevas)
         const nx = Math.sin(s.rot);
         const nz = Math.cos(s.rot);
         const dx = x - s.x;
