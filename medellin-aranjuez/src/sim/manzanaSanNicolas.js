@@ -10,7 +10,7 @@
 // sur: un punto (bx, by) de Blender (X a lo largo, -Y al frente) queda en el
 // mundo en (x0 + by, z0 + bx).
 
-import { addWalkable, terrainHeight } from './terrain.js';
+import { MAPA, addWalkable, terrainHeight } from './terrain.js';
 
 /** Medidas de assets-src/manzana/manzana_san_nicolas.py. */
 export const SAN_NICOLAS = {
@@ -157,5 +157,88 @@ export function placeManzanaSanNicolas(city, { pointInPoly, quitarProps }) {
   }
   // Andenes y atrio de concreto: la manzana entera de losas (la tierra se veía entre el carril y las fachadas).
   block.piso = 'losas';
+  city.props.push(...andenCarril(city));
   return props;
+}
+
+/**
+ * La calle frente a la manzana (Street View, sep. 2025): el carril del
+ * Metroplús y, pegada a las fachadas, la Carrera 49 peatonal (OpenStreetMap)
+ * se leen como una sola calzada de concreto con una isla en medio; al pie de
+ * las escalas queda un andén angosto con los postes de luz y, frente al
+ * colegio, árboles grandes en su alcorque. `d`: distancia al borde oriental
+ * de la peatonal; `z`: dónde va cada uno (de norte a sur).
+ */
+export const ANDEN = {
+  faroles: { d: 0.5, z: [-456, -440, -420] },
+  arboles: { d: 1.5, z: [-416, -408], kinds: ['mango', 'guayacan'] },
+  // La isla entre el Metroplús y la peatonal (de concreto, como las dos vías).
+  isla: { desde: -455, hasta: -386, paso: 1.5, min: 0.6 },
+};
+
+/** Ejes (MAPA) de la Carrera 49 peatonal frente a la manzana. */
+function peatonal() {
+  return MAPA.edges.filter((e) => e.cls === 'pedestrian' && e.pts.some(([x, z]) => x > 685 && x < 710 && z > -510 && z < -380));
+}
+
+/**
+ * Punto a `d` m del borde (por el ancho `w`) de una vía, a la altura `z`, del
+ * lado `lado` (+1 oriente, −1 occidente); con su tangente y su normal hacia
+ * ese lado. null si la vía no pasa por esa z.
+ */
+function borde(edges, z, d, lado, ancho = (e) => e.w ?? e.width) {
+  for (const e of edges) {
+    for (let i = 1; i < e.pts.length; i++) {
+      const [ax, az] = e.pts[i - 1];
+      const [bx, bz] = e.pts[i];
+      if (bz === az || z < Math.min(az, bz) || z > Math.max(az, bz)) continue;
+      const L = Math.hypot(bx - ax, bz - az);
+      const tx = (bx - ax) / L;
+      const tz = (bz - az) / L;
+      const t = (z - az) / (bz - az);
+      // Normal (−tz, tx) o su contraria, la que apunta al lado pedido.
+      const s = -tz * lado >= 0 ? 1 : -1;
+      const nx = -tz * s;
+      const nz = tx * s;
+      const off = ancho(e) / 2 + d;
+      return { x: ax + (bx - ax) * t + nx * off, z: az + (bz - az) * t + nz * off, tx, tz, nx, nz };
+    }
+  }
+  return null;
+}
+
+/** Punto del borde oriental del carril del Metroplús frente a la manzana (a `d` m por fuera), o null. */
+export function bordeCarril(city, z, d) {
+  return borde(city.edges.filter((e) => e.name === 'Metroplús' && e.pts.some(([x, zz]) => x > 670 && zz > -510 && zz < -370)), z, d, 1, (e) => e.width);
+}
+
+function andenCarril(city) {
+  const out = [];
+  const pea = peatonal();
+  for (const z of ANDEN.faroles.z) {
+    const p = borde(pea, z, ANDEN.faroles.d, 1);
+    // El brazo apunta a −(sen rot, cos rot): hacia la calzada.
+    if (p) out.push({ type: 'lamp', x: p.x, z: p.z, rot: Math.atan2(p.nx, p.nz), collider: { hx: 0.15, hz: 0.15 } });
+  }
+  ANDEN.arboles.z.forEach((z, i) => {
+    const p = borde(pea, z, ANDEN.arboles.d, 1);
+    if (p) out.push({ type: 'tree', kind: ANDEN.arboles.kinds[i % ANDEN.arboles.kinds.length], x: p.x, z: p.z, scale: 1.05, collider: { hx: 0.25, hz: 0.25 }, alcorque: Math.atan2(-p.tz, p.tx) });
+  });
+  // Isla: del borde del carril al de la peatonal, por tramos de `paso` m (donde caben).
+  const I = ANDEN.isla;
+  const oeste = [];
+  const este = [];
+  for (let z = I.desde; z <= I.hasta + 1e-6; z += I.paso) {
+    const a = bordeCarril(city, z, 0);
+    const b = borde(pea, z, 0, -1);
+    if (!a || !b || b.x - a.x < I.min) continue;
+    oeste.push([+a.x.toFixed(2), +a.z.toFixed(2)]);
+    este.push([+b.x.toFixed(2), +b.z.toFixed(2)]);
+  }
+  if (oeste.length > 1) {
+    const poly = [...oeste, ...este.reverse()];
+    const c = oeste[Math.floor(oeste.length / 2)];
+    out.push({ type: 'plazaPoly', poly, x: c[0], z: c[1], piso: 'via' });
+  }
+  return out;
 }

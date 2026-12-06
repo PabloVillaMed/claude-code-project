@@ -827,9 +827,15 @@ export class CityRenderer {
     const plaza = new GeoBuilder();
     const plazaLosas = new GeoBuilder();
     // (Plazas del levantamiento con piso de losas de concreto: el Parque de Aranjuez.)
-    for (const p of byType.plazaPoly ?? []) drapePolygon(p.piso === 'losas' && this.materials.plazaLosas ? plazaLosas : plaza, p.poly, hf(0.02), { step: 4, uv: (x, z) => [x / 4, -z / 4] });
+    // (Y piso 'via': islas de concreto como el de la vía, entre el Metroplús y la Carrera 49 peatonal.)
+    const islas = new GeoBuilder();
+    for (const p of byType.plazaPoly ?? []) {
+      if (p.piso === 'via') drapePolygon(this.materials.losas ? islas : plaza, p.poly, hf(0.02), { step: 3, uv: (x, z) => [x / 9, -z / 9] });
+      else drapePolygon(p.piso === 'losas' && this.materials.plazaLosas ? plazaLosas : plaza, p.poly, hf(0.02), { step: 4, uv: (x, z) => [x / 4, -z / 4] });
+    }
     this._mesh(plaza.build(), this.materials.pavers, { cast: false, name: 'plaza' });
     if (this.materials.plazaLosas) this._mesh(plazaLosas.build(), this.materials.plazaLosas, { cast: false, name: 'plaza-losas' });
+    if (this.materials.losas) this._mesh(islas.build(), this.materials.losas, { cast: false, name: 'islas-via' });
     this._jardineras(byType.jardineras ?? [], hf);
     const garden = new GeoBuilder();
     for (const p of byType.garden ?? []) if (p.poly) drapePolygon(garden, p.poly, hf(0.03), { step: 4, uv: (x, z) => [x / 10, -z / 10] });
