@@ -14,8 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REGION, MARGIN_DEG } from './region.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const CACHE = path.join(ROOT, '.cache/mapa');
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '../..');
+// (MAPA_CACHE: otra carpeta de caché, p. ej. la de la franja oriental de extender.mjs.)
+const CACHE = process.env.MAPA_CACHE ?? path.join(ROOT, '.cache/mapa');
 fs.mkdirSync(CACHE, { recursive: true });
 const UA = 'MedellinAranjuezGame/0.2 (juego de mundo abierto; construccion de mapa)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -128,4 +129,4 @@ async function srtm() {
   console.log(`\nSRTM: ${lats.length} x ${lons.length}`);
 }
 
-await Promise.all([overpass('osm.json', Q_MAIN, 100).then(() => overpass('osm-extra.json', Q_EXTRA, 20)), srtm()]);
+await Promise.all([overpass('osm.json', Q_MAIN, 100).then(() => overpass('osm-extra.json', Q_EXTRA, 20)), process.env.MAPA_SIN_TERRENO ? null : srtm()]);

@@ -29,9 +29,10 @@ export const RUTAS = [
   { id: 'moravia-palermo', numero: '058', empresa: 'nororiental', variante: 'bus_urbano', letrero: 'MORAVIA - PALERMO', via: [[-573, 409], [-246, 559], [-322, 706], [-666, 210]], peso: 2 },
   { id: 'berlin-cayetano', numero: '063', empresa: 'carabobo', variante: 'buseta', letrero: 'BERLÍN - SAN CAYETANO', via: [[52, -115], [-53, -255], [6, -339], [-86, -554]], peso: 2 },
   // El Metroplús: por su carril exclusivo (la vía "Metroplús" de OSM), del
-  // lazo de la estación del parque al oriente por la Calle 93, y de vuelta
-  // por las calles del barrio hasta entrar otra vez al carril.
-  { id: 'metroplus', numero: 'L1', empresa: 'metroplus', variante: 'metroplus', letrero: 'METROPLÚS · PARQUE ARANJUEZ', via: [[630, -443], [894, -358]], peso: 0, estaciones: true },
+  // lazo de la estación del parque al oriente por la Calle 93 y por la
+  // Carrera 45 hacia el sur: Berlín y Las Esmeraldas; allá da la vuelta por
+  // las calles del barrio y sube otra vez por el carril.
+  { id: 'metroplus', numero: 'L1', empresa: 'metroplus', variante: 'metroplus', letrero: 'METROPLÚS · PARQUE ARANJUEZ', via: [[630, -443], [1019, 313]], peso: 0, estaciones: true },
 ];
 export const RUTA = Object.fromEntries(RUTAS.map((r) => [r.id, r]));
 

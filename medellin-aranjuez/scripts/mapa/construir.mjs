@@ -24,9 +24,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REGION, project } from './region.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const CACHE = path.join(ROOT, '.cache/mapa');
-const OUT = path.join(ROOT, 'src/data/mapa.json');
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '../..');
+// (MAPA_CACHE: otra carpeta de caché, p. ej. la de la franja oriental de extender.mjs.)
+const CACHE = process.env.MAPA_CACHE ?? path.join(ROOT, '.cache/mapa');
+const OUT = process.env.MAPA_OUT ?? path.join(ROOT, 'src/data/mapa.json');
 
 // ------------------------------------------------------------------ entrada
 function loadOsm() {
@@ -71,6 +72,8 @@ const CLASS = {
   residential: { w: 6.5, car: true },
   living_street: { w: 5.5, car: true },
   service: { w: 4.5, car: true },
+  // Carril exclusivo (Metroplús): OpenStreetMap lo pasó de service a busway; va como service.
+  busway: { w: 4.5, car: true },
   pedestrian: { w: 5, car: false },
 };
 
@@ -98,7 +101,7 @@ function buildRoads(elements) {
   const use = new Map();
   const lines = [];
   for (const w of ways) {
-    const cls = w.tags.highway;
+    const cls = w.tags.highway === 'busway' ? 'service' : w.tags.highway;
     if (cls === 'service' && !w.tags.name) continue; // parqueaderos y accesos privados
     if (w.tags.tunnel === 'yes') continue;
     const pts = w.geometry.map((p) => ({ k: key(p), xz: project(p.lat, p.lon) }));
@@ -890,6 +893,8 @@ function buildNamedPlaces(elements) {
 
 // ------------------------------------------------------------------ terreno
 function buildTerrain() {
+  // (MAPA_SIN_TERRENO: sin rejilla de alturas; la franja oriental usa la del mapa, que ya la cubre.)
+  if (process.env.MAPA_SIN_TERRENO) return null;
   const f = path.join(CACHE, 'srtm.json');
   if (!fs.existsSync(f)) throw new Error('Falta .cache/mapa/srtm.json');
   const s = JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -990,19 +995,29 @@ function main() {
     for (const loop of contours(R, D, level)) {
       const a = area(loop);
       if (a >= 0) continue; // agujeros (orientación inversa; con z hacia el sur el contorno exterior sale negativo)
-      // Componente: la de un punto interior cercano al primer vértice.
+      // Componente: la que más se repite en los puntos interiores junto a
+      // unos 32 vértices del contorno. (Con solo el primer vértice, un
+      // contorno que arranca en una esquina estrecha, donde dos manzanas casi
+      // se tocan, quedaba en la vecina: así se perdió la manzana al oriente
+      // del carril del Metroplús en Berlín.)
       let comp = -1;
-      for (const [x, z] of loop) {
-        const i = Math.floor((x - R.x0) / RES);
-        const j = Math.floor((z - R.z0) / RES);
-        for (const [di, dj] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const k = (j + dj) * R.nx + (i + di);
-          if (k >= 0 && k < lab.length && lab[k] >= 0 && D[k] > level) {
-            comp = lab[k];
-            break;
+      {
+        const votos = new Map();
+        const paso = Math.max(1, Math.floor(loop.length / 32));
+        for (let v = 0; v < loop.length; v += paso) {
+          const [x, z] = loop[v];
+          const i = Math.floor((x - R.x0) / RES);
+          const j = Math.floor((z - R.z0) / RES);
+          for (const [di, dj] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const k = (j + dj) * R.nx + (i + di);
+            if (k >= 0 && k < lab.length && lab[k] >= 0 && D[k] > level) {
+              votos.set(lab[k], (votos.get(lab[k]) ?? 0) + 1);
+              break;
+            }
           }
         }
-        if (comp >= 0) break;
+        let mejor = 0;
+        for (const [c, n] of votos) if (n > mejor) [comp, mejor] = [c, n];
       }
       if (comp < 0 || sizes[comp] < minCells) continue;
       if (!blocks.has(comp)) blocks.set(comp, { curb: [], ring: [], lot: [] });

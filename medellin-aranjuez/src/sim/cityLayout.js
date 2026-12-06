@@ -11,7 +11,7 @@ import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { colocarPublicidad } from './publicidad.js';
 import { placeManzanaSanNicolas } from './manzanaSanNicolas.js';
-import { MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, clearWalkables, insideMap, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
+import { FRANJA, MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, calzadaNueva, clearWalkables, insideMap, mapaViejo, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
 import { esDelViaducto } from './viaducto.js';
 import { BANCA, CASETA, bancasParque } from './bancasParque.js';
 import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
@@ -74,10 +74,22 @@ export function isMoraviaPoint(x, z) {
 const RESERVED_KINDS = new Set(['parque', 'cancha', 'iglesia', 'colegio', 'salud', 'museo', 'verde', 'cementerio']);
 
 export function generateCity(seed = 4) {
+  // Primero la ciudad de siempre, con el mapa como era antes de la franja
+  // oriental (sim/terrain.js: mapaViejo): mismo azar, mismas casas y utilería.
+  // La franja se agrega después, con su propio azar (agregarFranja).
+  mapaViejo(true);
+  try {
+    return generar(seed);
+  } finally {
+    mapaViejo(false);
+  }
+}
+
+function generar(seed) {
   const rng = makeRng(seed);
   const city = {
     seed,
-    bounds: { minX: MAP_MIN_X, maxX: MAP_MAX_X, minZ: MAP_MIN_Z, maxZ: MAP_MAX_Z },
+    bounds: { minX: MAP_MIN_X, maxX: FRANJA?.borde ?? MAP_MAX_X, minZ: MAP_MIN_Z, maxZ: MAP_MAX_Z },
     nodes: [],
     edges: [],
     paths: [],
@@ -178,6 +190,9 @@ export function generateCity(seed = 4) {
   city.buildings = todos.slice(0, todos.length - (catastro.length ? todos.filter((b) => b.cbml).length : 0));
   addStreetLife(city, makeRng(seed + 777));
   city.buildings = todos;
+  // La franja oriental (Carrera 45 hacia Berlín): con el mapa completo y su propio azar.
+  mapaViejo(false);
+  agregarFranja(city, seed);
   // Lo sólido del puente de la Madre Laura (sim/viaductoLayout.js), al final:
   // no cambia el azar de la utilería; quita los carros que quedaban debajo de la rampa.
   addViaducto(city);
@@ -198,6 +213,129 @@ export function generateCity(seed = 4) {
   // Troncos dibujados, solo para el jugador y la cámara (CAM-01: sim/arboles.js).
   city.troncos = troncosJugador(city);
   return city;
+}
+
+// ------------------------------------------------------------------ franja oriental
+/**
+ * La franja oriental del mapa (scripts/mapa/extender.mjs: la Carrera 45 con el
+ * carril del Metroplús hasta Berlín y Las Esmeraldas). Sus vías, manzanas,
+ * zonas, edificios y utilería van al final de cada lista y con su propio
+ * azar: la ciudad de siempre (generada antes con el mapa viejo) no cambia.
+ */
+function agregarFranja(city, seed) {
+  if (!FRANJA || MAPA.edges.length === FRANJA.vias) return;
+  city.bounds.maxX = MAP_MAX_X;
+  // Vías: los nodos y tramos nuevos, unidos a la red de antes.
+  for (let id = city.nodes.length; id < MAPA.nodes.length; id++) city.nodes.push({ id, x: MAPA.nodes[id].x, z: MAPA.nodes[id].z, links: [], active: false });
+  const e0 = city.edges.length;
+  for (const e of MAPA.edges.slice(FRANJA.vias)) agregarVia(city, e);
+  marcarRedActiva(city);
+  city.junctionGrid = null;
+  CARRILES.delete(city);
+  const edges = city.edges.slice(e0);
+  const nodes = city.nodes.slice(FRANJA.nodos);
+  // Las manzanas del borde viejo, cerradas a la fuerza por el recorte, toman su forma real.
+  const cambiadas = [];
+  for (const r of FRANJA.reemplazos ?? []) {
+    const block = city.blocks.find((b) => b.src === r.id);
+    if (!block) continue;
+    cambiadas.push({ block, lotes: block.lots });
+    Object.assign(block, { cx: r.c[0], cz: r.c[1], area: r.area, curb: r.curb, rings: r.ring.filter((q) => Math.abs(polyArea(q)) > 12), lots: r.lot.filter((l) => Math.abs(polyArea(l)) > 20), ...polyBounds(r.curb) });
+    block.ring = block.rings[0] ?? null;
+    if (!block.ring || !block.lots.length) block.type = 'separador';
+  }
+  despejarCalzadasNuevas(city, cambiadas);
+  // Los huecos de los cuartos de los locales (b.cutRoom: índice del lote) apuntan al lote nuevo que los contiene.
+  if (cambiadas.length) {
+    const porId = new Map(cambiadas.map((c) => [c.block.id, c.block]));
+    for (const b of city.buildings) {
+      const block = porId.get(b.block);
+      if (!block || b.cutRoom === undefined) continue;
+      const k = block.lots.findIndex((l) => pointInPoly(b.frame.x, b.frame.z, l));
+      if (k >= 0) b.cutRoom = k;
+      else delete b.cutRoom;
+    }
+  }
+  // Manzanas, zonas y senderos.
+  const b0 = city.blocks.length;
+  const a0 = city.areas.length;
+  buildBlocks(city, FRANJA);
+  const blocks = city.blocks.slice(b0);
+  const areas = city.areas.slice(a0);
+  city.foot = MAPA.foot.map((f) => ({ kind: f.k, width: f.w, name: f.n ?? '', pts: f.pts }));
+  // Edificios reales, zonas especiales, casas donde no hay huellas y utilería.
+  const ctx = { city, rng: makeRng(seed + 1145), excl: exclusions(city), station: city.metro?.geo?.footprints ?? [] };
+  const n0 = city.buildings.length;
+  const p0 = city.props.length;
+  placeRealBuildings(ctx, MAPA.buildings.slice(FRANJA.edificios));
+  zonasEspeciales(ctx, areas, blocks);
+  for (const block of blocks) if (block.type === 'residencial') fillBlock(ctx, block);
+  // Lo que se monta en una casa de antes (huellas que el recorte viejo partía
+  // distinto, casas del pedazo que la manzana vieja perdió): se deja la de antes.
+  const viejas = city.buildings.slice(0, n0).filter((b) => !b.gone && b.frame.x > FRANJA.borde - 120);
+  const repetidas = new Set(city.buildings.slice(n0).filter((b) => viejas.some((v) => framesOverlap(b.frame, v.frame, -0.3))));
+  if (repetidas.size) city.buildings = city.buildings.filter((b) => !repetidas.has(b));
+  for (const block of blocks) addSidewalkProps(ctx, block);
+  addGreenery(ctx, { blocks, quebradas: false });
+  addPowerLines(ctx, edges);
+  // Estaciones del Metroplús de la franja (Berlín).
+  placeEstaciones(city, ESTACIONES.filter((e) => e.mediana));
+  const nuevos = city.buildings.slice(n0);
+  for (const b of nuevos) b.franja = true;
+  seatBuildings(city, n0);
+  for (const b of city.buildings.slice(n0)) {
+    if (b.collide === false || b.gone) continue;
+    const f = b.frame;
+    city.collision.add({ obb: obbFromAxis(f.x, f.z, f.ux, f.uz, f.hu, f.hv), minY: b.baseY, maxY: b.topY + (b.tower ? 6 : 0), kind: 'building' });
+  }
+  for (const p of city.props.slice(p0)) addPropCollider(city, p);
+  const solo = { buildings: nuevos, blocks, edges, nodes, stops: MAPA.stops.slice(FRANJA.paraderos), signals: MAPA.signals.slice(FRANJA.semaforos), spots: areas };
+  addStreetLife(city, makeRng(seed + 778), solo);
+}
+
+/**
+ * Lo de la primera pasada que quedó sobre una calzada de la franja (casas,
+ * postes, árboles y motos al pie del borde viejo, donde antes no había vía):
+ * las casas se tumban (`gone`, como las que quita un local) y lo demás se quita.
+ */
+function despejarCalzadasNuevas(city, cambiadas) {
+  const desde = FRANJA.borde - 80;
+  const pisa = (pts) => pts.some(([x, z]) => calzadaNueva(x, z));
+  // Lo que estaba en el andén del borde recortado y ahora cae dentro de un lote de la manzana real.
+  const enLoteNuevo = (x, z) => cambiadas.some(({ block, lotes }) => x >= block.minX && x <= block.maxX && z >= block.minZ && z <= block.maxZ && block.lots.some((l) => pointInPoly(x, z, l)) && !lotes.some((l) => pointInPoly(x, z, l)));
+  const sobran = new Set();
+  const cajaDe = (kind, x, z) => city.collision.query(x - 0.01, z - 0.01, x + 0.01, z + 0.01).filter((c) => c.kind === kind && Math.abs((c.minX + c.maxX) / 2 - x) < 0.01 && Math.abs((c.minZ + c.maxZ) / 2 - z) < 0.01);
+  // Y las casas inventadas que la primera pasada puso más allá del borde viejo en esas manzanas
+  // (ahí sus lotes eran el recorte): ese pedazo lo llenan las huellas reales de la franja.
+  const cambiada = new Set(cambiadas.map((c) => c.block.id));
+  for (const b of city.buildings) {
+    const f = b.frame;
+    if (b.gone || f.x < desde) continue;
+    if (!b.osm && cambiada.has(b.block) && f.x > FRANJA.borde) {
+      b.gone = true;
+      for (const c of cajaDe('building', f.x, f.z)) sobran.add(c);
+      continue;
+    }
+    if (!pisa([...frameCorners(f).map(([x, z]) => [x + (f.x - x) * 0.1, z + (f.z - z) * 0.1]), [f.x, f.z]])) continue;
+    b.gone = true;
+    for (const c of cajaDe('building', f.x, f.z)) sobran.add(c);
+  }
+  const quitar = new Set();
+  // Las escalas de las casas tumbadas (y ya no se suben).
+  for (const p of city.props) {
+    if (p.type !== 'steps' || !city.buildings[p.building]?.gone) continue;
+    p.quitada = true;
+    quitar.add(p);
+  }
+  for (const p of city.props) {
+    if (p.onRoad || p.x === undefined || p.x < desde || p.type === 'steps' || p.y !== undefined) continue;
+    if (!calzadaNueva(p.x, p.z, p.collider ? 0.3 : 0) && !enLoteNuevo(p.x, p.z)) continue;
+    quitar.add(p);
+    if (p.collider) for (const c of cajaDe(p.type, p.x, p.z)) sobran.add(c);
+  }
+  city.props = city.props.filter((p) => !quitar.has(p) && !(p.type === 'cable' && (quitar.has(p.a) || quitar.has(p.b))));
+  city.parkedVehicles = city.parkedVehicles.filter((v) => v.x < desde || !(calzadaNueva(v.x, v.z, 1) || enLoteNuevo(v.x, v.z)));
+  city.collision.purge(sobran);
 }
 
 // ------------------------------------------------------------------ búsquedas cercanas
@@ -323,7 +461,12 @@ function addPropCollider(city, p) {
 // ------------------------------------------------------------------ grafo vial
 function buildGraph(city) {
   city.nodes = MAPA.nodes.map((n, id) => ({ id, x: n.x, z: n.z, links: [], active: false }));
-  for (const e of MAPA.edges) {
+  for (const e of MAPA.edges) agregarVia(city, e);
+  marcarRedActiva(city);
+}
+
+function agregarVia(city, e) {
+  {
     const pts = e.pts;
     const cum = cumLengths(pts);
     const edge = {
@@ -346,14 +489,18 @@ function buildGraph(city) {
     edge.name = roadName(edge);
     if (!e.car) {
       city.paths.push(edge);
-      continue;
+      return null;
     }
-    if (edge.length < 0.5) continue;
+    if (edge.length < 0.5) return null;
     edge.id = city.edges.length;
     city.edges.push(edge);
     city.nodes[e.a].links.push({ node: e.b, edge: edge.id, dir: 1 });
     city.nodes[e.b].links.push({ node: e.a, edge: edge.id, dir: -1 });
+    return edge;
   }
+}
+
+function marcarRedActiva(city) {
   // Solo la red conectada más grande (sin tramos sueltos del borde).
   const seen = new Int32Array(city.nodes.length).fill(-1);
   let bestComp = -1;
@@ -385,8 +532,9 @@ function buildGraph(city) {
 }
 
 // ------------------------------------------------------------------ manzanas
-function buildBlocks(city) {
-  for (const b of MAPA.blocks) {
+function buildBlocks(city, desde = { manzanas: 0, zonas: 0 }) {
+  const b0 = city.blocks.length;
+  for (const b of MAPA.blocks.slice(desde.manzanas)) {
     const bounds = polyBounds(b.curb);
     const [cx, cz] = b.c;
     if (!insideMap(cx, cz, 50)) continue;
@@ -409,13 +557,13 @@ function buildBlocks(city) {
     city.blocks.push(block);
   }
   const bySrc = new Map(city.blocks.map((b) => [b.src, b]));
-  for (const a of MAPA.areas) {
+  for (const a of MAPA.areas.slice(desde.zonas)) {
     const block = bySrc.get(a.block) ?? null;
     city.areas.push({ ...a, block });
   }
   // Río y separadores: manzanas sin andén útil o atravesadas por el río.
   const river = MAPA.water.find((w) => /Medell/i.test(w.name));
-  for (const b of city.blocks) {
+  for (const b of city.blocks.slice(b0)) {
     if (!b.ring || !b.lots.length) b.type = 'separador';
     // Manzana cuyo andén cae sobre vías que no la delimitan (bordes del mapa): no es manzana útil.
     else if (b.ring.filter(([x, z]) => onRoadCheck(x, z)).length > b.ring.length * 0.25) b.type = 'separador';
@@ -924,19 +1072,53 @@ function placeCalleLevantamiento(city) {
 // x -24 a 24 y z -2,1 a 2,13 con el piso a 0,9; la rampa baja por la punta +x
 // (x 24 a 33, z -2 a -0,2) de 0,92 a 0,02; la taquilla ocupa x 20 a 23,7,
 // z -2 a 0,1; el techo está a 3,24.
+const ESTACION_METROPLUS = {
+  type: 'estacionMetroplus',
+  largo: 48,
+  anden: [-24, 24, -2.1, 2.13],
+  piso: 0.9,
+  techo: 3.24,
+  rampa: { s: [24, 33], t: [-2, -0.2], y: [0.92, 0.02] },
+  // (Un poco más chica que la de vidrio: entre ella y la punta del andén se pasa a la rampa.)
+  taquilla: [20.2, 23.2, -2, 0],
+};
 const ESTACIONES = [
-  {
-    osm: 'w935436260',
-    type: 'estacionMetroplus',
-    largo: 48,
-    anden: [-24, 24, -2.1, 2.13],
-    piso: 0.9,
-    techo: 3.24,
-    rampa: { s: [24, 33], t: [-2, -0.2], y: [0.92, 0.02] },
-    // (Un poco más chica que la de vidrio: entre ella y la punta del andén se pasa a la rampa.)
-    taquilla: [20.2, 23.2, -2, 0],
-  },
+  // Parque de Aranjuez: la huella de OSM es su edificio (se reemplaza por el modelo).
+  { ...ESTACION_METROPLUS, osm: 'w935436260' },
+  // Berlín (franja oriental, Carrera 45): en el separador entre los dos carriles
+  // del Metroplús, el andén del lado del carril hacia el sur.
+  { ...ESTACION_METROPLUS, osm: 'w935815213', mediana: true },
 ];
+
+/**
+ * Marco de una estación en el separador del carril del Metroplús junto al
+ * lugar `pl`: a mitad de camino entre los dos sentidos, a lo largo del carril
+ * y mirando (+v) al carril más cercano al lugar. null si no hay los dos sentidos cerca.
+ */
+function marcoMediana(city, pl, e) {
+  const cerca = [];
+  for (const ed of city.edges) {
+    if (ed.name !== 'Metroplús') continue;
+    for (let i = 1; i < ed.pts.length; i++) {
+      const [ax, az] = ed.pts[i - 1];
+      const [bx, bz] = ed.pts[i];
+      const l = Math.hypot(bx - ax, bz - az);
+      if (l < 0.5) continue;
+      const c = closestOnSeg(pl.x, pl.z, ax, az, bx, bz);
+      cerca.push({ x: c.x, z: c.z, d: Math.sqrt(c.d2), dx: (bx - ax) / l, dz: (bz - az) / l });
+    }
+  }
+  cerca.sort((p, q) => p.d - q.d);
+  const a = cerca[0];
+  const b = a && cerca.find((c) => c.dx * a.dx + c.dz * a.dz < -0.9);
+  if (!b || Math.hypot(a.x - b.x, a.z - b.z) > 16) return null;
+  const x = (a.x + b.x) / 2;
+  const z = (a.z + b.z) / 2;
+  const nl = Math.hypot(a.x - x, a.z - z) || 1;
+  const nx = (a.x - x) / nl;
+  const nz = (a.z - z) / nl;
+  return { x, z, nx, nz, ux: nz, uz: -nx, hu: e.largo / 2, hv: (e.anden[3] - e.anden[2]) / 2 };
+}
 
 /** Altura del suelo junto a la estación (andén de concreto, sin la calzada). */
 const sueloEstacion = (x, z) => terrainHeight(x, z) + GRID.curb;
@@ -963,14 +1145,20 @@ function asientoEstacion(e, O, u, v) {
   return { y0, pitch, Y: (s, h) => y0 + s * sn + h * cs };
 }
 
-function placeEstaciones(city) {
-  for (const e of ESTACIONES) {
+function placeEstaciones(city, estaciones = ESTACIONES) {
+  for (const e of estaciones) {
     const pl = (MAPA.places ?? []).find((q) => q.osm === e.osm);
-    if (!pl) continue;
-    const b = city.buildings.find((o) => !o.gone && Math.hypot(o.frame.x - pl.x, o.frame.z - pl.z) < 4 && o.frame.hu > e.largo / 2 - 6);
-    if (!b) continue;
-    b.gone = true;
-    const f = b.frame;
+    if (!pl || city.props.some((p) => p.type === e.type && p.osm === e.osm)) continue;
+    let f;
+    if (e.mediana) {
+      f = marcoMediana(city, pl, e);
+      if (!f) continue;
+    } else {
+      const b = city.buildings.find((o) => !o.gone && Math.hypot(o.frame.x - pl.x, o.frame.z - pl.z) < 4 && o.frame.hu > e.largo / 2 - 6);
+      if (!b) continue;
+      b.gone = true;
+      f = b.frame;
+    }
     // El modelo mira a +Z (lado del bus) y su largo va en X: giro según la normal del frente.
     const rot = Math.atan2(f.nx, f.nz);
     const nl = Math.hypot(f.nx, f.nz) || 1;
@@ -1006,7 +1194,9 @@ function placeEstaciones(city) {
     cajas.push(caja(R.s[0] + 0.4, R.s[1] - 0.3, R.t[1], R.t[1] + 0.12, A.Y(R.s[1], 0) - 1, A.Y(R.s[0], R.y[0] + 1.1)));
     // Punta del andén junto a la rampa (del lado del bus): baranda.
     cajas.push(caja(a1, a1 + 0.12, R.t[1] + 0.12, b1, A.Y(a1, 0), A.Y(a1, e.piso + 1.1)));
-    city.props.push({ type: e.type, x: f.x, z: f.z, y: A.y0, pitch: A.pitch, rot, collider: { cajas, obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv] }, survey: true });
+    const estacion = { type: e.type, x: f.x, z: f.z, y: A.y0, pitch: A.pitch, rot, collider: { cajas, obb: [f.x, f.z, f.ux, f.uz, f.hu, f.hv] }, survey: true };
+    if (e.mediana) estacion.osm = e.osm;
+    city.props.push(estacion);
     // Piso caminable: el andén y la rampa.
     const esq = [];
     for (const [s, t] of [[a0, b0], [a0, b1], [R.s[1], b0], [R.s[1], b1]]) esq.push([O.x + u.x * s + v.x * t, O.z + u.z * s + v.z * t]);
@@ -1029,6 +1219,17 @@ function placeEstaciones(city) {
     });
     // La vegetación se sembró antes, cuando aquí había un edificio cualquiera:
     // nada dentro de la estación, y ningún árbol cuya copa le llegue al techo.
+    // (En el separador, nada de lo que se haya puesto ahí: postes, matas, canecas; de la punta a la rampa.)
+    if (e.mediana) {
+      quitarProps(city, (p) => {
+        if (p === estacion || p.onRoad || p.x === undefined) return false;
+        const s = (p.x - O.x) * u.x + (p.z - O.z) * u.z;
+        const t = (p.x - O.x) * v.x + (p.z - O.z) * v.z;
+        return s > a0 - 2 && s < R.s[1] + 2 && t > b0 - 1.5 && t < b1 + 1.5;
+      });
+      const quedan = new Set(city.props);
+      quitarProps(city, (p) => p.type === 'cable' && !(quedan.has(p.a) && quedan.has(p.b)));
+    }
     quitarProps(city, (p) => {
       if (!VEGETACION.has(p.type)) return false;
       const dx = p.x - f.x;
@@ -1249,12 +1450,12 @@ function areasByBlockOf(city) {
  * procedural en lo ya mapeado (de esta manzana o de la vecina). (En las zonas
  * del catastro, placeCatastro los reemplaza al final.)
  */
-function placeRealBuildings(ctx) {
+function placeRealBuildings(ctx, recs = MAPA.buildings ?? []) {
   const { city, rng } = ctx;
   ctx.realGrid = new Map();
   const bySrc = new Map(city.blocks.map((b) => [b.src, b]));
   const areasByBlock = areasByBlockOf(city);
-  for (const rec of MAPA.buildings ?? []) {
+  for (const rec of recs) {
     const block = bySrc.get(rec.b);
     if (!block || block.type !== 'residencial') continue;
     const informal = block.informal;
@@ -1567,9 +1768,54 @@ export function sidewalkNear(city, x, z) {
 }
 
 function buildSpecialAreas(ctx) {
-  const { city, rng } = ctx;
+  const { city } = ctx;
   const byName = (re) => city.areas.find((a) => re.test(a.name));
-  for (const a of city.areas) {
+  zonasEspeciales(ctx, city.areas, city.blocks);
+  // Puntos de interés (lugares reales del mapa).
+  const at = (a, fallback) => (a ? sidewalkNear(city, a.c[0], a.c[1]) : fallback);
+  const parque = byName(/^Parque Aranjuez/);
+  addPoi(ctx, { id: 'parque', name: 'Parque de Aranjuez', desc: 'El corazón del barrio sobre la Calle 92: tinto, dominó y la iglesia San Nicolás al lado.', type: 'landmark', x: parque.c[0], z: parque.c[1] + 4, mission: 'domicilio' });
+  const nicolas = byName(/San Nicol/);
+  addPoi(ctx, { id: 'iglesia', name: 'Iglesia San Nicolás', desc: 'La parroquia frente al Parque de Aranjuez.', type: 'landmark', ...at(nicolas) });
+  const museo = city.areas.filter((a) => a.kind === 'museo').sort((p, q) => q.area - p.area)[0];
+  addPoi(ctx, { id: 'museo', name: 'Casa Museo Pedro Nel Gómez', desc: 'La casa-taller del gran muralista antioqueño, entre la quebrada y la Carrera 51B.', type: 'landmark', ...at(museo) });
+  const morro = byName(/Morro de Moravia/);
+  addPoi(ctx, { id: 'moravia', name: 'Morro de Moravia', desc: 'De basurero a jardín comunitario: el barrio que se reinventó.', type: 'landmark', x: morro.c[0], z: morro.c[1] });
+  const canchaM = byName(/Cancha de Fútbol Moravia/);
+  addPoi(ctx, { id: 'cancha', name: 'Cancha de Moravia', desc: 'Aquí se arma el picadito… y los problemas con el parche.', type: 'mission', x: canchaM.c[0], z: canchaM.c[1], mission: 'parche' });
+  const consuelo = byName(/Consuelo/);
+  addPoi(ctx, { id: 'consuelo', name: 'Nuestra Señora del Consuelo', desc: 'La parroquia de Moravia, junto a la cancha.', type: 'landmark', ...at(consuelo) });
+  const cayetano = byName(/San Cayetano/);
+  addPoi(ctx, { id: 'cayetano', name: 'Parroquia San Cayetano', desc: 'Iglesia de ladrillo en el centro de Aranjuez.', type: 'landmark', ...at(cayetano) });
+  const comfama = byName(/Coliseo Comfama/);
+  addPoi(ctx, { id: 'comfama', name: 'Comfama Aranjuez', desc: 'Coliseo, piscina y canchas: el parche de los domingos.', type: 'landmark', ...at(comfama) });
+  const salud = byName(/Centro de Salud de Aranjuez/);
+  addPoi(ctx, { id: 'hospital', name: 'Centro de Salud de Aranjuez', desc: 'Aquí despiertas si te va mal en la calle.', type: 'service', ...at(salud) });
+  // Más lugares de OpenStreetMap. El Centro de Desarrollo Cultural de Moravia
+  // (Cl. 82A #52-25) es el edificio de OSM junto a Carabobo, no el nodo
+  // suelto de biblioteca que quedaba 230 m al oriente.
+  addPoi(ctx, { id: 'cultural', name: 'Centro Cultural de Moravia', desc: 'Obra de Rogelio Salmona: ladrillo, patios y música para los pelados del barrio.', type: 'landmark', ...sidewalkNear(city, ...placeAt('w252559808', [-245.8, 534.7])) });
+  addPoi(ctx, { id: 'encicla', name: 'Estación EnCicla Moravia', desc: 'Bicicletas públicas junto al puente de Moravia.', type: 'landmark', ...sidewalkNear(city, ...placeAt('n7253815368', [-271, 509])) });
+  for (const L of OSM_POIS) {
+    const [x, z] = placeAt(L.osm, L.at);
+    // La Terminal del Norte no tiene andén cerca: se llega por el puente de la estación Caribe.
+    const sw = L.id === 'terminal' && city.metro.geo?.westLanding ? { ...city.metro.geo.westLanding } : sidewalkNear(city, x, z);
+    if ((L.id !== 'terminal' && Math.hypot(sw.x - x, sw.z - z) > 45) || !insideMap(sw.x, sw.z, -3)) continue;
+    addPoi(ctx, { id: L.id, name: L.name, desc: L.desc, type: L.type ?? 'landmark', ...sw });
+    // Aviso con el nombre entre el andén y el lugar, mirando a la calle.
+    const d = Math.hypot(x - sw.x, z - sw.z);
+    if (L.sign && d > 2) {
+      const nx = (sw.x - x) / d;
+      const nz = (sw.z - z) / d;
+      addProp(ctx, { type: 'sign', x: sw.x - nx * 0.8, z: sw.z - nz * 0.8, rot: Math.atan2(nx, nz), text: L.sign === true ? L.name : L.sign });
+    }
+  }
+}
+
+/** Parques, canchas, iglesias, colegios y zonas verdes de `areas`, y los árboles de los separadores de `blocks`. */
+function zonasEspeciales(ctx, areas, blocks) {
+  const { city, rng } = ctx;
+  for (const a of areas) {
     if (!a.block || !insideMap(a.c[0], a.c[1], 40)) continue;
     const block = a.block;
     switch (a.kind) {
@@ -1675,49 +1921,9 @@ function buildSpecialAreas(ctx) {
     }
   }
   // Río Medellín canalizado y separadores con árboles.
-  for (const b of city.blocks) {
+  for (const b of blocks) {
     if (b.type === 'separador' && b.area > 120) plantTrees(ctx, b.curb, Math.max(1, Math.round(b.area / 250)), ['palmaReal', 'palmaReal', 'ficus', 'carbonero', 'guayacan']);
     if (b.type === 'rio') plantTrees(ctx, b.curb, Math.round(b.area / 900), ['guadua', 'ficus', 'saman', 'mango', 'palma', 'carbonero'], 0, true);
-  }
-
-  // Puntos de interés (lugares reales del mapa).
-  const at = (a, fallback) => (a ? sidewalkNear(city, a.c[0], a.c[1]) : fallback);
-  const parque = byName(/^Parque Aranjuez/);
-  addPoi(ctx, { id: 'parque', name: 'Parque de Aranjuez', desc: 'El corazón del barrio sobre la Calle 92: tinto, dominó y la iglesia San Nicolás al lado.', type: 'landmark', x: parque.c[0], z: parque.c[1] + 4, mission: 'domicilio' });
-  const nicolas = byName(/San Nicol/);
-  addPoi(ctx, { id: 'iglesia', name: 'Iglesia San Nicolás', desc: 'La parroquia frente al Parque de Aranjuez.', type: 'landmark', ...at(nicolas) });
-  const museo = city.areas.filter((a) => a.kind === 'museo').sort((p, q) => q.area - p.area)[0];
-  addPoi(ctx, { id: 'museo', name: 'Casa Museo Pedro Nel Gómez', desc: 'La casa-taller del gran muralista antioqueño, entre la quebrada y la Carrera 51B.', type: 'landmark', ...at(museo) });
-  const morro = byName(/Morro de Moravia/);
-  addPoi(ctx, { id: 'moravia', name: 'Morro de Moravia', desc: 'De basurero a jardín comunitario: el barrio que se reinventó.', type: 'landmark', x: morro.c[0], z: morro.c[1] });
-  const canchaM = byName(/Cancha de Fútbol Moravia/);
-  addPoi(ctx, { id: 'cancha', name: 'Cancha de Moravia', desc: 'Aquí se arma el picadito… y los problemas con el parche.', type: 'mission', x: canchaM.c[0], z: canchaM.c[1], mission: 'parche' });
-  const consuelo = byName(/Consuelo/);
-  addPoi(ctx, { id: 'consuelo', name: 'Nuestra Señora del Consuelo', desc: 'La parroquia de Moravia, junto a la cancha.', type: 'landmark', ...at(consuelo) });
-  const cayetano = byName(/San Cayetano/);
-  addPoi(ctx, { id: 'cayetano', name: 'Parroquia San Cayetano', desc: 'Iglesia de ladrillo en el centro de Aranjuez.', type: 'landmark', ...at(cayetano) });
-  const comfama = byName(/Coliseo Comfama/);
-  addPoi(ctx, { id: 'comfama', name: 'Comfama Aranjuez', desc: 'Coliseo, piscina y canchas: el parche de los domingos.', type: 'landmark', ...at(comfama) });
-  const salud = byName(/Centro de Salud de Aranjuez/);
-  addPoi(ctx, { id: 'hospital', name: 'Centro de Salud de Aranjuez', desc: 'Aquí despiertas si te va mal en la calle.', type: 'service', ...at(salud) });
-  // Más lugares de OpenStreetMap. El Centro de Desarrollo Cultural de Moravia
-  // (Cl. 82A #52-25) es el edificio de OSM junto a Carabobo, no el nodo
-  // suelto de biblioteca que quedaba 230 m al oriente.
-  addPoi(ctx, { id: 'cultural', name: 'Centro Cultural de Moravia', desc: 'Obra de Rogelio Salmona: ladrillo, patios y música para los pelados del barrio.', type: 'landmark', ...sidewalkNear(city, ...placeAt('w252559808', [-245.8, 534.7])) });
-  addPoi(ctx, { id: 'encicla', name: 'Estación EnCicla Moravia', desc: 'Bicicletas públicas junto al puente de Moravia.', type: 'landmark', ...sidewalkNear(city, ...placeAt('n7253815368', [-271, 509])) });
-  for (const L of OSM_POIS) {
-    const [x, z] = placeAt(L.osm, L.at);
-    // La Terminal del Norte no tiene andén cerca: se llega por el puente de la estación Caribe.
-    const sw = L.id === 'terminal' && city.metro.geo?.westLanding ? { ...city.metro.geo.westLanding } : sidewalkNear(city, x, z);
-    if ((L.id !== 'terminal' && Math.hypot(sw.x - x, sw.z - z) > 45) || !insideMap(sw.x, sw.z, -3)) continue;
-    addPoi(ctx, { id: L.id, name: L.name, desc: L.desc, type: L.type ?? 'landmark', ...sw });
-    // Aviso con el nombre entre el andén y el lugar, mirando a la calle.
-    const d = Math.hypot(x - sw.x, z - sw.z);
-    if (L.sign && d > 2) {
-      const nx = (sw.x - x) / d;
-      const nz = (sw.z - z) / d;
-      addProp(ctx, { type: 'sign', x: sw.x - nx * 0.8, z: sw.z - nz * 0.8, rot: Math.atan2(nx, nz), text: L.sign === true ? L.name : L.sign });
-    }
   }
 }
 
@@ -1823,11 +2029,11 @@ function plantTrees(ctx, poly, n, kinds, minDist = 0, loose = false) {
  * de las quebradas, solares con plátano, guayabo y maleza, setos y pasto en
  * los separadores.
  */
-function addGreenery(ctx) {
+function addGreenery(ctx, { blocks = ctx.city.blocks, quebradas = true } = {}) {
   const { city, rng } = ctx;
   const free = (x, z) => insideMap(x, z) && !onRoadCheck(x, z) && !city.inStation?.(x, z);
   // Orillas de las quebradas.
-  for (const w of city.water) {
+  for (const w of quebradas ? city.water : []) {
     if (/Medell/i.test(w.name)) continue;
     const cum = cumLengths(w.pts);
     const L = cum[cum.length - 1];
@@ -1848,7 +2054,7 @@ function addGreenery(ctx) {
   // Solares: lotes casi sin construir.
   const built = new Map();
   for (const h of city.buildings) built.set(h.block, (built.get(h.block) ?? 0) + 4 * h.frame.hu * h.frame.hv);
-  for (const b of city.blocks) {
+  for (const b of blocks) {
     if (b.type !== 'residencial') continue;
     const lotArea = b.lots.reduce((acc, l) => acc + Math.abs(polyArea(l)), 0);
     if ((built.get(b.id) ?? 0) / Math.max(1, lotArea) >= 0.35) continue;
@@ -1871,7 +2077,7 @@ function addGreenery(ctx) {
     }
   }
   // Separadores: seto y pasto a lo largo.
-  for (const b of city.blocks) {
+  for (const b of blocks) {
     if (b.type !== 'separador' || b.area < 60) continue;
     const r = b.curb;
     for (let i = 0; i < r.length; i++) {
@@ -2529,10 +2735,10 @@ function chainRail(lines, start) {
 }
 
 // ------------------------------------------------------------------ postes
-function addPowerLines(ctx) {
+function addPowerLines(ctx, edges = ctx.city.edges) {
   const { city } = ctx;
   // Postes de energía a lo largo de las vías, con el cableado aéreo típico.
-  for (const e of city.edges) {
+  for (const e of edges) {
     // El viaducto lleva sus propios faroles (render/viaducto.js).
     if (!e.active || e.length < 30 || e.cls.startsWith('trunk') || e.viaducto) continue;
     const off = e.width / 2 + 0.35;
@@ -2561,7 +2767,9 @@ function addPowerLines(ctx) {
  * alcantarillas, placas de nomenclatura, paraderos y venteros. Nada sólido
  * queda sobre el centro del andén (por donde caminan los peatones).
  */
-function addStreetLife(city, rng) {
+function addStreetLife(city, rng, solo = null) {
+  // `solo`: lo que se recorre (la franja oriental); sin él, toda la ciudad.
+  const S = solo ?? { buildings: city.buildings, blocks: city.blocks, edges: city.edges, nodes: city.nodes, stops: MAPA.stops ?? [], signals: MAPA.signals ?? [], spots: null };
   // Utilería sólida (la que ya había y la que se va poniendo: todo pasa por
   // city.props) y motos parqueadas en rejillas: mismas respuestas, sin
   // recorrer miles de objetos por cada silla o caneca.
@@ -2615,7 +2823,7 @@ function addStreetLife(city, rng) {
 
   // 1) Tiendas de barrio: sillas plásticas y canastas de cerveza en el andén.
   const CHAIR_COLORS = ['#f4f4f0', '#f4f4f0', '#f4f4f0', '#d8312b', '#2f6fb3', '#3f8f4a'];
-  for (const b of city.buildings) {
+  for (const b of S.buildings) {
     // (Los comercios genéricos que se abren gastan el azar como cuando no tenían local.)
     if (b.style !== 'tienda' || b.interior || b.shop || b.floors >= 6 || ((!b.local || b.local.generico) && !rng.chance(0.5))) continue;
     const block = blocksById[b.block];
@@ -2641,7 +2849,7 @@ function addStreetLife(city, rng) {
   }
 
   // 2) Materas en el andén junto a la fachada y en los balcones.
-  for (const b of city.buildings) {
+  for (const b of S.buildings) {
     if (b.interior || b.style === 'torre' || b.style === 'tienda') continue;
     const f = facadeInfo(b);
     const block = blocksById[b.block];
@@ -2666,7 +2874,7 @@ function addStreetLife(city, rng) {
   }
 
   // 3) Canecas, bolsas de basura e hidrantes en el borde del andén.
-  for (const block of city.blocks) {
+  for (const block of S.blocks) {
     if (block.type !== 'residencial' || !block.ring) continue;
     walkCurb(block, 0.5, rng.range(35, 60), rng.range(5, 20), (x, z, s) => {
       if (rng.chance(0.55)) {
@@ -2686,7 +2894,7 @@ function addStreetLife(city, rng) {
   }
 
   // 4) Alcantarillas en la calzada.
-  for (const e of city.edges) {
+  for (const e of S.edges) {
     if (!e.active || e.length < 12 || !insideMap(e.pts[0][0], e.pts[0][1])) continue;
     const t = rng.range(0.25, 0.75) * e.length;
     const p = pointAlong(e.pts, e.cum, t);
@@ -2696,7 +2904,7 @@ function addStreetLife(city, rng) {
   }
 
   // 5) Placas de nomenclatura en una esquina de cada cruce.
-  for (const n of city.nodes) {
+  for (const n of S.nodes) {
     if (!n.active || n.links.length < 3 || !insideMap(n.x, n.z)) continue;
     // Nombre de cada vía del cruce y su rumbo (la placa va paralela a la vía).
     const byName = new Map();
@@ -2724,7 +2932,7 @@ function addStreetLife(city, rng) {
   // 6) Paraderos de bus: los reales de OpenStreetMap y, en las vías
   // principales sin uno real cerca, uno de cada tres tramos largos.
   const realStops = [];
-  for (const st of MAPA.stops ?? []) {
+  for (const st of S.stops) {
     const c = nearestCarSeg(st.x, st.z, 16);
     if (!c) continue;
     const side = Math.sign((st.x - c.x) * -c.dz + (st.z - c.z) * c.dx) || 1;
@@ -2737,7 +2945,7 @@ function addStreetLife(city, rng) {
     if (place({ type: 'busStop', x, z, rot, name: st.n ?? '', collider: { hx: 0.8, hz: 0.8, maxY: ground(x, z) + 0.9 } }, block)) realStops.push({ x, z });
   }
   let stopK = 0;
-  for (const e of city.edges) {
+  for (const e of S.edges) {
     if (!e.active || !['secondary', 'tertiary'].includes(e.cls) || e.length < 50 || stopK++ % 3 || e.viaducto) continue;
     const mid = pointAlong(e.pts, e.cum, e.length / 2);
     if (realStops.some((q) => Math.hypot(q.x - mid.x, q.z - mid.z) < 150)) continue;
@@ -2756,7 +2964,7 @@ function addStreetLife(city, rng) {
 
   // 6b) Semáforos reales de OpenStreetMap: el poste en la esquina del andén
   // más cercana y el brazo sobre la calzada.
-  for (const [sx, sz] of MAPA.signals ?? []) {
+  for (const [sx, sz] of S.signals) {
     let done = false;
     for (let r = 4.5; r <= 13 && !done; r += 1.5) {
       for (let k = 0; k < 20 && !done; k++) {
@@ -2775,9 +2983,9 @@ function addStreetLife(city, rng) {
   // 7) Venteros ambulantes cerca de los lugares concurridos.
   const VENDORS = ['minutos', 'frutas', 'mangos', 'arepas', 'helados', 'dulces'];
   const spots = [];
-  for (const poi of city.pois) spots.push(poi, poi);
+  if (!S.spots) for (const poi of city.pois) spots.push(poi, poi);
   // Y en los parques (plaza de Aranjuez, Morro de Moravia).
-  for (const a of city.areas) if (a.kind === 'parque' && a.area > 800 && insideMap(a.c[0], a.c[1])) spots.push({ x: a.c[0], z: a.c[1] });
+  for (const a of S.spots ?? city.areas) if (a.kind === 'parque' && a.area > 800 && insideMap(a.c[0], a.c[1])) spots.push({ x: a.c[0], z: a.c[1] });
   let vk = rng.int(0, VENDORS.length - 1);
   for (const sp of spots) {
     for (let tries = 0; tries < 80; tries++) {
