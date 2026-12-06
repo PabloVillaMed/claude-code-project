@@ -87,16 +87,19 @@
 
     <!-- Pantalla de carga -->
     <div id="boot">
-      <div class="boot-bg"></div>
-      <div class="boot-grain"></div>
+      <!-- La carga es una película del barrio: tomas del propio juego (public/carga). -->
+      <div class="cine" aria-hidden="true"><div class="cine-toma activa" style="background-image: url(carga/calle92-tarde.webp)"></div></div>
+      <div class="cine-velo"></div>
+      <div class="cine-barra arriba"></div>
+      <div class="cine-barra abajo"></div>
       <div class="boot-center">
-        <div class="brand">
-          <div class="brand-top"><span>M</span><span>E</span><span>D</span><span>E</span><span>L</span><span>L</span><span>Í</span><span>N</span></div>
-          <div class="brand-main">ARANJUEZ</div>
-          <div class="brand-rule"></div>
-          <div class="brand-sub">Comuna 4 · Moravia · Mundo abierto</div>
+        <div class="letrero">
+          <div class="letrero-top">Medellín</div>
+          <div class="letrero-main">Aranjuez</div>
+          <div class="letrero-sub">Comuna 4, de Moravia al Parque</div>
         </div>
       </div>
+      <div class="cine-lugar" aria-hidden="true"><span class="cine-lugar-nombre">Calle 92</span><span class="cine-lugar-nota">La Salsoteca La Clave, al caer la tarde</span></div>
       <div class="boot-bottom">
         <div class="boot-tip"><span class="tip-k">¿Sabías que…?</span><span id="boot-tip-text"></span></div>
         <div class="boot-progress">
@@ -161,7 +164,7 @@
             <p><kbd>F</kbd> Subir / bajar / robar vehículo</p>
             <p><kbd>E</kbd> Interactuar (tiendas, misiones)</p>
             <p><kbd>G</kbd> Gestos: saludar, celebrar, aplaudir, bailar</p>
-            <p><kbd>V</kbd> Cámara: normal / lejos / cerca (/ primera persona) · <kbd>X</kbd> Cambiar de hombro</p>
+            <p><kbd>V</kbd> Cámara: normal, lejos, cerca y primera persona · <kbd>X</kbd> Cambiar de hombro</p>
           </div>
           <div>
             <h3>En vehículo</h3>
@@ -225,7 +228,6 @@
             <option value="capo">Capó (en moto, sobre el hombro)</option>
           </select>
         </label>
-        <label class="check"><input id="set-fp" type="checkbox" /> Primera persona a pie (también con <kbd>V</kbd>)</label>
         </fieldset>
         <fieldset><legend>Controles y pantalla</legend>
         <label>Sensibilidad del ratón <input id="set-sens" type="range" min="0.2" max="3" step="0.1" /></label>

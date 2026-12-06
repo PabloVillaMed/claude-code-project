@@ -287,7 +287,6 @@ function loadSettingsUi() {
   $('set-vehview').value = s.vehicleView ?? 'cerca';
   $('set-smooth').value = s.camSmoothing ?? 0.5;
   $('set-smooth-val').textContent = `${Math.round((s.camSmoothing ?? 0.5) * 100)} %`;
-  $('set-fp').checked = !!s.firstPerson;
   $('set-full').checked = isFullscreen();
 }
 
@@ -342,7 +341,6 @@ function applySettings() {
   s.vehicleView = $('set-vehview').value;
   s.camSmoothing = +$('set-smooth').value;
   $('set-smooth-val').textContent = `${Math.round(s.camSmoothing * 100)} %`;
-  s.firstPerson = $('set-fp').checked;
   game.applyCameraSettings();
   if (game.env) game.env.brightness = s.brightness;
   game.setDynamicResolution(s.dynamicRes);
@@ -354,7 +352,7 @@ function applySettings() {
   game.hud.showFps(s.showFps);
   saveSettings(s);
 }
-for (const id of ['set-quality', 'set-sens', 'set-vol', 'set-music', 'set-fov', 'set-invert', 'set-fps', 'set-subs', 'set-dynres', 'set-bright', 'set-vehview', 'set-smooth', 'set-fp']) $(id).addEventListener('input', applySettings);
+for (const id of ['set-quality', 'set-sens', 'set-vol', 'set-music', 'set-fov', 'set-invert', 'set-fps', 'set-subs', 'set-dynres', 'set-bright', 'set-vehview', 'set-smooth']) $(id).addEventListener('input', applySettings);
 
 // ---------------------------------------------------------------- navegación con teclado y mando
 function visibleButtons() {
@@ -437,8 +435,62 @@ const tipTimer = setInterval(() => {
   }, 500);
 }, 5200);
 
+// Carga: tomas del propio juego (public/carga) que se cruzan con un paneo
+// lento; el lugar de cada una sale abajo a la derecha. La siguiente se baja
+// mientras corre la actual y, si no ha llegado, la actual sigue un rato más.
+const TOMAS = [
+  ['calle92-tarde', 'Calle 92', 'La Salsoteca La Clave, al caer la tarde', [0, 0, -2, 1]],
+  ['caribe', 'Estación Caribe', 'La línea A cuando prenden las luces', [2, 0, -2, -1]],
+  ['parque', 'Parque de Aranjuez', 'La iglesia de San Nicolás y sus mangos', [0, 2, 0, -2]],
+  ['calle92-noche', 'La 92 de noche', 'Luna llena sobre los techos', [0, -1, 0, 2]],
+  ['moravia', 'Morro de Moravia', 'Del basurero al jardín', [-2, 1, 2, -1]],
+  ['mirador', 'Mirador de Aranjuez', 'El valle de Aburrá prendido', [0, -3, 0, -1]],
+];
+const cine = document.querySelector('#boot .cine');
+const lugar = document.querySelector('#boot .cine-lugar');
+const fotos = [];
+const bajar = (i) => {
+  if (!fotos[i]) {
+    fotos[i] = new Image();
+    fotos[i].src = `carga/${TOMAS[i][0]}.webp`;
+  }
+  return fotos[i];
+};
+const pintarToma = (el, i) => {
+  const [id, , , p] = TOMAS[i];
+  el.style.backgroundImage = `url(carga/${id}.webp)`;
+  ['--px0', '--py0', '--px1', '--py1'].forEach((k, j) => el.style.setProperty(k, `${p[j]}%`));
+};
+let toma = 0;
+if (cine?.firstElementChild) pintarToma(cine.firstElementChild, 0);
+bajar(1);
+const tomaTimer = setInterval(() => {
+  if (!cine || !lugar) return;
+  const sig = (toma + 1) % TOMAS.length;
+  const foto = bajar(sig);
+  if (!foto.complete || !foto.naturalWidth) return;
+  toma = sig;
+  bajar((sig + 1) % TOMAS.length);
+  const el = document.createElement('div');
+  el.className = 'cine-toma';
+  pintarToma(el, sig);
+  cine.appendChild(el);
+  void el.offsetWidth;
+  el.classList.add('activa');
+  // La toma vieja sigue debajo hasta que la nueva termina de entrar.
+  const viejas = [...cine.children].slice(0, -1);
+  setTimeout(() => viejas.forEach((v) => v.remove()), 1600);
+  lugar.classList.add('fuera');
+  setTimeout(() => {
+    lugar.firstElementChild.textContent = TOMAS[sig][1];
+    lugar.lastElementChild.textContent = TOMAS[sig][2];
+    lugar.classList.remove('fuera');
+  }, 650);
+}, 6500);
+
 function finishBoot() {
   clearInterval(tipTimer);
+  clearInterval(tomaTimer);
   $('boot').classList.add('done');
   setTimeout(() => $('boot').remove(), 1200);
 }

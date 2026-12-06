@@ -51,6 +51,9 @@ const RULES = [
   [/^models\//, 'precache'],
   [/^textures\/[^/]+\/hd\//, 'runtime'],
   [/^textures\//, 'precache'],
+  // Tomas de la pantalla de carga: se guardan la primera vez que se ven.
+  [/^carga\/[^/]+\.webp$/, 'runtime'],
+  [/^carga\//, 'exclude'],
   [/^hdri\/[^/]+_2k\.hdr$/, 'runtime'],
   [/^hdri\//, 'precache'],
   [/^sounds\/(armas|motor|historia)\//, 'precache'],

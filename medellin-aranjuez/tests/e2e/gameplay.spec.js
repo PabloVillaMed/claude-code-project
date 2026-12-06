@@ -592,16 +592,14 @@ test('cámara: X cambia de hombro, primera persona desde Configuración y vista 
   const b = await cam();
   expect(Math.sign(a.side)).not.toBe(Math.sign(b.side));
   await page.keyboard.press('KeyX');
-  // Configuración: primera persona y capó por defecto.
+  // Configuración: capó por defecto (la primera persona ya va siempre con V).
   await page.keyboard.press('Escape');
   await frames(2);
   await page.locator('#pause [data-action="settings"]').click();
-  await page.locator('#set-fp').check();
   await page.locator('#set-vehview').selectOption('capo');
   await page.locator('#set-smooth').fill('0.8');
   await expect(page.locator('#set-smooth-val')).toHaveText('80 %');
   const saved = await G(() => JSON.parse(localStorage.getItem('aranjuez.settings.v1')));
-  expect(saved.firstPerson).toBe(true);
   expect(saved.vehicleView).toBe('capo');
   await page.locator('#settings [data-action="back"]').click();
   await page.locator('#pause [data-action="resume"]').click();
@@ -619,9 +617,10 @@ test('cámara: X cambia de hombro, primera persona desde Configuración y vista 
   // Dejar la cámara y la configuración como estaban.
   await G(() => {
     const g = window.__gameInstance;
-    Object.assign(g.settings, { firstPerson: false, vehicleView: 'cerca', camSmoothing: 0.5 });
+    Object.assign(g.settings, { vehicleView: 'cerca', camSmoothing: 0.5 });
     g._appliedVehicleView = null;
     g.applyCameraSettings();
+    g.camRig.zoomLevel = 0;
   });
   expect((await cam()).view).toBe('normal');
   expect(errors).toEqual([]);

@@ -120,7 +120,7 @@ Requisitos: Windows 10/11 de 64 bits y una GPU con WebGL 2 (cualquier integrada 
 | Mapa · cámara · pausa | M · V · Esc | View · R3 · Menu |
 | Cambiar de hombro (a pie) | X | Cruceta ← |
 
-**Cámara.** A pie, <kbd>V</kbd> recorre normal / lejos / cerca (y primera persona si se activa en Configuración); <kbd>X</kbd> pasa la cámara al otro hombro (también al apuntar). En vehículo, <kbd>V</kbd> recorre cerca / lejos / capó (en moto, sobre el hombro). En Configuración: vista inicial en vehículo, suavizado de la cámara (0 % rígida … 100 % muy suave) y primera persona a pie. La cámara nunca atraviesa paredes: se acerca, vuelve al centro si el hombro choca con un muro y en primera persona no pasa del muro de enfrente.
+**Cámara.** A pie, <kbd>V</kbd> recorre normal / lejos / cerca y primera persona; <kbd>X</kbd> pasa la cámara al otro hombro (también al apuntar). En vehículo, <kbd>V</kbd> recorre cerca / lejos / capó (en moto, sobre el hombro). En Configuración: vista inicial en vehículo, y suavizado de la cámara (0 % rígida … 100 % muy suave). La cámara nunca atraviesa paredes: se acerca, vuelve al centro si el hombro choca con un muro y en primera persona no pasa del muro de enfrente.
 
 ## Desarrollo
 

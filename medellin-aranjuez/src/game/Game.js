@@ -83,7 +83,7 @@ const GPU_TIP_KEY = 'aranjuez.aviso-gpu.v1';
 /** Aviso (una vez) cuando el navegador corre en la gráfica integrada: en los portátiles con dos, Windows suele darle la integrada a Chrome. */
 export const GPU_TIP = 'Tu navegador está usando la <b>gráfica integrada</b>. Si tu equipo también tiene NVIDIA o AMD, en Windows ve a <b>Configuración › Sistema › Pantalla › Gráficos</b>, elige tu navegador, ponlo en <b>Alto rendimiento</b> y vuelve a abrirlo.';
 
-export const DEFAULT_SETTINGS = { quality: 'alta', sensitivity: 1, volume: 0.7, musicVolume: 0.8, fov: 65, invertY: false, showFps: false, dynamicRes: true, brightness: 1, fullscreen: false, subtitles: true, vehicleView: 'cerca', camSmoothing: 0.5, firstPerson: false, qualityAuto: true, qualityAutoFor: '' };
+export const DEFAULT_SETTINGS = { quality: 'alta', sensitivity: 1, volume: 0.7, musicVolume: 0.8, fov: 65, invertY: false, showFps: false, dynamicRes: true, brightness: 1, fullscreen: false, subtitles: true, vehicleView: 'cerca', camSmoothing: 0.5, qualityAuto: true, qualityAutoFor: '' };
 
 function safeStorage(fn, fallback = null) {
   try {
@@ -546,11 +546,12 @@ export class Game {
   }
 
   /** Activa/desactiva la resolución dinámica (al desactivarla vuelve a la resolución completa). */
-  /** Cámara según la configuración: vista de vehículo por defecto, suavizado y primera persona. */
+  /** Cámara según la configuración: vista de vehículo por defecto y suavizado (la primera persona va siempre con V). */
   applyCameraSettings() {
     const s = this.settings;
     this.camRig.smoothing = s.camSmoothing ?? 0.5;
-    this.camRig.setFirstPerson(!!s.firstPerson);
+    // La primera persona ya no es un ajuste: V siempre la incluye (normal, lejos, cerca, primera).
+    this.camRig.setFirstPerson(true);
     if (s.vehicleView !== this._appliedVehicleView) {
       this._appliedVehicleView = s.vehicleView;
       this.camRig.setVehicleView(s.vehicleView ?? 'cerca');

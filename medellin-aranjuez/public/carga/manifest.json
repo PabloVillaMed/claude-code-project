@@ -1,0 +1,14 @@
+{
+  "descripcion": "Tomas de la pantalla de carga: capturas del propio juego (motor y escenas de este repositorio), recortadas al formato de cine y pasadas a WebP.",
+  "sources": ["Capturas del juego con Playwright: tomas del menú (Game.js MENU_SHOTS) y cámara fija en la Calle 92"],
+  "authors": ["Medellín: Aranjuez"],
+  "license": "Igual que el juego",
+  "files": {
+    "calle92-tarde.webp": "Calle 92 frente a la Salsoteca La Clave, 5:36 p. m.",
+    "calle92-noche.webp": "La 92 desde arriba, 7:12 p. m., luna llena",
+    "caribe.webp": "Estación Caribe y el río, 6:09 p. m.",
+    "parque.webp": "Parque de Aranjuez desde la iglesia San Nicolás, 5:24 p. m.",
+    "moravia.webp": "Morro de Moravia, 4:12 p. m.",
+    "mirador.webp": "Mirador de Aranjuez y el valle de noche, 7:24 p. m."
+  }
+}
