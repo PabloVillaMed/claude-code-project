@@ -140,27 +140,33 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // Publicidad (5 dic, sim/publicidad.js): el tótem del parque, paraderos con
 // techo y vallas de azotea se ponen al final y sin azar: 20 piezas más en la
 // semilla 4 y 21 en la 7; cambian la utilería y la colisión, lo demás no.
+// Franja oriental (5 dic, scripts/mapa/extender.mjs): el mapa llega hasta la
+// Carrera 45 (Berlín y Las Esmeraldas). Lo de siempre se genera primero con
+// el mapa viejo (sim/terrain.js mapaViejo) y la franja va al final con su
+// propio azar: las casas, la utilería y las motos de antes son las mismas
+// (salvo las del borde viejo que quedaban sobre una calzada nueva). Cambian
+// todas las listas (crecen) y la colisión; lugares y metro siguen iguales.
 const EXPECTED = {
   4: {
-    all: '820af5d523b6361b',
-    counts: [16570, 20500, 258],
-    buildings: '4f2868ee50f2efe1',
-    props: 'e779a58d74acd96f',
-    parkedVehicles: 'fc5a2dc1d635d9b9',
-    blocks: '7dd0c5000e3e857b',
+    all: '025e851796364a3c',
+    counts: [17888, 22169, 274],
+    buildings: 'aa2701b7de3b76e1',
+    props: '11040c302d0d23a3',
+    parkedVehicles: '608e37e0fa145a6e',
+    blocks: '531645f23137fb41',
     pois: '9128ba9dab3b48ab',
-    collision: '74cd7f6178dcf914',
+    collision: '74ba57951fdf2708',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: '983e4175ad542f51',
-    counts: [16563, 20950, 259],
-    buildings: 'e0405fb6a676d23f',
-    props: '4a69f5e40c6fea28',
-    parkedVehicles: '0a9b0656607ff43c',
-    blocks: '7dd0c5000e3e857b',
+    all: 'c0fbdf3d4bc43c8e',
+    counts: [17859, 22688, 281],
+    buildings: 'c913a715ef88006e',
+    props: '19d2dbace6b61dc8',
+    parkedVehicles: '22e87b4696abd6ee',
+    blocks: '531645f23137fb41',
     pois: '8fe2228e1e02b2da',
-    collision: '7fa3b8b042a67ee5',
+    collision: '0bf4c5f023cd46aa',
     metro: '8ef5eeef08119bb0',
   },
 };
