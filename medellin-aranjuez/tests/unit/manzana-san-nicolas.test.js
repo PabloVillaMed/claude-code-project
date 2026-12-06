@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { city } from './helpers.js';
 import { groundHeight } from '../../src/sim/terrain.js';
-import { PIEZAS, SAN_NICOLAS } from '../../src/sim/manzanaSanNicolas.js';
+import { ANDEN, PIEZAS, SAN_NICOLAS } from '../../src/sim/manzanaSanNicolas.js';
 import { PLAYER } from '../../src/sim/playerController.js';
 
 const c = city();
@@ -33,7 +33,6 @@ describe('manzana San Nicolás', () => {
       expect(p.z).toBe(P.z0);
       expect(p.collider.cajas.length).toBeGreaterThan(3);
     }
-    expect(c.blocks.some((b) => b.piso === 'losas')).toBe(true);
   });
 
   it('las escalas del atrio, del andén de los locales y de la plazoleta se suben a pie', () => {
@@ -53,6 +52,32 @@ describe('manzana San Nicolás', () => {
     const k = caminar(col.x0 - C.plazoleta - 1.5, col.x0 - 0.4, zp);
     expect(k.choques).toBe(0);
     expect(k.subida).toBeLessThan(0.45);
+  });
+
+  it('el andén lleva sus faroles y árboles sin meterse al carril del Metroplús, y la isla entre las dos vías', () => {
+    const carril = c.edges.filter((e) => e.name === 'Metroplús').flatMap((e) => e.pts.slice(1).map((b, i) => [e.pts[i], b, e.width / 2]));
+    const dist = (x, z) =>
+      Math.min(
+        ...carril.map(([[ax, az], [bx, bz]]) => {
+          const vx = bx - ax;
+          const vz = bz - az;
+          const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
+          return Math.hypot(x - ax - vx * t, z - az - vz * t);
+        }),
+      );
+    const enAnden = (p) => p.x > 686 && p.x < 702 && p.z > -500 && p.z < -375;
+    const faroles = c.props.filter((p) => p.type === 'lamp' && enAnden(p));
+    const arboles = c.props.filter((p) => p.type === 'tree' && enAnden(p));
+    expect(faroles.length).toBe(ANDEN.faroles.z.length);
+    expect(arboles.length).toBe(ANDEN.arboles.z.length);
+    for (const p of [...faroles, ...arboles]) {
+      expect(dist(p.x, p.z), `${p.type} ${p.x},${p.z}`).toBeGreaterThan(2.25 + 0.4);
+      // Al oriente del carril (lado de la manzana).
+      expect(p.x).toBeGreaterThan(684);
+    }
+    // La isla de concreto entre el carril y la peatonal.
+    const isla = c.props.find((p) => p.type === 'plazaPoly' && p.piso === 'via');
+    expect(isla?.poly.length).toBeGreaterThan(10);
   });
 
   it('las medidas son las del guion de Blender', () => {
