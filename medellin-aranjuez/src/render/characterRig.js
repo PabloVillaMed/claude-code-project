@@ -44,6 +44,7 @@ import { applyOutfit } from './outfit.js';
 import { pintaDiaria } from '../sim/ropa.js';
 import { makeRng } from '../sim/rng.js';
 import { suavizarPesos } from './pesosSuaves.js';
+import { groundHeight } from '../sim/terrain.js';
 
 export { ProceduralRig, buildWeaponMesh };
 // Utilidades de pose para las actividades (render/activityPoses.js).
@@ -563,6 +564,76 @@ export const CAIDAS = [
   // Un brazo sobre la cabeza, el otro al costado; rodilla caída hacia afuera.
   { brazoR: [[0.75, 0.6, -0.1], [0.95, 0.1, -0.05]], brazoL: [[-0.9, 0.35, -0.05], [-0.7, 0.05, 0.3]], piernaR: [[-0.85, 0.5, 0.1], [-0.6, -0.75, -0.1]], piernaL: [[-1, 0.1, 0], [-1, 0.08, -0.05]], cabeza: 0.3 },
 ];
+
+/**
+ * Pies sobre el piso: el clip pisa un plano a la altura de la raíz (el piso
+ * bajo el centro del cuerpo); en una loma el pie de arriba se metía en el
+ * concreto (hasta 10 cm corriendo) y el de abajo flotaba. Cada pierna sube o
+ * baja lo que cambia el piso bajo su tobillo y su punta (IK de la pierna, el
+ * pie conserva su orientación) y la cadera baja lo que necesite la pierna de
+ * abajo para alcanzar. Solo cerca de la cámara (`dist`), y si el piso cambia
+ * menos de `max` (un sardinel alto o un borde: el clip tal cual).
+ */
+export const PIES = { dist: 28, max: 0.35, cadera: 0.22, minimo: 0.004 };
+
+/**
+ * Puntos de la suela de cada pie (punta, talón y los dos lados, en el marco del
+ * hueso que los mueve: el pie o los dedos), sacados de la piel en la pose de
+ * amarre: los vértices más bajos del zapato. Se guardan en `l.suela` de cada
+ * lado; devuelve si encontró alguno.
+ */
+const _suelas = new WeakMap();
+function suelaDe(model, lados) {
+  let malla = null;
+  model.traverse((o) => {
+    if (!malla && o.isSkinnedMesh && o.skeleton?.bones.includes(lados[0].foot)) malla = o;
+  });
+  if (!malla?.geometry.attributes.skinIndex) return false;
+  const bones = malla.skeleton.bones;
+  let porMalla = _suelas.get(malla.geometry);
+  if (!porMalla) {
+    const geo = malla.geometry;
+    const pos = geo.attributes.position;
+    const si = geo.attributes.skinIndex;
+    const sw = geo.attributes.skinWeight;
+    const v = new THREE.Vector3();
+    porMalla = lados.map((l) => {
+      const mios = [bones.indexOf(l.foot), l.toe ? bones.indexOf(l.toe) : -2];
+      const pts = [];
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        let j = -1;
+        let wmax = 0;
+        for (let k = 0; k < 4; k++) {
+          const w = sw.getComponent(i, k);
+          if (w > wmax) {
+            wmax = w;
+            j = si.getComponent(i, k);
+          }
+        }
+        if (!mios.includes(j)) continue;
+        v.fromBufferAttribute(pos, i).applyMatrix4(malla.bindMatrix);
+        pts.push([i, j, v.x, v.y, v.z]);
+        if (v.y < minY) minY = v.y;
+        if (v.y > maxY) maxY = v.y;
+      }
+      // La suela: lo que está en el 12 % más bajo del pie (en las unidades de la malla); de ahí, los extremos.
+      const suela = pts.filter((p) => p[3] < minY + (maxY - minY) * 0.12);
+      if (suela.length < 4) return [];
+      const ext = [
+        suela.reduce((a, p) => (p[4] > a[4] ? p : a)),
+        suela.reduce((a, p) => (p[4] < a[4] ? p : a)),
+        suela.reduce((a, p) => (p[2] > a[2] ? p : a)),
+        suela.reduce((a, p) => (p[2] < a[2] ? p : a)),
+      ];
+      return [...new Set(ext)].map(([i, j]) => ({ j, local: v.fromBufferAttribute(pos, i).applyMatrix4(malla.bindMatrix).applyMatrix4(malla.skeleton.boneInverses[j]).clone() }));
+    });
+    _suelas.set(malla.geometry, porMalla);
+  }
+  lados.forEach((l, k) => (l.suela = porMalla[k].map((p) => ({ bone: bones[p.j], local: p.local }))));
+  return true;
+}
 
 export const EMPUJON = { dur: 0.95, inclina: 0.26, sube: 0.09, frec: 10, amort: 4.2, brazos: 0.85, cabeza: 0.25 };
 
@@ -1196,6 +1267,7 @@ export class SkinnedRig {
     if (st.bodyShift) this.body.position.z = st.bodyShift;
     else if (this.body.position.z) this.body.position.z = 0;
     if (this.tamb) this._tambaleo(step, d);
+    if (!driving && db < 0.01 && d < 0.01 && !air && this.viewDist < PIES.dist) this._piesAlPiso();
 
     // ---------------------------------------------- capas por código
     const a = this.aimBlend;
@@ -1276,6 +1348,52 @@ export class SkinnedRig {
       h.quaternion.premultiply(_qc.setFromAxisAngle(_va.set(1, 0, 0).applyQuaternion(inv), -T.a * E.cabeza * T.k * s));
     }
     this._poseDirty = true;
+  }
+
+  /** PIES: cada pierna sigue el piso bajo su pie (en loma, en el andén). */
+  _piesAlPiso() {
+    const B = this.bones;
+    const lados = (this._ladosPies ??= ['L', 'R']
+      .map((k) => ({ thigh: B[`Bip01_${k}_Thigh`], calf: B[`Bip01_${k}_Calf`], foot: B[`Bip01_${k}_Foot`], toe: B[`Bip01_${k}_Toe0`], F: new THREE.Vector3(), dy: 0, q: new THREE.Quaternion() }))
+      .filter((l) => l.thigh && l.calf && l.foot));
+    if (lados.length < 2) return;
+    if (this._suela === undefined) this._suela = suelaDe(this.model, lados);
+    this.root.updateMatrixWorld(true);
+    const y0 = this.root.getWorldPosition(_v4).y;
+    let bajar = 0;
+    let algo = false;
+    for (const l of lados) {
+      l.foot.getWorldPosition(l.F);
+      // Lo que cambia el piso bajo el pie respecto al de la raíz (el clip pisa
+      // ese plano) y lo que le falta a la suela para no quedar bajo el piso (en
+      // la pisada el clip la mete unos centímetros); manda lo mayor.
+      let dy = l.suela?.length ? -Infinity : groundHeight(l.F.x, l.F.z, y0 + 0.5) - y0;
+      for (const p of l.suela ?? []) {
+        const w = _vu.copy(p.local).applyMatrix4(p.bone.matrixWorld);
+        const g = groundHeight(w.x, w.z, y0 + 0.5);
+        dy = Math.max(dy, g - y0, g - w.y);
+      }
+      l.dy = Math.abs(dy) > PIES.max ? 0 : dy;
+      if (Math.abs(l.dy) > PIES.minimo) algo = true;
+      bajar = Math.min(bajar, l.dy);
+    }
+    if (!algo) return;
+    // La cadera baja lo de la pierna de abajo (que ya estaba casi estirada).
+    bajar = Math.max(bajar, -PIES.cadera);
+    if (bajar < 0) {
+      this.model.position.y += bajar;
+      this.root.updateMatrixWorld(true);
+    }
+    const fwd = _vf.set(0, 0, -1).applyQuaternion(this.root.getWorldQuaternion(_qL));
+    for (const l of lados) {
+      l.foot.getWorldQuaternion(l.q);
+      // Objetivo: el tobillo del clip corrido lo que cambió el piso (en el mundo; la cadera ya bajó).
+      const meta = _vd.copy(l.F).setY(l.F.y + l.dy);
+      // Rodilla hacia donde la tenía el clip (y algo adelante).
+      const pole = l.calf.getWorldPosition(_va).sub(l.thigh.getWorldPosition(_vr)).addScaledVector(fwd, 0.3);
+      ikLeg(l.thigh, l.calf, l.foot, meta, pole, 1);
+      setWorldQuat(l.foot, l.q, 1);
+    }
   }
 
   /** Gira los brazos hacia adelante (eje de los hombros) y los cierra un poco: RUN_ARMS. */

@@ -189,6 +189,10 @@ const SOURCES = {
     path: 'glbs/000-109/ef6060608fe04cacbf6d4c817f494d6c.glb',
     title: 'honda-smart-dio-z4-2006-1',
     author: 'PhotoCanon (AlexanderChen394)',
+    // Gris de un solo material: Blender corta la carrocería por zonas, le pone
+    // un material a cada una (llantas por la distancia a su eje) y voltea las
+    // normales hacia afuera (dependía del material de dos caras).
+    blender: { script: 'assets-src/vehiculos/scooter_dio.py' },
     url: 'https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c',
   },
 };
@@ -224,7 +228,10 @@ async function loadSource(key) {
     // Paso previo en Blender (BLENDER = ejecutable; por defecto "blender").
     const out = path.join(CACHE, `${key}_blender.glb`);
     if (!fs.existsSync(out)) {
-      const args = ['--background', '--python', path.join(ROOT, 'scripts/assets/vehiculos_blender.py'), '--', file, out, String(bl.ratio), String(bl.inclinar ?? 0), ...(bl.quitar ?? [])];
+      // `script`: un paso propio del modelo (entrada, salida); si no, el de reducir (vehiculos_blender.py).
+      const args = bl.script
+        ? ['--background', '--factory-startup', '--python', path.join(ROOT, bl.script), '--', file, out]
+        : ['--background', '--python', path.join(ROOT, 'scripts/assets/vehiculos_blender.py'), '--', file, out, String(bl.ratio), String(bl.inclinar ?? 0), ...(bl.quitar ?? [])];
       execFileSync(process.env.BLENDER ?? 'blender', args, { stdio: 'inherit' });
     }
     file = out;
@@ -1132,6 +1139,9 @@ async function motoGenerica(c) {
   return write(build(buckets, { crease: 40 }), c.out);
 }
 
+// Colores de las zonas del scooter (las pone Blender: scooter_dio.py).
+const SCOOTER_COLOR = { negro: [30, 30, 32], metal: [72, 72, 76], caucho: [22, 22, 22], rin: [150, 152, 156] };
+
 // Materiales de los modelos de razor24 (mismo formato en los dos).
 const RAZOR = { varnish: 'pintura', glass: 'vidrio', front_lamps: 'faro', brakelights_red: 'stop' };
 const razorWheel = (path) => /_(FR|FL|BR|BL)_wheel/.test(path);
@@ -1244,22 +1254,18 @@ const VARIANTES = {
       out: 'scooter',
       rotY: Math.PI / 2,
       length: 1.8,
-      tire: (m, p) => /pCylinder1[23]/.test(p),
-      // El modelo es gris de un solo material: los colores se ponen por
-      // zonas (llantas, rines, sillín, piso, manubrio y espejos).
-      color: (m, p, c) => {
-        if (/pCylinder1[23]/.test(p)) return Math.hypot(c.y - 0.23, c.z - (c.z < 0 ? -0.67 : 0.59)) > 0.15 ? [24, 24, 24] : [150, 152, 156];
-        if (c.y > 1.02) return [40, 40, 44];
-        if (c.y > 0.7 && c.z > -0.02 && c.z < 0.72) return [30, 30, 32];
-        if (c.y < 0.36 && c.z > -0.45 && c.z < 0.4) return [38, 38, 40];
-        return null;
-      },
-      key: (m, p, color, c, over) => (over ? 'detalle' : 'pintura'),
+      // Materiales por zona del paso en Blender (assets-src/vehiculos/scooter_dio.py).
+      tire: (m) => m === 'caucho',
+      color: (m) => SCOOTER_COLOR[m] ?? null,
+      key: (m) => (m === 'pintura' ? 'pintura' : 'detalle'),
     }),
   akttt: () =>
     motoGenerica({
       src: 'akttt',
       out: 'moto_tt',
+      // Ruedas sin reducir (unos 2.600 triángulos cada una): reducidas a 1.500
+      // la llanta de atrás quedaba con huecos y se veía el rin a través.
+      wheelBudget: 6000,
       length: 2.15,
       tire: (m, p, color) => /^caucho/.test(m) && Math.max(...color) < 70,
       key: (m) => {
@@ -1470,6 +1476,13 @@ function credits() {
   for (const [k, s] of Object.entries(SOURCES)) {
     lines.push(`${USOS[k]}: "${s.title}" por ${s.author}`, `  ${s.url}`, `  This work is based on "${s.title}" (${s.url}) by ${s.author} licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)`, '');
   }
+  // Los modelados para el juego (no salen de este script).
+  lines.push(
+    'bus_urbano.glb (bus de ruta) y metroplus.glb (Metroplús articulado): modelados',
+    '  para este juego en Blender (assets-src/vehiculos/buses.py y sus .blend), sin',
+    '  marcas ni logos; misma licencia que el juego (no CC BY como los de arriba).',
+    '',
+  );
   fs.writeFileSync(path.join(OUT, 'CREDITOS.txt'), lines.join('\n'));
 }
 
@@ -1478,6 +1491,10 @@ async function manifiesto() {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   await MeshoptDecoder.ready;
   const out = {};
+  // Lo que no sale de este script (los buses modelados en Blender) se conserva.
+  const archivo = path.join(OUT, 'manifest.json');
+  const previo = fs.existsSync(archivo) ? JSON.parse(fs.readFileSync(archivo, 'utf8')) : {};
+  const propios = new Set(Object.values(USOS).map((u) => u.split(' ')[0].replace(/\.glb$/, '')));
   for (const [k, s] of Object.entries(SOURCES)) {
     const [, file, use] = /^(\S+) \((.*)\)$/.exec(USOS[k]);
     const ruta = path.join(OUT, file);
@@ -1489,14 +1506,15 @@ async function manifiesto() {
       file: `models/vehiculos/${file}`,
       use,
       name: s.title,
-      sources: [s.url, `${OBJAVERSE}${s.path}`],
+      sources: [s.url, `${OBJAVERSE}${s.path}`, ...(s.blender?.script ? [`Preparado en Blender: ${s.blender.script} (y su .blend)`] : [])],
       authors: [s.author],
       license: 'CC-BY-4.0',
       triangles,
       bytes: fs.statSync(ruta).size,
     };
   }
-  fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(out, null, 2)}\n`);
+  for (const [k, v] of Object.entries(previo)) if (!propios.has(k) && !(k in out)) out[k] = v;
+  fs.writeFileSync(archivo, `${JSON.stringify(out, null, 2)}\n`);
 }
 
 async function main() {

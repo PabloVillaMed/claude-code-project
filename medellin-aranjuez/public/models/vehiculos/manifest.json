@@ -206,8 +206,8 @@
       "Emanuel Restrepo Vélez (e-restrepo1114)"
     ],
     "license": "CC-BY-4.0",
-    "triangles": 14968,
-    "bytes": 263104
+    "triangles": 17206,
+    "bytes": 280364
   },
   "camion": {
     "file": "models/vehiculos/camion.glb",
@@ -320,14 +320,15 @@
     "name": "honda-smart-dio-z4-2006-1",
     "sources": [
       "https://sketchfab.com/3d-models/honda-smart-dio-z4-2006-1-ef6060608fe04cacbf6d4c817f494d6c",
-      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-109/ef6060608fe04cacbf6d4c817f494d6c.glb"
+      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-109/ef6060608fe04cacbf6d4c817f494d6c.glb",
+      "Preparado en Blender: assets-src/vehiculos/scooter_dio.py (y su .blend)"
     ],
     "authors": [
       "PhotoCanon (AlexanderChen394)"
     ],
     "license": "CC-BY-4.0",
-    "triangles": 14997,
-    "bytes": 189500
+    "triangles": 14991,
+    "bytes": 184608
   },
   "bus_urbano": {
     "file": "models/vehiculos/bus_urbano.glb",

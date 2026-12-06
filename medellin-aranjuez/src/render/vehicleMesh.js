@@ -1294,7 +1294,7 @@ export class VehicleView {
       return;
     }
     if (!this._fit) {
-      this._fit = { h: new Float32Array(n), base: piv.map((p) => p.position.clone()), init: false, qa: new THREE.Quaternion(), qb: new THREE.Quaternion(), qs: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), up: new THREE.Vector3(0, 1, 0) };
+      this._fit = { h: new Float32Array(n), r: new Float32Array(n), base: piv.map((p) => p.position.clone()), init: false, qa: new THREE.Quaternion(), qb: new THREE.Quaternion(), qs: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), up: new THREE.Vector3(0, 1, 0) };
     }
     const F = this._fit;
     const c = Math.cos(v.heading);
@@ -1310,7 +1310,12 @@ export class VehicleView {
       const wz = v.z - b.x * sn + b.z * c;
       // (+ lo que la sube un poste o árbol tumbado: VehicleView.bumpAt lo pone el juego.)
       const h = surfaceHeight(wx, wz, v.y) + (VehicleView.bumpAt ? VehicleView.bumpAt(wx, wz) : 0);
-      F.h[i] = Math.abs(h - F.h[i]) > 1 ? h : F.h[i] + (h - F.h[i]) * k;
+      // Se suaviza lo que sobresale del piso respecto a la altura del vehículo
+      // (sardinel, tronco tumbado), no la loma: suavizando la altura entera la
+      // rueda iba un cuadro atrás y subiendo se metía en el pavimento (2 cm a 40 km/h).
+      const r = h - v.y;
+      F.r[i] = Math.abs(r - F.r[i]) > 1 ? r : F.r[i] + (r - F.r[i]) * k;
+      F.h[i] = v.y + F.r[i];
       mx += b.x;
       mz += b.z;
       mh += F.h[i];
@@ -1364,9 +1369,13 @@ export class VehicleView {
     g.rotation.set(pitch + wh + bp, v.heading, roll + lean + br);
     // Corrección de las ruedas: C = full⁻¹ · suelo (deshace la suspensión).
     F.qb.copy(g.quaternion).invert().multiply(F.qa);
+    // Cada rueda sobre su propio piso: el plano es un promedio y en un cruce
+    // o junto al sardinel alguna quedaba metida en el pavimento (o en el aire).
     for (let i = 0; i < n; i++) {
       const p = piv[i];
       p.position.copy(F.base[i]).applyQuaternion(F.qb);
+      const res = F.h[i] - (y0 + a * F.base[i].x + bz * F.base[i].z);
+      p.position.y += res > 0.25 ? 0.25 : res < -0.25 ? -0.25 : res;
       p.quaternion.copy(F.qb);
     }
     for (const p of this.frontPivots) p.quaternion.multiply(F.qs.setFromAxisAngle(F.up, -v.steer));
