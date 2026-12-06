@@ -27,6 +27,8 @@ describe('listas del service worker', () => {
       'models/personajes/LICENSE-Rocketbox.md': 'exclude',
       'textures/red_brick/color.webp': 'precache',
       'textures/red_brick/hd/color.webp': 'runtime',
+      'carga/parque.webp': 'runtime',
+      'carga/manifest.json': 'exclude',
       'hdri/kloofendal_48d_partly_cloudy_puresky.hdr': 'precache',
       'hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr': 'runtime',
       'sounds/armas/pistola_1.ogg': 'precache',

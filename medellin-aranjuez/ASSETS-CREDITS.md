@@ -276,6 +276,12 @@ No usan archivos externos: todo se genera al cargar el juego.
 | Nubes, luna y estrellas (ruido fractal precalculado) | `src/render/sky.js` | Hecho para este juego | — | Igual que el juego |
 | Pájaros (palomas, gallinazos, loros) y sus sonidos sintetizados | `src/render/birds.js`, `src/game/birdSounds.js` | Hecho para este juego | — | Igual que el juego |
 
+## Pantalla de carga
+
+| Recurso | Ruta en el proyecto | Fuente | Autor | Licencia |
+|---|---|---|---|---|
+| Seis tomas de la ciudad (Calle 92, Caribe, Parque, Moravia, Mirador) | `public/carga/*.webp` | Capturas del propio juego, sin imágenes de terceros | Hecho para este juego | Igual que el juego |
+
 ## Datos geográficos
 
 El trazado del mapa (orden de los lugares, nombres de calles y carreras) se
