@@ -1823,3 +1823,307 @@ body.menu-open .menu-main-panel .menu-buttons button:not(.hidden) {
     padding: 22px 32px;
   }
 }
+
+/* ---------- Menú y ajustes: letrero de bus de barrio (dic. 2026) ----------
+   El menú se lee como el letrero pintado en el parabrisas de un bus de
+   Aranjuez: letras blancas con sombra roja pintada a mano, las franjas de
+   la carrocería (amarillo, rojo, azul) y la opción elegida sobre una placa
+   amarilla inclinada, como la tablilla de la ruta. Sin mayúsculas sostenidas
+   ni números de lista: el texto va como se diría. */
+:root {
+  --bus-amarillo: #f2c230;
+  --bus-rojo: #c8312b;
+  --bus-azul: #1f5fa8;
+  --tinta: #17140f;
+  --tablero: rgba(23, 20, 15, 0.96);
+}
+.menu-main-panel .logo {
+  margin-bottom: 26px;
+}
+.menu-main-panel .logo-top {
+  font-size: 30px;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--bus-amarillo);
+  transform: skewX(-6deg);
+  transform-origin: left bottom;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+.menu-main-panel .logo-bottom {
+  font-size: clamp(68px, 7vw, 118px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  line-height: 0.86;
+  color: #fbfaf5;
+  transform: skewX(-6deg);
+  transform-origin: left bottom;
+  /* Sombra de rotulista: un solo paso, sin desenfoque. */
+  text-shadow: 0.045em 0.045em 0 var(--bus-rojo), 0.07em 0.07em 0 rgba(0, 0, 0, 0.45);
+}
+.logo-franjas {
+  display: grid;
+  grid-template-columns: 5fr 2fr 1fr;
+  gap: 5px;
+  height: 7px;
+  margin-top: 16px;
+  width: min(100%, 420px);
+  transform: skewX(-24deg);
+  transform-origin: left;
+}
+.logo-franjas i {
+  display: block;
+  background: var(--bus-amarillo);
+}
+.logo-franjas i:nth-child(2) {
+  background: var(--bus-rojo);
+}
+.logo-franjas i:nth-child(3) {
+  background: var(--bus-azul);
+}
+.menu-main-panel .logo-sub {
+  padding-top: 12px;
+  font-family: var(--hud-font);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(251, 250, 245, 0.7);
+}
+.menu-main-panel .logo-sub::before {
+  content: none;
+}
+.menu-buttons.main {
+  gap: 4px;
+}
+.menu-buttons.main button {
+  grid-template-columns: 1fr;
+  padding: 9px 18px 9px 14px;
+  font-family: var(--hud-cond);
+  font-size: 27px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgba(251, 250, 245, 0.82);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+.menu-buttons.main button::before {
+  content: none;
+}
+/* La tablilla amarilla de la ruta, inclinada como el logo. */
+.menu-buttons.main button::after {
+  left: -6px;
+  width: calc(100% + 6px);
+  background: var(--bus-amarillo);
+  border-left: none;
+  border-radius: 2px;
+  transform: skewX(-8deg) scaleX(0);
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.menu-buttons.main button .d {
+  grid-column: 1;
+  font-size: 14px;
+  color: rgba(23, 20, 15, 0.78);
+}
+.menu-buttons.main button:hover,
+.menu-buttons.main button:focus {
+  color: var(--tinta);
+  text-shadow: none;
+}
+.menu-buttons.main button:hover::after,
+.menu-buttons.main button:focus::after {
+  transform: skewX(-8deg) scaleX(1);
+}
+.menu-buttons.main button:focus-visible {
+  outline: 2px solid #fbfaf5;
+  outline-offset: 3px;
+}
+.cap-kicker {
+  font-family: var(--hud-font);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bus-amarillo);
+  text-shadow: var(--shadow);
+}
+#menu-cap-title {
+  font-size: 32px;
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.menu-footer {
+  font-family: var(--hud-font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(251, 250, 245, 0.6);
+}
+
+/* Paneles: tablero oscuro con las franjas del bus arriba. */
+#pause .menu-panel,
+#settings .menu-panel,
+#controls .menu-panel,
+#credits .menu-panel,
+#shop .menu-panel {
+  background:
+    linear-gradient(90deg, var(--bus-amarillo) 0 62%, var(--bus-rojo) 62% 87%, var(--bus-azul) 87%) top / 100% 6px no-repeat,
+    var(--tablero);
+  border: 1px solid rgba(251, 250, 245, 0.08);
+  border-top: none;
+  border-radius: 2px;
+  padding-top: 34px;
+}
+.menu-panel h1 {
+  font-size: 46px;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: -0.005em;
+  color: #fbfaf5;
+  transform: skewX(-6deg);
+  transform-origin: left bottom;
+  text-shadow: 0.05em 0.05em 0 var(--bus-rojo);
+}
+.panel-kicker {
+  font-family: var(--hud-font);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bus-amarillo);
+}
+.menu-panel .menu-buttons button {
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+  border-left: none;
+  border-radius: 2px;
+}
+.menu-panel .menu-buttons button:hover,
+.menu-panel .menu-buttons button:focus {
+  padding-left: 18px;
+  background: var(--bus-amarillo);
+  color: var(--tinta);
+}
+.menu-panel .menu-buttons:not(.main) button:focus-visible {
+  outline: 2px solid #fbfaf5;
+  outline-offset: 2px;
+}
+
+/* Configuración por grupos, en dos columnas donde cabe. */
+#settings .menu-panel {
+  width: min(900px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.set-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 6px 40px;
+}
+#settings fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+#settings legend {
+  padding: 0;
+  margin: 14px 0 2px;
+  font-family: var(--hud-cond);
+  font-size: 21px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--bus-amarillo);
+}
+#settings label {
+  margin: 10px 0;
+  font-size: 16px;
+  color: rgba(251, 250, 245, 0.9);
+}
+#settings select,
+#settings input[type='range'] {
+  width: 170px;
+  flex-shrink: 0;
+  accent-color: var(--bus-amarillo);
+}
+#settings select {
+  border-radius: 2px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--bus-amarillo) 50%) right 14px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--bus-amarillo) 50%) right 9px center / 6px 6px no-repeat,
+    rgba(251, 250, 245, 0.07);
+}
+#settings select option {
+  background: var(--tinta);
+}
+#settings input[type='checkbox'] {
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+#settings input[type='checkbox']:checked {
+  background: var(--bus-amarillo);
+  border-color: var(--bus-amarillo);
+}
+#settings .val {
+  color: var(--bus-amarillo);
+}
+#settings .note {
+  margin: 4px 0 0;
+  background: none;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.menu-open .menu-main-panel .logo,
+  body.menu-open .menu-main-panel .menu-buttons button:not(.hidden),
+  #pause .menu-panel,
+  #settings .menu-panel,
+  #controls .menu-panel,
+  #credits .menu-panel,
+  #shop .menu-panel {
+    animation: none;
+  }
+  .menu-buttons.main button::after {
+    transition: none;
+  }
+}
+/* Que quepan las seis opciones sin barra: la tablilla inclinada no desborda
+   de lado y todo se ajusta a la altura de la ventana. */
+.overlay .menu-main-panel {
+  overflow-x: hidden;
+  padding: 6px 14px;
+  margin-left: calc(6vw - 14px);
+}
+.menu-main-panel .logo {
+  margin-bottom: min(26px, 2.6vh);
+}
+.menu-main-panel .logo-bottom {
+  font-size: clamp(56px, min(7vw, 13vh), 118px);
+}
+.menu-main-panel .logo-top {
+  font-size: clamp(22px, 4vh, 30px);
+}
+.menu-buttons.main button {
+  font-size: clamp(20px, 3.7vh, 27px);
+  padding: 0.24em 18px 0.24em 12px;
+}
+.menu-buttons.main button::after {
+  left: 0;
+  width: 100%;
+}
+#settings label.check {
+  gap: 0;
+}
+/* Celular acostado: sin el subtítulo, para que la última opción no pise el pie. */
+@media (max-height: 480px) {
+  .menu-main-panel .logo-sub {
+    display: none;
+  }
+  .logo-franjas {
+    margin-top: 10px;
+    height: 5px;
+  }
+  .overlay .menu-main-panel {
+    max-height: calc(100vh - 11vh * 0.55 - 44px);
+    margin-bottom: 30px;
+  }
+}

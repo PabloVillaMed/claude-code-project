@@ -111,9 +111,10 @@
       <div class="menu-bg"></div>
       <div class="menu-panel menu-main-panel">
         <div class="logo">
-          <div class="logo-top">MEDELLÍN</div>
-          <div class="logo-bottom">ARANJUEZ</div>
-          <div class="logo-sub">Comuna 4 · Mundo abierto</div>
+          <div class="logo-top">Medellín</div>
+          <div class="logo-bottom">Aranjuez</div>
+          <div class="logo-franjas" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="logo-sub">Comuna 4, de Moravia al Parque</div>
         </div>
         <div id="menu-main" class="menu-buttons main">
           <button data-action="continue" class="hidden"><span class="t">Continuar partida</span><span class="d" id="continue-desc">Retoma donde la dejaste</span></button>
@@ -124,7 +125,7 @@
           <button data-action="quit"><span class="t">Salir</span><span class="d">Cerrar el juego</span></button>
         </div>
       </div>
-      <div class="menu-caption"><div class="cap-kicker">Estás viendo</div><div id="menu-cap-title">Parque de Aranjuez</div><div id="menu-cap-sub"></div></div>
+      <div class="menu-caption"><div class="cap-kicker">Ahora pasando por</div><div id="menu-cap-title">Parque de Aranjuez</div><div id="menu-cap-sub"></div></div>
       <div class="menu-footer"><span id="menu-version"></span><span class="menu-keys"><kbd>↑</kbd><kbd>↓</kbd> Elegir <kbd>Enter</kbd> Aceptar <kbd>Esc</kbd> Volver</span></div>
     </div>
 
@@ -194,6 +195,8 @@
     <div id="settings" class="overlay hidden">
       <div class="menu-panel">
         <div class="panel-kicker">Ajustes</div><h1>Configuración</h1>
+        <div class="set-grupos">
+        <fieldset><legend>Imagen</legend>
         <label>Calidad gráfica
           <select id="set-quality">
             <option value="baja">Baja</option>
@@ -202,11 +205,19 @@
             <option value="ultra">Ultra</option>
           </select>
         </label>
-        <label>Sensibilidad del ratón <input id="set-sens" type="range" min="0.2" max="3" step="0.1" /></label>
-        <label>Volumen <input id="set-vol" type="range" min="0" max="1" step="0.05" /></label>
-        <label>Volumen de la música (radio) <input id="set-music" type="range" min="0" max="1" step="0.05" /></label>
-        <label>Campo de visión <input id="set-fov" type="range" min="55" max="90" step="1" /></label>
         <label>Brillo <span id="set-bright-val" class="val"></span> <input id="set-bright" type="range" min="0.5" max="1.8" step="0.05" /></label>
+        <label class="check"><input id="set-dynres" type="checkbox" /> Resolución dinámica (baja la resolución si no alcanza 60 FPS)</label>
+        <label class="check"><input id="set-fps" type="checkbox" /> Mostrar FPS</label>
+        <p class="note">La calidad se aplica al reiniciar la partida.</p>
+        </fieldset>
+        <fieldset><legend>Sonido</legend>
+        <label>Volumen <input id="set-vol" type="range" min="0" max="1" step="0.05" /></label>
+        <label>Música de la radio <input id="set-music" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="check"><input id="set-subs" type="checkbox" /> Subtítulos de lo que se dice en la calle</label>
+        </fieldset>
+        <fieldset><legend>Cámara</legend>
+        <label>Campo de visión <input id="set-fov" type="range" min="55" max="90" step="1" /></label>
+        <label>Suavizado <span id="set-smooth-val" class="val"></span> <input id="set-smooth" type="range" min="0" max="1" step="0.05" /></label>
         <label>Vista inicial en vehículo
           <select id="set-vehview">
             <option value="cerca">Cerca</option>
@@ -214,14 +225,14 @@
             <option value="capo">Capó (en moto, sobre el hombro)</option>
           </select>
         </label>
-        <label>Suavizado de la cámara <span id="set-smooth-val" class="val"></span> <input id="set-smooth" type="range" min="0" max="1" step="0.05" /></label>
-        <label class="check"><input id="set-fp" type="checkbox" /> Primera persona a pie (se elige con <kbd>V</kbd>)</label>
-        <label class="check"><input id="set-full" type="checkbox" /> Pantalla completa <span class="hint">(F11)</span></label>
+        <label class="check"><input id="set-fp" type="checkbox" /> Primera persona a pie (también con <kbd>V</kbd>)</label>
+        </fieldset>
+        <fieldset><legend>Controles y pantalla</legend>
+        <label>Sensibilidad del ratón <input id="set-sens" type="range" min="0.2" max="3" step="0.1" /></label>
         <label class="check"><input id="set-invert" type="checkbox" /> Invertir eje Y</label>
-        <label class="check"><input id="set-subs" type="checkbox" /> Subtítulos (diálogos de la calle)</label>
-        <label class="check"><input id="set-fps" type="checkbox" /> Mostrar FPS</label>
-        <label class="check"><input id="set-dynres" type="checkbox" /> Resolución dinámica (baja la resolución si no alcanza 60 FPS)</label>
-        <p class="note">La calidad se aplica al reiniciar la partida.</p>
+        <label class="check"><input id="set-full" type="checkbox" /> Pantalla completa <span class="hint">(F11)</span></label>
+        </fieldset>
+        </div>
         <div class="menu-buttons"><button data-action="back">Volver</button></div>
       </div>
     </div>
