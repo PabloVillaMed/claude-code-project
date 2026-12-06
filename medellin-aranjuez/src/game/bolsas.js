@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { forwardX, forwardZ } from '../sim/math.js';
 import { instanceMatrix, setInstanceMatrix } from '../render/props.js';
-import { GRID, terrainHeight } from '../sim/terrain.js';
+import { GRID, groundHeight, terrainHeight } from '../sim/terrain.js';
 
 // ------------------------------------------------------------------ ajustes
 export const BOLSA = {
@@ -27,6 +27,12 @@ export const BOLSA = {
   /** Empujada: fracción de la velocidad del que la toca que se lleva, y frenado contra el piso (m/s²). */
   empuje: 0.75,
   freno: 3.2,
+  /** En una loma rueda cuesta abajo: fracción de la gravedad a lo largo de la pendiente (el freno, que en la loma es menor, la sostiene si es poca). */
+  cuesta: 1,
+  /** Rodando sola cuesta abajo no pasa de esto (m/s). */
+  velMax: 3,
+  /** Escalón (m) que alcanza a subir rodando (un sardinel lo frena); de ahí para abajo, cae. */
+  escalon: 0.08,
   /** Giro (rad/s por m/s) y ladeo máximo (rad) al rodar. */
   giroPorVel: 1.6,
   ladeoMax: 0.5,
@@ -87,7 +93,8 @@ export class Bolsas {
     for (const p of game.city?.props ?? []) {
       if (p.type !== 'trashbag') continue;
       const h = refs?.get(p) ?? null;
-      const b = { p, h, m0: null, x: p.x, z: p.z, x0: p.x, z0: p.z, y: p.y ?? terrainHeight(p.x, p.z) + GRID.curb, r: BOLSA.radio * (p.s ?? 1), estado: ENTERA, tiros: 0, vx: 0, vz: 0, rot: 0, giro: 0, ladeo: 0, alto: 1, ancho: 1, quieta: true, t: 0, tocada: false };
+      const y = p.y ?? terrainHeight(p.x, p.z) + GRID.curb;
+      const b = { p, h, m0: null, x: p.x, z: p.z, x0: p.x, z0: p.z, y, y0: y, vy: 0, suelta: p.y === undefined, r: BOLSA.radio * (p.s ?? 1), estado: ENTERA, tiros: 0, vx: 0, vz: 0, rot: 0, giro: 0, ladeo: 0, alto: 1, ancho: 1, quieta: true, t: 0, tocada: false };
       this.lista.push(b);
       const k = this._key(p.x, p.z);
       if (!this.grid.has(k)) this.grid.set(k, []);
@@ -135,7 +142,7 @@ export class Bolsas {
     _r.makeRotationAxis(_ax, b.ladeo).multiply(_t.makeRotationY(b.rot));
     _s.makeScale(b.ancho, b.alto, b.ancho);
     _m.multiplyMatrices(_s, _r).multiply(_l);
-    _m.setPosition(tx + (b.x - b.x0), ty, tz + (b.z - b.z0));
+    _m.setPosition(tx + (b.x - b.x0), ty + (b.y - b.y0), tz + (b.z - b.z0));
     _m.toArray(_arr);
     setInstanceMatrix(b.h, _arr);
   }
@@ -298,21 +305,66 @@ export class Bolsas {
     }
     // 3) Las que se mueven: frenan contra el piso, ruedan y se asientan.
     for (const b of this.moviendo) {
-      const v = Math.hypot(b.vx, b.vz);
-      if (v > 1e-3) {
-        const nv = Math.max(0, v - BOLSA.freno * dt);
-        b.vx *= nv / v;
-        b.vz *= nv / v;
+      // Pendiente del piso bajo la bolsa (la del suelo de verdad: andén, calzada, escalas).
+      let gx = 0;
+      let gz = 0;
+      if (b.suelta) {
+        const e = 0.35;
+        gx = (groundHeight(b.x + e, b.z, b.y + 0.3) - groundHeight(b.x - e, b.z, b.y + 0.3)) / (2 * e);
+        gz = (groundHeight(b.x, b.z + e, b.y + 0.3) - groundHeight(b.x, b.z - e, b.y + 0.3)) / (2 * e);
+        // (Un sardinel no es una loma.)
+        if (Math.abs(gx) > 0.6) gx = 0;
+        if (Math.abs(gz) > 0.6) gz = 0;
       }
-      b.x += b.vx * dt;
-      b.z += b.vz * dt;
+      const enElAire = b.suelta && b.y > groundHeight(b.x, b.z, b.y + 0.3) + 0.02;
+      // En la loma rueda más fácil (el freno es contra el piso plano).
+      const pend = Math.hypot(gx, gz);
+      const freno = BOLSA.freno / (1 + 4 * pend);
+      if (!enElAire) {
+        // Cuesta abajo empuja; el freno contra el piso la para.
+        const k = b.estado === REVENTADA ? 0 : 9.8 * BOLSA.cuesta;
+        b.vx -= gx * k * dt;
+        b.vz -= gz * k * dt;
+        const v = Math.hypot(b.vx, b.vz);
+        if (v > 1e-3) {
+          const nv = Math.min(BOLSA.velMax, Math.max(0, v - freno * dt));
+          b.vx *= nv / v;
+          b.vz *= nv / v;
+        }
+      }
+      const v = Math.hypot(b.vx, b.vz);
+      const nx = b.x + b.vx * dt;
+      const nz = b.z + b.vz * dt;
+      if (b.suelta) {
+        const g = groundHeight(nx, nz, b.y + 0.3);
+        if (g > b.y + BOLSA.escalon) {
+          // Contra un sardinel o una escala: rebota un poco y no se sube.
+          b.vx *= -0.25;
+          b.vz *= -0.25;
+        } else {
+          b.x = nx;
+          b.z = nz;
+          if (g >= b.y - 0.06 && b.vy === 0) {
+            // Sigue el piso (también loma abajo); solo de un escalón cae.
+            b.y = g;
+          } else {
+            // Se baja del andén (o del escalón): cae hasta el piso.
+            b.vy -= 9.8 * dt;
+            b.y = Math.max(g, b.y + b.vy * dt);
+            if (b.y === g) b.vy = 0;
+          }
+        }
+      } else {
+        b.x = nx;
+        b.z = nz;
+      }
       if (b.estado !== REVENTADA) {
         b.rot += b.giro * dt;
         b.giro *= Math.exp(-2.5 * dt);
         b.ladeo += (Math.min(BOLSA.ladeoMax, v * 0.18) - b.ladeo) * Math.min(1, 6 * dt);
       }
       this._pose(b);
-      if (v < 0.03 && Math.abs(b.giro) < 0.05 && b.ladeo < 0.02) {
+      if (v < 0.03 && Math.abs(b.giro) < 0.05 && b.ladeo < 0.02 && !enElAire && (b.estado === REVENTADA || pend * 9.8 * BOLSA.cuesta < freno * 0.9)) {
         b.vx = 0;
         b.vz = 0;
         b.quieta = true;
@@ -335,6 +387,8 @@ export class Bolsas {
   reponer(b) {
     b.x = b.x0;
     b.z = b.z0;
+    b.y = b.y0;
+    b.vy = 0;
     b.vx = b.vz = b.giro = b.rot = b.ladeo = 0;
     b.alto = b.ancho = 1;
     b.estado = ENTERA;
