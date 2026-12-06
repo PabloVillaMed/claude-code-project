@@ -142,25 +142,25 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // semilla 4 y 21 en la 7; cambian la utilería y la colisión, lo demás no.
 const EXPECTED = {
   4: {
-    all: '666b920bb4b60926',
-    counts: [16570, 20494, 258],
+    all: '820af5d523b6361b',
+    counts: [16570, 20500, 258],
     buildings: '4f2868ee50f2efe1',
-    props: '74c018342d7faf89',
+    props: 'e779a58d74acd96f',
     parkedVehicles: 'fc5a2dc1d635d9b9',
     blocks: '7dd0c5000e3e857b',
     pois: '9128ba9dab3b48ab',
-    collision: '41cd68100ffe5cfe',
+    collision: '74cd7f6178dcf914',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'd43c9bf2bca0e1fb',
-    counts: [16563, 20944, 259],
+    all: '983e4175ad542f51',
+    counts: [16563, 20950, 259],
     buildings: 'e0405fb6a676d23f',
-    props: '31e8dbc3177d8cc5',
+    props: '4a69f5e40c6fea28',
     parkedVehicles: '0a9b0656607ff43c',
     blocks: '7dd0c5000e3e857b',
     pois: '8fe2228e1e02b2da',
-    collision: 'decd27c98dee91c1',
+    collision: '7fa3b8b042a67ee5',
     metro: '8ef5eeef08119bb0',
   },
 };
