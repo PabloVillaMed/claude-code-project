@@ -146,27 +146,32 @@ const PARTS = ['buildings', 'props', 'parkedVehicles', 'blocks', 'pois', 'collis
 // propio azar: las casas, la utilería y las motos de antes son las mismas
 // (salvo las del borde viejo que quedaban sobre una calzada nueva). Cambian
 // todas las listas (crecen) y la colisión; lugares y metro siguen iguales.
+// Franja sur (6 dic): el mapa llega hasta la estación Manrique. Igual que la
+// oriental: crecen edificios, utilería y motos, cambian manzanas (las del
+// borde que toman su forma real) y colisión; lugares y metro siguen iguales.
+// Las casas viejas que quedaban sobre el andén de una manzana que tomó su
+// forma real se tumban (17 en la semilla 4, contando las de la franja oriental).
 const EXPECTED = {
   4: {
-    all: '025e851796364a3c',
-    counts: [17888, 22169, 274],
-    buildings: 'aa2701b7de3b76e1',
-    props: '11040c302d0d23a3',
-    parkedVehicles: '608e37e0fa145a6e',
-    blocks: '531645f23137fb41',
+    all: '7973bdeee01c1b82',
+    counts: [20405, 26128, 316],
+    buildings: '04b39ca1fb91ed8d',
+    props: '4fb04970ae307630',
+    parkedVehicles: '20d4ee478c9b0f02',
+    blocks: '0253e50735103cd2',
     pois: '9128ba9dab3b48ab',
-    collision: '74ba57951fdf2708',
+    collision: '0afbc18b32c7194d',
     metro: '8ef5eeef08119bb0',
   },
   7: {
-    all: 'c0fbdf3d4bc43c8e',
-    counts: [17859, 22688, 281],
-    buildings: 'c913a715ef88006e',
-    props: '19d2dbace6b61dc8',
-    parkedVehicles: '22e87b4696abd6ee',
-    blocks: '531645f23137fb41',
+    all: '6afadbc577a2d68b',
+    counts: [20394, 26659, 323],
+    buildings: 'ded25c62fa540abd',
+    props: '90742a1e99ca5219',
+    parkedVehicles: '8e9b7d531c47bcd5',
+    blocks: '0253e50735103cd2',
     pois: '8fe2228e1e02b2da',
-    collision: '0bf4c5f023cd46aa',
+    collision: 'f36fd6f1ec869261',
     metro: '8ef5eeef08119bb0',
   },
 };

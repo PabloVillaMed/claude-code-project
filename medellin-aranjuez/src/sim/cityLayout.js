@@ -11,7 +11,7 @@ import ZONAS_CATASTRO from '../data/levantamiento/zonas.json';
 import { PREDIOS, ZONAS as LEVANTAMIENTO_ZONAS, atributosPredio } from './levantamiento.js';
 import { colocarPublicidad } from './publicidad.js';
 import { placeManzanaSanNicolas } from './manzanaSanNicolas.js';
-import { FRANJA, MAPA, GRID, MAP_MAX_X, MAP_MAX_Z, MAP_MIN_X, MAP_MIN_Z, addWalkable, calzadaNueva, clearWalkables, insideMap, mapaViejo, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
+import { FRANJAS, MAPA, GRID, NIVEL_COMPLETO, addWalkable, bordesNivel, calzadaNueva, clearWalkables, insideMap, nivelMapa, onRoad as onRoadCheck, roadAt, terrainHeight, viaductoCaminable } from './terrain.js';
 import { esDelViaducto } from './viaducto.js';
 import { BANCA, CASETA, bancasParque } from './bancasParque.js';
 import { addViaducto, quitarDelCauce } from './viaductoLayout.js';
@@ -35,7 +35,7 @@ import {
   polyPerimeter,
 } from './geom2d.js';
 import { LOCALES, facadeLayout } from './facades.js';
-import { accesoCabe, seatBuildings, walkLevel } from './buildingBases.js';
+import { accesoCabe, reasentar, seatBuildings, walkLevel } from './buildingBases.js';
 import { ordenarAlumbrado, tipoDeVia } from './alumbrado.js';
 import { COMERCIO, INTERIORES_ACTIVOS, MENUS_COMERCIO, PLANES, PLANES_LOCAL, TEMA_POR_TIPO, ampliarLocal, aplicarHuella, armarInterior, armarLocal, caminableInteriores, colisionesInterior, planComercio } from './interiors.js';
 
@@ -74,14 +74,14 @@ export function isMoraviaPoint(x, z) {
 const RESERVED_KINDS = new Set(['parque', 'cancha', 'iglesia', 'colegio', 'salud', 'museo', 'verde', 'cementerio']);
 
 export function generateCity(seed = 4) {
-  // Primero la ciudad de siempre, con el mapa como era antes de la franja
-  // oriental (sim/terrain.js: mapaViejo): mismo azar, mismas casas y utilería.
-  // La franja se agrega después, con su propio azar (agregarFranja).
-  mapaViejo(true);
+  // Primero la ciudad de siempre, con el mapa como era antes de las franjas
+  // (sim/terrain.js: nivelMapa): mismo azar, mismas casas y utilería. Cada
+  // franja se agrega después, en orden y con su propio azar (agregarFranja).
+  nivelMapa(0);
   try {
     return generar(seed);
   } finally {
-    mapaViejo(false);
+    nivelMapa(NIVEL_COMPLETO);
   }
 }
 
@@ -89,7 +89,7 @@ function generar(seed) {
   const rng = makeRng(seed);
   const city = {
     seed,
-    bounds: { minX: MAP_MIN_X, maxX: FRANJA?.borde ?? MAP_MAX_X, minZ: MAP_MIN_Z, maxZ: MAP_MAX_Z },
+    bounds: bordesNivel(0),
     nodes: [],
     edges: [],
     paths: [],
@@ -190,9 +190,12 @@ function generar(seed) {
   city.buildings = todos.slice(0, todos.length - (catastro.length ? todos.filter((b) => b.cbml).length : 0));
   addStreetLife(city, makeRng(seed + 777));
   city.buildings = todos;
-  // La franja oriental (Carrera 45 hacia Berlín): con el mapa completo y su propio azar.
-  mapaViejo(false);
-  agregarFranja(city, seed);
+  // Las franjas (la Carrera 45 hacia Berlín, Manrique): cada una con el mapa
+  // de su nivel y su propio azar.
+  for (let k = 0; k < FRANJAS.length; k++) {
+    nivelMapa(k + 1);
+    agregarFranja(city, seed, k);
+  }
   // Lo sólido del puente de la Madre Laura (sim/viaductoLayout.js), al final:
   // no cambia el azar de la utilería; quita los carros que quedaban debajo de la rampa.
   addViaducto(city);
@@ -215,28 +218,41 @@ function generar(seed) {
   return city;
 }
 
-// ------------------------------------------------------------------ franja oriental
+// ------------------------------------------------------------------ franjas
+/** Casa de la que es cada silla, canasta o matera de addStreetLife (para quitarla si la casa se tumba). */
+const CASA_DE = new WeakMap();
+
+/** Anota la casa `b` de la utilería `p` (si se puso). */
+const casaDe = (p, b) => (p && CASA_DE.set(p, b), p);
+
+/** Cuánto pasa (m) el punto (x, z) del borde de antes de la franja `F` hacia ella. */
+const afueraDe = (F, x, z) => (F.lado === 'sur' ? z : x) - F.borde;
+
 /**
- * La franja oriental del mapa (scripts/mapa/extender.mjs: la Carrera 45 con el
- * carril del Metroplús hasta Berlín y Las Esmeraldas). Sus vías, manzanas,
- * zonas, edificios y utilería van al final de cada lista y con su propio
- * azar: la ciudad de siempre (generada antes con el mapa viejo) no cambia.
+ * La franja `k` del mapa (scripts/mapa/extender.mjs: la Carrera 45 con el
+ * carril del Metroplús hasta Berlín y Las Esmeraldas; al sur, Manrique). Sus
+ * vías, manzanas, zonas, edificios y utilería van al final de cada lista y
+ * con su propio azar: lo de antes (generado con el mapa de su nivel) no cambia.
  */
-function agregarFranja(city, seed) {
-  if (!FRANJA || MAPA.edges.length === FRANJA.vias) return;
-  city.bounds.maxX = MAP_MAX_X;
+function agregarFranja(city, seed, k) {
+  const F = FRANJAS[k];
+  const afuera = (x, z) => afueraDe(F, x, z);
+  if (MAPA.edges.length === F.vias) return;
+  // (Azar de cada franja: el de la primera es el de siempre.)
+  const azar = (base) => seed + base + 7919 * k;
+  city.bounds = bordesNivel(k + 1);
   // Vías: los nodos y tramos nuevos, unidos a la red de antes.
   for (let id = city.nodes.length; id < MAPA.nodes.length; id++) city.nodes.push({ id, x: MAPA.nodes[id].x, z: MAPA.nodes[id].z, links: [], active: false });
   const e0 = city.edges.length;
-  for (const e of MAPA.edges.slice(FRANJA.vias)) agregarVia(city, e);
+  for (const e of MAPA.edges.slice(F.vias)) agregarVia(city, e);
   marcarRedActiva(city);
   city.junctionGrid = null;
   CARRILES.delete(city);
   const edges = city.edges.slice(e0);
-  const nodes = city.nodes.slice(FRANJA.nodos);
+  const nodes = city.nodes.slice(F.nodos);
   // Las manzanas del borde viejo, cerradas a la fuerza por el recorte, toman su forma real.
   const cambiadas = [];
-  for (const r of FRANJA.reemplazos ?? []) {
+  for (const r of F.reemplazos ?? []) {
     const block = city.blocks.find((b) => b.src === r.id);
     if (!block) continue;
     cambiadas.push({ block, lotes: block.lots });
@@ -244,97 +260,169 @@ function agregarFranja(city, seed) {
     block.ring = block.rings[0] ?? null;
     if (!block.ring || !block.lots.length) block.type = 'separador';
   }
-  despejarCalzadasNuevas(city, cambiadas);
-  // Los huecos de los cuartos de los locales (b.cutRoom: índice del lote) apuntan al lote nuevo que los contiene.
+  // Los lotes de las manzanas nuevas (lo que el recorte viejo dejaba de andén falso cae ahí).
+  const lotesNuevos = MAPA.blocks
+    .slice(F.manzanas)
+    .filter((b) => insideMap(b.c[0], b.c[1], 50))
+    .map((b) => ({ block: { ...polyBounds(b.curb), lots: b.lot.filter((l) => Math.abs(polyArea(l)) > 20) }, lotes: [] }));
+  despejarCalzadasNuevas(city, cambiadas, lotesNuevos, afuera);
+  // Los locales de esas manzanas se vuelven a asentar: el hueco del cuarto
+  // (b.cutRoom: índice del lote) se busca en los lotes nuevos y, si ya no
+  // cabe en ninguno, el piso sube (buildingBases.js reasentar).
   if (cambiadas.length) {
-    const porId = new Map(cambiadas.map((c) => [c.block.id, c.block]));
-    for (const b of city.buildings) {
-      const block = porId.get(b.block);
-      if (!block || b.cutRoom === undefined) continue;
-      const k = block.lots.findIndex((l) => pointInPoly(b.frame.x, b.frame.z, l));
-      if (k >= 0) b.cutRoom = k;
-      else delete b.cutRoom;
-    }
+    const porId = new Set(cambiadas.map((c) => c.block.id));
+    const otra = [];
+    city.buildings.forEach((b, i) => {
+      if (porId.has(b.block) && !b.gone && (b.cutRoom !== undefined || b.local?.access)) otra.push(i);
+    });
+    reasentar(city, otra);
   }
   // Manzanas, zonas y senderos.
   const b0 = city.blocks.length;
   const a0 = city.areas.length;
-  buildBlocks(city, FRANJA);
+  buildBlocks(city, F);
   const blocks = city.blocks.slice(b0);
   const areas = city.areas.slice(a0);
   city.foot = MAPA.foot.map((f) => ({ kind: f.k, width: f.w, name: f.n ?? '', pts: f.pts }));
   // Edificios reales, zonas especiales, casas donde no hay huellas y utilería.
-  const ctx = { city, rng: makeRng(seed + 1145), excl: exclusions(city), station: city.metro?.geo?.footprints ?? [] };
+  const ctx = { city, rng: makeRng(azar(1145)), excl: exclusions(city), station: city.metro?.geo?.footprints ?? [] };
   const n0 = city.buildings.length;
   const p0 = city.props.length;
-  placeRealBuildings(ctx, MAPA.buildings.slice(FRANJA.edificios));
+  placeRealBuildings(ctx, MAPA.buildings.slice(F.edificios));
   zonasEspeciales(ctx, areas, blocks);
   for (const block of blocks) if (block.type === 'residencial') fillBlock(ctx, block);
   // Lo que se monta en una casa de antes (huellas que el recorte viejo partía
   // distinto, casas del pedazo que la manzana vieja perdió): se deja la de antes.
-  const viejas = city.buildings.slice(0, n0).filter((b) => !b.gone && b.frame.x > FRANJA.borde - 120);
-  const repetidas = new Set(city.buildings.slice(n0).filter((b) => viejas.some((v) => framesOverlap(b.frame, v.frame, -0.3))));
+  const viejas = city.buildings.slice(0, n0).filter((b) => !b.gone && afuera(b.frame.x, b.frame.z) > -120);
+  // (Y las inventadas de una manzana nueva que se mete en el mapa de antes: ese pedazo ya estaba.)
+  const repetidas = new Set(city.buildings.slice(n0).filter((b) => (!b.osm && afuera(b.frame.x, b.frame.z) < -5) || viejas.some((v) => framesOverlap(b.frame, v.frame, -0.3))));
   if (repetidas.size) city.buildings = city.buildings.filter((b) => !repetidas.has(b));
+  // La utilería de antes que quedó dentro de una casa nueva (el andén falso del borde viejo).
+  quitarTapados(city, city.buildings.slice(n0), p0, afuera);
   for (const block of blocks) addSidewalkProps(ctx, block);
   addGreenery(ctx, { blocks, quebradas: false });
   addPowerLines(ctx, edges);
-  // Estaciones del Metroplús de la franja (Berlín).
+  // Estaciones del Metroplús de la franja (Berlín, Manrique).
   placeEstaciones(city, ESTACIONES.filter((e) => e.mediana));
-  const nuevos = city.buildings.slice(n0);
-  for (const b of nuevos) b.franja = true;
+  for (const b of city.buildings.slice(n0)) b.franja = true;
   seatBuildings(city, n0);
-  for (const b of city.buildings.slice(n0)) {
+  // (Después de seatBuildings: las casas que parte también reciben vida de calle.)
+  const nuevos = city.buildings.slice(n0);
+  for (const b of nuevos) {
     if (b.collide === false || b.gone) continue;
     const f = b.frame;
     city.collision.add({ obb: obbFromAxis(f.x, f.z, f.ux, f.uz, f.hu, f.hv), minY: b.baseY, maxY: b.topY + (b.tower ? 6 : 0), kind: 'building' });
   }
+  quitarNuevosAdentro(city, p0, afuera);
   for (const p of city.props.slice(p0)) addPropCollider(city, p);
-  const solo = { buildings: nuevos, blocks, edges, nodes, stops: MAPA.stops.slice(FRANJA.paraderos), signals: MAPA.signals.slice(FRANJA.semaforos), spots: areas };
-  addStreetLife(city, makeRng(seed + 778), solo);
+  const m0 = city.parkedVehicles.length;
+  const p1 = city.props.length;
+  const solo = { buildings: nuevos, blocks, edges, nodes, stops: MAPA.stops.slice(F.paraderos), signals: MAPA.signals.slice(F.semaforos), spots: areas };
+  addStreetLife(city, makeRng(azar(778)), solo);
+  quitarNuevosAdentro(city, p1, afuera, m0);
+  // La vida de calle tampoco va dentro de una estación del separador.
+  despejarEstaciones(city);
 }
 
 /**
- * Lo de la primera pasada que quedó sobre una calzada de la franja (casas,
- * postes, árboles y motos al pie del borde viejo, donde antes no había vía):
- * las casas se tumban (`gone`, como las que quita un local) y lo demás se quita.
+ * Lo que la franja puso (utilería desde `p0`, motos desde `m0`) dentro del
+ * mapa de antes, en una manzana nueva que se mete en él: ese pedazo ya estaba.
  */
-function despejarCalzadasNuevas(city, cambiadas) {
-  const desde = FRANJA.borde - 80;
-  const pisa = (pts) => pts.some(([x, z]) => calzadaNueva(x, z));
-  // Lo que estaba en el andén del borde recortado y ahora cae dentro de un lote de la manzana real.
-  const enLoteNuevo = (x, z) => cambiadas.some(({ block, lotes }) => x >= block.minX && x <= block.maxX && z >= block.minZ && z <= block.maxZ && block.lots.some((l) => pointInPoly(x, z, l)) && !lotes.some((l) => pointInPoly(x, z, l)));
+function quitarNuevosAdentro(city, p0, afuera, m0 = city.parkedVehicles.length) {
+  const adentro = new Set(city.props.slice(p0).filter((p) => p.x !== undefined && p.type !== 'cable' && p.type !== 'estacionMetroplus' && afuera(p.x, p.z) < -5));
+  if (adentro.size) {
+    const sobran = new Set();
+    for (const p of adentro) if (p.collider) for (const c of cajaDe(city, p.type, p.x, p.z)) sobran.add(c);
+    city.props = city.props.filter((p) => !adentro.has(p) && !(p.type === 'cable' && (adentro.has(p.a) || adentro.has(p.b))));
+    city.collision.purge(sobran);
+  }
+  city.parkedVehicles = city.parkedVehicles.filter((v, i) => i < m0 || afuera(v.x, v.z) >= -5);
+}
+
+/**
+ * Utilería de antes de la franja (desde el índice 0 hasta `p0`) que quedó
+ * dentro de una de las casas `casas`: se quita (y su caja de choque).
+ */
+function quitarTapados(city, casas, p0, afuera) {
+  const dentro = (x, z) =>
+    casas.some((b) => {
+      if (b.gone) return false;
+      const f = b.frame;
+      const dx = x - f.x;
+      const dz = z - f.z;
+      return Math.abs(dx * f.ux + dz * f.uz) < f.hu && Math.abs(dz * f.ux - dx * f.uz) < f.hv;
+    });
+  const tapados = new Set(city.props.slice(0, p0).filter((p) => p.x !== undefined && p.y === undefined && !p.onRoad && p.type !== 'steps' && p.type !== 'cable' && afuera(p.x, p.z) > -80 && dentro(p.x, p.z)));
+  if (!tapados.size) return;
   const sobran = new Set();
-  const cajaDe = (kind, x, z) => city.collision.query(x - 0.01, z - 0.01, x + 0.01, z + 0.01).filter((c) => c.kind === kind && Math.abs((c.minX + c.maxX) / 2 - x) < 0.01 && Math.abs((c.minZ + c.maxZ) / 2 - z) < 0.01);
+  for (const p of tapados) if (p.collider) for (const c of cajaDe(city, p.type, p.x, p.z)) sobran.add(c);
+  city.props = city.props.filter((p) => !tapados.has(p) && !(p.type === 'cable' && (tapados.has(p.a) || tapados.has(p.b))));
+  city.collision.purge(sobran);
+}
+
+/** Cajas de choque de tipo `kind` centradas en (x, z). */
+const cajaDe = (city, kind, x, z) => city.collision.query(x - 0.01, z - 0.01, x + 0.01, z + 0.01).filter((c) => c.kind === kind && Math.abs((c.minX + c.maxX) / 2 - x) < 0.01 && Math.abs((c.minZ + c.maxZ) / 2 - z) < 0.01);
+
+/**
+ * Lo de antes que quedó sobre una calzada de la franja (casas, postes,
+ * árboles y motos al pie del borde viejo, donde antes no había vía): las
+ * casas se tumban (`gone`, como las que quita un local) y lo demás se quita.
+ * `afuera(x, z)`: cuánto pasa el punto del borde viejo hacia la franja.
+ */
+function despejarCalzadasNuevas(city, cambiadas, lotesNuevos, afuera) {
+  const lejos = (x, z) => afuera(x, z) < -80;
+  const pisa = (pts) => pts.some(([x, z]) => calzadaNueva(x, z));
+  // Lo que estaba en el andén del borde recortado y ahora cae dentro de un lote de la manzana real (o de una nueva).
+  const conLotes = [...cambiadas, ...lotesNuevos];
+  const enLoteNuevo = (x, z) => conLotes.some(({ block, lotes }) => x >= block.minX && x <= block.maxX && z >= block.minZ && z <= block.maxZ && block.lots.some((l) => pointInPoly(x, z, l)) && !lotes.some((l) => pointInPoly(x, z, l)));
+  const sobran = new Set();
   // Y las casas inventadas que la primera pasada puso más allá del borde viejo en esas manzanas
   // (ahí sus lotes eran el recorte): ese pedazo lo llenan las huellas reales de la franja.
   const cambiada = new Set(cambiadas.map((c) => c.block.id));
+  const anillos = new Map(cambiadas.map((c) => [c.block.id, c.block.rings ?? []]));
+  // (Fuera de los anillos de la forma real: en su andén o en la calle.)
+  const enAnden = (b) => {
+    const rs = anillos.get(b.block);
+    if (!rs?.length) return false;
+    const f = b.frame;
+    return frameCorners(f).some(([x, z]) => {
+      const px = x + (f.x - x) * 0.25;
+      const pz = z + (f.z - z) * 0.25;
+      return !rs.some((r) => pointInPoly(px, pz, r));
+    });
+  };
   for (const b of city.buildings) {
     const f = b.frame;
-    if (b.gone || f.x < desde) continue;
-    if (!b.osm && cambiada.has(b.block) && f.x > FRANJA.borde) {
+    if (b.gone || lejos(f.x, f.z)) continue;
+    // Las de la manzana que tomó su forma real: las inventadas de más allá
+    // del borde viejo, y cualquiera que quede sobre el andén nuevo (si no, el
+    // andén, y los peatones con él, le pasaban por dentro).
+    if (cambiada.has(b.block) && ((!b.osm && afuera(f.x, f.z) > 0) || enAnden(b))) {
       b.gone = true;
-      for (const c of cajaDe('building', f.x, f.z)) sobran.add(c);
+      for (const c of cajaDe(city, 'building', f.x, f.z)) sobran.add(c);
       continue;
     }
     if (!pisa([...frameCorners(f).map(([x, z]) => [x + (f.x - x) * 0.1, z + (f.z - z) * 0.1]), [f.x, f.z]])) continue;
     b.gone = true;
-    for (const c of cajaDe('building', f.x, f.z)) sobran.add(c);
+    for (const c of cajaDe(city, 'building', f.x, f.z)) sobran.add(c);
   }
   const quitar = new Set();
-  // Las escalas de las casas tumbadas (y ya no se suben).
+  // Las escalas de las casas tumbadas (y ya no se suben), y sus sillas, canastas y materas.
   for (const p of city.props) {
-    if (p.type !== 'steps' || !city.buildings[p.building]?.gone) continue;
-    p.quitada = true;
-    quitar.add(p);
+    if (p.type === 'steps' ? city.buildings[p.building]?.gone : CASA_DE.get(p)?.gone) {
+      if (p.type === 'steps') p.quitada = true;
+      quitar.add(p);
+      if (p.collider && p.type !== 'steps') for (const c of cajaDe(city, p.type, p.x, p.z)) sobran.add(c);
+    }
   }
   for (const p of city.props) {
-    if (p.onRoad || p.x === undefined || p.x < desde || p.type === 'steps' || p.y !== undefined) continue;
+    if (p.onRoad || p.x === undefined || lejos(p.x, p.z) || p.type === 'steps' || p.y !== undefined) continue;
     if (!calzadaNueva(p.x, p.z, p.collider ? 0.3 : 0) && !enLoteNuevo(p.x, p.z)) continue;
     quitar.add(p);
-    if (p.collider) for (const c of cajaDe(p.type, p.x, p.z)) sobran.add(c);
+    if (p.collider) for (const c of cajaDe(city, p.type, p.x, p.z)) sobran.add(c);
   }
   city.props = city.props.filter((p) => !quitar.has(p) && !(p.type === 'cable' && (quitar.has(p.a) || quitar.has(p.b))));
-  city.parkedVehicles = city.parkedVehicles.filter((v) => v.x < desde || !(calzadaNueva(v.x, v.z, 1) || enLoteNuevo(v.x, v.z)));
+  city.parkedVehicles = city.parkedVehicles.filter((v) => lejos(v.x, v.z) || !(calzadaNueva(v.x, v.z, 1) || enLoteNuevo(v.x, v.z)));
   city.collision.purge(sobran);
 }
 
@@ -1088,6 +1176,9 @@ const ESTACIONES = [
   // Berlín (franja oriental, Carrera 45): en el separador entre los dos carriles
   // del Metroplús, el andén del lado del carril hacia el sur.
   { ...ESTACION_METROPLUS, osm: 'w935815213', mediana: true },
+  // Manrique (franja sur, Carrera 45): también en el separador (abierto en
+  // el mapa a 9,4 m de carril a carril: scripts/mapa/extender.mjs).
+  { ...ESTACION_METROPLUS, osm: 'w935436218', mediana: true },
 ];
 
 /**
@@ -1220,16 +1311,7 @@ function placeEstaciones(city, estaciones = ESTACIONES) {
     // La vegetación se sembró antes, cuando aquí había un edificio cualquiera:
     // nada dentro de la estación, y ningún árbol cuya copa le llegue al techo.
     // (En el separador, nada de lo que se haya puesto ahí: postes, matas, canecas; de la punta a la rampa.)
-    if (e.mediana) {
-      quitarProps(city, (p) => {
-        if (p === estacion || p.onRoad || p.x === undefined) return false;
-        const s = (p.x - O.x) * u.x + (p.z - O.z) * u.z;
-        const t = (p.x - O.x) * v.x + (p.z - O.z) * v.z;
-        return s > a0 - 2 && s < R.s[1] + 2 && t > b0 - 1.5 && t < b1 + 1.5;
-      });
-      const quedan = new Set(city.props);
-      quitarProps(city, (p) => p.type === 'cable' && !(quedan.has(p.a) && quedan.has(p.b)));
-    }
+    if (e.mediana) despejarEstaciones(city, [estacion]);
     quitarProps(city, (p) => {
       if (!VEGETACION.has(p.type)) return false;
       const dx = p.x - f.x;
@@ -1238,6 +1320,28 @@ function placeEstaciones(city, estaciones = ESTACIONES) {
       return Math.abs(dx * f.ux + dz * f.uz) < f.hu + m && Math.abs(dz * f.ux - dx * f.uz) < f.hv + m;
     });
   }
+}
+
+/**
+ * En el separador, de la punta del andén al pie de la rampa, no va nada de lo
+ * que se haya puesto ahí (postes, matas, canecas, bolsas): se quita de las
+ * estaciones `estaciones` (por defecto, todas las del separador).
+ */
+function despejarEstaciones(city, estaciones = city.props.filter((p) => p.type === ESTACION_METROPLUS.type && p.osm)) {
+  const e = ESTACION_METROPLUS;
+  const [a0, , b0, b1] = e.anden;
+  for (const est of estaciones) {
+    const v = { x: Math.sin(est.rot), z: Math.cos(est.rot) };
+    const u = { x: v.z, z: -v.x };
+    quitarProps(city, (p) => {
+      if (p === est || p.onRoad || p.x === undefined) return false;
+      const s = (p.x - est.x) * u.x + (p.z - est.z) * u.z;
+      const t = (p.x - est.x) * v.x + (p.z - est.z) * v.z;
+      return s > a0 - 2 && s < e.rampa.s[1] + 2 && t > b0 - 1.5 && t < b1 + 1.5;
+    });
+  }
+  const quedan = new Set(city.props);
+  quitarProps(city, (p) => p.type === 'cable' && !(quedan.has(p.a) && quedan.has(p.b)));
 }
 
 /** Vegetación suelta de city.props (árboles, matas, pasto, enredaderas). */
@@ -2829,7 +2933,7 @@ function addStreetLife(city, rng, solo = null) {
     const block = blocksById[b.block];
     const f = facadeInfo(b);
     // Locales a los que se entra (sim/interiors.js): nada frente a la puerta (el azar se gasta igual).
-    const put = b.local?.access || b.gone ? () => null : place;
+    const put = b.local?.access || b.gone ? () => null : (p, blk) => casaDe(place(p, blk), b);
     const n = rng.int(2, 4);
     const color = rng.pick(CHAIR_COLORS);
     const span = Math.min(f.len - 1.5, n * 0.75);
@@ -2853,7 +2957,7 @@ function addStreetLife(city, rng, solo = null) {
     if (b.interior || b.style === 'torre' || b.style === 'tienda') continue;
     const f = facadeInfo(b);
     const block = blocksById[b.block];
-    const put = b.gone ? () => null : place; // (tumbado por un local: el azar se gasta igual)
+    const put = b.gone ? () => null : (p, blk) => casaDe(place(p, blk), b); // (tumbado por un local: el azar se gasta igual)
     if (block && b.style === 'pintada' && rng.chance(0.18)) {
       const a = rng.range(-f.len / 2 + 0.8, f.len / 2 - 0.8);
       const x = f.fx + f.tx * a + f.nx * 0.36;

@@ -25,35 +25,42 @@ export const MAP_MAX_Z = MAPA.bounds.maxZ;
 /** Límite jugable: la región descargada. */
 export const PLAY_BOUNDS = { minX: MAP_MIN_X, maxX: MAP_MAX_X, minZ: MAP_MIN_Z, maxZ: MAP_MAX_Z };
 
-// ------------------------------------------------------------------ franja oriental
-// El mapa creció al oriente (scripts/mapa/extender.mjs): lo nuevo va al final
-// de cada lista y MAPA.franja dice cuánto había antes. Mientras se genera lo
-// de siempre (sim/cityLayout.js, primera pasada) el mapa se ve como era
-// —el borde viejo, sin las vías nuevas—, así el azar de la ciudad no cambia.
-export const FRANJA = MAPA.franja ?? null;
-const VIAS_VIEJAS = FRANJA?.vias ?? MAPA.edges.length;
-let modoViejo = false;
+// ------------------------------------------------------------------ franjas
+// El mapa creció por franjas (scripts/mapa/extender.mjs: al oriente hasta
+// Berlín, al sur hasta Manrique): lo nuevo va al final de cada lista y
+// MAPA.franjas dice, por cada una, cuánto había antes y el rectángulo de
+// antes. La ciudad se genera por niveles (sim/cityLayout.js): en el nivel 0
+// el mapa se ve como era al principio —sus bordes, sin las vías nuevas—, así
+// el azar de la ciudad de siempre no cambia; cada franja se agrega después.
+export const FRANJAS = MAPA.franjas ?? (MAPA.franja ? [{ nombre: 'oriente', lado: 'este', ...MAPA.franja, antes: { ...MAPA.bounds, maxX: MAPA.franja.borde } }] : []);
+/** Nivel del mapa completo. */
+export const NIVEL_COMPLETO = FRANJAS.length;
+let nivel = NIVEL_COMPLETO;
 const LISTAS = { nodes: 'nodos', edges: 'vias', blocks: 'manzanas', buildings: 'edificios', areas: 'zonas', foot: 'senderos', signals: 'semaforos', stops: 'paraderos', places: 'lugares' };
-const COMPLETO = {};
+const COMPLETO = Object.fromEntries(Object.keys(LISTAS).map((k) => [k, MAPA[k]]));
+/** Nivel en el que entra la vía `ei` de MAPA.edges. */
+const nivelDeVia = (ei) => FRANJAS.filter((f) => f.vias <= ei).length;
 /**
- * Mapa como era antes de la franja oriental (true) o completo (false): en
- * modo viejo las listas de MAPA llegan hasta donde llegaban, el borde es el
- * de antes y las calzadas nuevas no cuentan.
+ * El mapa como era en el nivel `k` (0: el de siempre; k: con las primeras k
+ * franjas; NIVEL_COMPLETO: todo): las listas de MAPA llegan hasta donde
+ * llegaban, los bordes son los de entonces y las calzadas que aún no
+ * estaban no cuentan.
  */
-export function mapaViejo(on) {
-  if (!FRANJA || !!on === modoViejo) return;
-  modoViejo = !!on;
-  for (const [k, n] of Object.entries(LISTAS)) {
-    if (modoViejo) {
-      COMPLETO[k] = MAPA[k];
-      MAPA[k] = MAPA[k].slice(0, FRANJA[n]);
-    } else MAPA[k] = COMPLETO[k];
-  }
+export function nivelMapa(k) {
+  k = Math.max(0, Math.min(NIVEL_COMPLETO, k));
+  if (k === nivel) return;
+  nivel = k;
+  for (const [lista, n] of Object.entries(LISTAS)) MAPA[lista] = k < NIVEL_COMPLETO ? COMPLETO[lista].slice(0, FRANJAS[k][n]) : COMPLETO[lista];
+}
+
+/** Rectángulo del mapa en el nivel `k`. */
+export function bordesNivel(k = nivel) {
+  return k < NIVEL_COMPLETO ? { ...FRANJAS[k].antes } : { ...MAPA.bounds };
 }
 
 export function insideMap(x, z, margin = 0) {
-  const maxX = modoViejo ? FRANJA.borde : MAP_MAX_X;
-  return x >= MAP_MIN_X - margin && x <= maxX + margin && z >= MAP_MIN_Z - margin && z <= MAP_MAX_Z + margin;
+  const b = nivel < NIVEL_COMPLETO ? FRANJAS[nivel].antes : MAPA.bounds;
+  return x >= b.minX - margin && x <= b.maxX + margin && z >= b.minZ - margin && z <= b.maxZ + margin;
 }
 
 // ------------------------------------------------------------------ terreno
@@ -241,7 +248,8 @@ for (const [ei, e] of MAPA.edges.entries()) {
     const [bx, bz] = e.pts[k];
     const seg = { ax, az, bx, bz, hw, edge: ei, dx: bx - ax, dz: bz - az, via: esDelViaducto(e) ? ei : -1 };
     seg.l2 = seg.dx * seg.dx + seg.dz * seg.dz || 1e-9;
-    if (ei >= VIAS_VIEJAS) seg.modo = 'nuevo';
+    const nv = nivelDeVia(ei);
+    if (nv) seg.desde = nv;
     ROAD_SEGS.push(seg);
     const i0 = Math.floor((Math.min(ax, bx) - hw) / CS);
     const i1 = Math.floor((Math.max(ax, bx) + hw) / CS);
@@ -275,20 +283,30 @@ for (const [ei, e] of MAPA.edges.entries()) {
     }
     return deg;
   };
-  const todos = grados(MAPA.edges.length);
-  // Con la franja, los cruces del mapa viejo y los del completo: el que no es igual en los dos va con su modo.
-  const viejos = FRANJA ? grados(VIAS_VIEJAS) : todos;
+  // Con franjas, los cruces de cada nivel: un cruce que cambia (le llega una
+  // vía nueva) tiene un disco por cada tramo de niveles en que es igual.
   const igual = (a, b) => a && b && a.k >= 2 && b.k >= 2 && a.hw === b.hw && a.edge === b.edge && a.via === b.via;
+  const porNivel = [];
+  for (let k = 0; k <= NIVEL_COMPLETO; k++) porNivel.push(grados(k < NIVEL_COMPLETO ? FRANJAS[k].vias : MAPA.edges.length));
   const discos = [];
-  for (const [n, d] of todos) discos.push([n, d, igual(d, viejos.get(n)) ? undefined : 'nuevo']);
-  if (FRANJA) for (const [n, d] of viejos) if (!igual(d, todos.get(n))) discos.push([n, d, 'viejo']);
-  for (const [n, d, modo] of discos) {
+  for (let k = NIVEL_COMPLETO; k >= 0; k--) {
+    for (const [n, d] of porNivel[k]) {
+      if (k < NIVEL_COMPLETO && igual(d, porNivel[k + 1].get(n))) continue; // (ya va en el disco del nivel de arriba)
+      let desde = k;
+      while (desde > 0 && igual(d, porNivel[desde - 1].get(n))) desde--;
+      const r = {};
+      if (desde > 0) r.desde = desde;
+      if (k < NIVEL_COMPLETO) r.hasta = k;
+      discos.push([n, d, r]);
+    }
+  }
+  for (const [n, d, r] of discos) {
     if (d.k < 2) continue;
     const { x, z } = MAPA.nodes[n];
     const hw = d.hw * NODE_DISC;
     // Cruce sobre el tablero del viaducto (todas sus vías son del viaducto).
     const seg = { ax: x, az: z, bx: x, bz: z, hw, edge: d.edge, dx: 0, dz: 0, l2: 1e-9, via: d.via ? d.edge : -1 };
-    if (modo) seg.modo = modo;
+    Object.assign(seg, r);
     ROAD_SEGS.push(seg);
     for (let i = Math.floor((x - hw) / CS); i <= Math.floor((x + hw) / CS); i++) {
       for (let j = Math.floor((z - hw) / CS); j <= Math.floor((z + hw) / CS); j++) {
@@ -311,9 +329,8 @@ export function roadAt(x, z, margin = 0, keep = null) {
   const c = roadCells.get(key(Math.floor(x / CS), Math.floor(z / CS)));
   if (!c) return null;
   let best = null;
-  const fuera = modoViejo ? 'nuevo' : 'viejo';
   for (const s of c) {
-    if (s.modo === fuera) continue;
+    if ((s.desde ?? 0) > nivel || (s.hasta ?? nivel) < nivel) continue;
     if (keep && !keep(s)) continue;
     const t = Math.max(0, Math.min(1, ((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l2));
     const ex = x - s.ax - s.dx * t;
@@ -325,9 +342,14 @@ export function roadAt(x, z, margin = 0, keep = null) {
   return best;
 }
 
-/** ¿(x, z) está sobre una calzada de la franja oriental que antes no estaba? (sim/cityLayout.js: agregarFranja) */
+/**
+ * ¿(x, z) está sobre una calzada que llega con la franja del nivel actual y
+ * antes no estaba? (sim/cityLayout.js: agregarFranja). `margin` amplía solo
+ * la calzada nueva: lo pegado a un muñón viejo que la vía nueva continúa
+ * también estorba.
+ */
 export function calzadaNueva(x, z, margin = 0) {
-  return !!FRANJA && !modoViejo && !!roadAt(x, z, margin, (s) => s.modo === 'nuevo') && !roadAt(x, z, margin, (s) => s.modo !== 'nuevo');
+  return nivel > 0 && !!roadAt(x, z, margin, (s) => (s.desde ?? 0) === nivel) && !roadAt(x, z, 0, (s) => (s.desde ?? 0) < nivel);
 }
 
 /** ¿El punto está sobre la calzada (asfalto) de alguna vía? (también el tablero del viaducto) */

@@ -10,13 +10,13 @@ import { createPed, nearestBlock, stepPed, PED } from '../sim/pedAI.js';
 import { CHOQUE, choqueJugadorPeaton } from '../sim/choquePeaton.js';
 import { NAV_FRAME_MS, PedNav, buildPedGraph } from '../sim/pedNav.js';
 import { pointInPoly } from '../sim/geom2d.js';
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { POLICE_AI, POLICE_MOTO, PoliceDispatch, assignRoles, canSee, pickSpawnNode, planOfficerSearch, planPatrol, policeMotoVariant } from '../sim/policeAI.js';
 import { stepSirena } from '../sim/sirena.js';
 import { VehicleView } from '../render/vehicleMesh.js';
 import { VEHICLE_VARIANTS, pickVariant, randomPaint } from '../sim/vehicleVariants.js';
 import { ARTICULADOS, crearRemolque, pasoRemolque } from '../sim/articulado.js';
-import { BUS, RUTA, circuitoRuta, paradaAdelante, paradasRuta, rutaAlAzar } from '../sim/rutasBus.js';
+import { BUS, RUTA, circuitoRuta, paradaAdelante, paradasRuta, retornoRuta, rutaAlAzar } from '../sim/rutasBus.js';
 import { CharacterRig, randomLook } from '../render/characterRig.js';
 import { skipWhenHidden } from '../render/staticScene.js';
 import { walkStyle, walkSpeedScale, standingActivity, walkingActivity, speechGesture, idleVariant } from '../sim/animSelect.js';
@@ -497,9 +497,12 @@ export class World {
         const d = dist2D(v.state.x, v.state.z, px, pz);
         // Tráfico trabado (una buseta en una esquina cerrada): si nadie lo ve, se recicla.
         if (v.kind === 'traffic') {
-          const m = (v._moveCheck ??= { x: v.state.x, z: v.state.z, t: 0 });
+          // Cuenta como avance cambiar de tramo o alejarse 15 m: un articulado
+          // que se mece adelante y atrás en una esquina no reinicia el reloj.
+          const tramo = v.agent ? v.agent.pi ?? `${v.agent.from}:${v.agent.to}` : null;
+          const m = (v._moveCheck ??= { x: v.state.x, z: v.state.z, t: 0, tramo });
           m.t += 0.4;
-          if (Math.hypot(v.state.x - m.x, v.state.z - m.z) > 4) Object.assign(m, { x: v.state.x, z: v.state.z, t: 0 });
+          if (m.tramo !== tramo || Math.hypot(v.state.x - m.x, v.state.z - m.z) > 15) Object.assign(m, { x: v.state.x, z: v.state.z, t: 0, tramo });
           if (m.t > 25 && d > 60) {
             this.removeVehicle(v);
             continue;
@@ -656,6 +659,16 @@ export class World {
         const opts = apOpts;
         opts.cruise = v.panic > 0 ? 17 : v.cruise;
         opts.blockedAhead = v.bus && !nav ? this._paradaBus(v, blocked, dt) : blocked;
+        // Al final del carril del Metroplús (la ruta sigue fuera del mapa): sale
+        // y vuelve a entrar subiendo si nadie lo ve; si no, espera en la punta.
+        if (v.ruta?.retorno && !nav) {
+          const dj = dist2D(s.x, s.z, player.x, player.z);
+          const dx = s.x - camPos.x;
+          const dz = s.z - camPos.z;
+          const cam = this.game.camera.getWorldDirection((this._camDir ??= new Vector3()));
+          const visto = (dx * cam.x + dz * cam.z) / (Math.hypot(dx, dz) || 1) > 0.2;
+          if (retornoRuta(this.graph, v.ruta, v.agent, s, dj > 150 || (dj > 45 && !visto)) === 'espera') opts.blockedAhead = 0;
+        }
         opts.dt = dt;
         opts.target = undefined;
         if (nav) {

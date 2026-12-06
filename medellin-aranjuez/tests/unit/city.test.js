@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateCity } from '../../src/sim/cityLayout.js';
 import { RoadGraph } from '../../src/sim/roadNav.js';
-import { groundHeight, onRoad, terrainHeight } from '../../src/sim/terrain.js';
+import { MAPA, groundHeight, onRoad, terrainHeight } from '../../src/sim/terrain.js';
 import { frameCorners, pointInPoly, polyArea } from '../../src/sim/geom2d.js';
 import { city } from './helpers.js';
 
@@ -114,13 +114,16 @@ describe('ciudad: mapa real de Moravia a Aranjuez', () => {
 
   it('las calles son subibles en carro', () => {
     const c = city();
+    // (Los tramos que siguen más allá del borde del mapa no se manejan.)
+    const B = c.bounds ?? MAPA.bounds;
+    const fuera = (x, z) => x < B.minX - 10 || x > B.maxX + 10 || z < B.minZ - 10 || z > B.maxZ + 10;
     let maxRoadSlope = 0;
     for (const e of c.edges) {
       for (let i = 1; i < e.pts.length; i++) {
         const [ax, az] = e.pts[i - 1];
         const [bx, bz] = e.pts[i];
         const l = Math.hypot(bx - ax, bz - az);
-        if (l < 4) continue;
+        if (l < 4 || (fuera(ax, az) && fuera(bx, bz))) continue;
         maxRoadSlope = Math.max(maxRoadSlope, Math.abs(terrainHeight(bx, bz) - terrainHeight(ax, az)) / l);
       }
     }

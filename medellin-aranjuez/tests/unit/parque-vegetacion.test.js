@@ -21,9 +21,9 @@ const veg = c.props.filter((p) => VEG.has(p.type));
 
 describe('vegetación del parque y de la estación', () => {
   it('nada dentro de la estación del Metroplús, y ningún árbol a menos de 2,5 m', () => {
-    // La del Parque de Aranjuez y la de Berlín (franja oriental).
+    // La del Parque de Aranjuez, la de Berlín (franja oriental) y la de Manrique (franja sur).
     const est = c.props.filter((p) => p.type === 'estacionMetroplus');
-    expect(est.length).toBe(2);
+    expect(est.length).toBe(3);
     for (const e of est) {
       const [ox, oz, ux, uz, hu, hv] = e.collider.obb;
       for (const p of veg) {

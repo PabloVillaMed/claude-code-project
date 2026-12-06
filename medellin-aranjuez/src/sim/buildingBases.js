@@ -294,6 +294,30 @@ function seat(b, i, lotsOf) {
 }
 
 /**
+ * Vuelve a asentar las edificaciones `indices` (las de una manzana del borde
+ * que tomó su forma real: cityLayout.js agregarFranja). Sus lotes cambiaron,
+ * así que el hueco del cuarto del local se busca otra vez y, si ya no cabe,
+ * el piso sube como en `seat`. Las escalas viejas se quitan y se ponen las nuevas.
+ */
+export function reasentar(city, indices) {
+  if (!indices.length) return [];
+  const blocks = new Map(city.blocks.map((bl) => [bl.id, bl]));
+  const lotsOf = (id) => blocks.get(id)?.lots;
+  const set = new Set(indices);
+  const viejas = new Set();
+  for (const p of city.props) if (p.type === 'steps' && set.has(p.building)) {
+    p.quitada = true;
+    viejas.add(p);
+  }
+  if (viejas.size) city.props = city.props.filter((p) => !viejas.has(p));
+  const steps = [];
+  for (const i of indices) for (const s of seat(city.buildings[i], i, lotsOf)) steps.push(s);
+  for (const s of steps) city.props.push(s);
+  if (steps.length) addWalkable(stepsWalkable(steps));
+  return steps;
+}
+
+/**
  * Suelo caminable de todas las escalas (una sola entrada en la lista de
  * terrain.js, con rejilla propia: groundHeight no recorre miles).
  */
