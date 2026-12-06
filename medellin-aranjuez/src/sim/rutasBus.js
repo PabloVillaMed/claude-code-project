@@ -6,7 +6,8 @@
 // Las empresas son inventadas; los destinos del letrero son barrios y lugares
 // reales del sector (como se leen en los buses de Medellín).
 
-import { lanePoint, linkAllowed } from './roadNav.js';
+import { crearRemolque } from './articulado.js';
+import { edgeProgress, lanePoint, linkAllowed } from './roadNav.js';
 import { dist2D, forwardX, forwardZ } from './math.js';
 
 /** Empresas (inventadas): nombre del costado y [color de la pintura, color de la franja]. */
@@ -30,9 +31,11 @@ export const RUTAS = [
   { id: 'berlin-cayetano', numero: '063', empresa: 'carabobo', variante: 'buseta', letrero: 'BERLÍN - SAN CAYETANO', via: [[52, -115], [-53, -255], [6, -339], [-86, -554]], peso: 2 },
   // El Metroplús: por su carril exclusivo (la vía "Metroplús" de OSM), del
   // lazo de la estación del parque al oriente por la Calle 93 y por la
-  // Carrera 45 hacia el sur: Berlín y Las Esmeraldas; allá da la vuelta por
-  // las calles del barrio y sube otra vez por el carril.
-  { id: 'metroplus', numero: 'L1', empresa: 'metroplus', variante: 'metroplus', letrero: 'METROPLÚS · PARQUE ARANJUEZ', via: [[630, -443], [1019, 313]], peso: 0, estaciones: true },
+  // Carrera 45 hacia el sur: Berlín, Las Esmeraldas y Manrique. El carril
+  // sigue de largo fuera del mapa: en su punta (`retorno`) el articulado sale
+  // de la ciudad y vuelve a entrar subiendo (retornoRuta), sin vueltas por
+  // las esquinas del barrio, que no da.
+  { id: 'metroplus', numero: 'L1', empresa: 'metroplus', variante: 'metroplus', letrero: 'METROPLÚS · PARQUE ARANJUEZ', via: [[630, -443], [892, 1023]], retorno: [892, 1023], peso: 0, estaciones: true },
 ];
 export const RUTA = Object.fromEntries(RUTAS.map((r) => [r.id, r]));
 
@@ -126,7 +129,7 @@ export function nodoDeParada(graph, x, z, carril = false) {
  * RoadGraph.route), para no dejar una ruta sin circuito. `antes` es el nodo
  * de donde viene el bus al llegar a `from` (para el primer giro).
  */
-export function caminoBus(graph, from, to, estricto = true, usadas = null, troncal = false, antes = -1) {
+export function caminoBus(graph, from, to, estricto = true, usadas = null, troncal = false, antes = -1, retornos = null) {
   const dist = new Map();
   const prev = new Map();
   const n = graph.nodes.length;
@@ -179,7 +182,9 @@ export function caminoBus(graph, from, to, estricto = true, usadas = null, tronc
       if (e.active === false) continue;
       const ok = linkAllowed(graph, l);
       if (estricto && !ok) continue;
-      const nd = d + costo(graph, e, graph.core, id, l.node, troncal) * (ok ? 1 : 8) * (usadas?.has(l.edge) ? 3 : 1) + costoGiro(graph, p, id, l.node, troncal);
+      // (En un retorno, la vuelta en U no cuesta: ahí el bus sale del mapa y vuelve.)
+      const giro = retornos?.has(id) && l.node === p ? 0 : costoGiro(graph, p, id, l.node, troncal);
+      const nd = d + costo(graph, e, graph.core, id, l.node, troncal) * (ok ? 1 : 8) * (usadas?.has(l.edge) ? 3 : 1) + giro;
       const nk = key(id, l.node);
       if (nd < (dist.get(nk) ?? Infinity)) {
         dist.set(nk, nd);
@@ -188,7 +193,7 @@ export function caminoBus(graph, from, to, estricto = true, usadas = null, tronc
       }
     }
   }
-  if (fin < 0) return estricto ? caminoBus(graph, from, to, false, usadas, troncal, antes) : null;
+  if (fin < 0) return estricto ? caminoBus(graph, from, to, false, usadas, troncal, antes, retornos) : null;
   const path = [];
   for (let k = fin; k !== k0; k = prev.get(k)) path.unshift(k % n);
   path.unshift(from);
@@ -203,6 +208,7 @@ export function circuitoRuta(graph, ruta) {
   graph._rutas ??= new Map();
   if (graph._rutas.has(ruta.id)) return graph._rutas.get(ruta.id);
   const puntos = ruta.via.map(([x, z]) => nodoDeParada(graph, x, z, !!ruta.estaciones));
+  const retornos = ruta.retorno ? new Set([nodoRetorno(graph, ruta)]) : null;
   let path = [puntos[0]];
   const usadas = new Set();
   for (let i = 0; i < puntos.length; i++) {
@@ -210,7 +216,7 @@ export function circuitoRuta(graph, ruta) {
     const b = puntos[(i + 1) % puntos.length];
     if (a === b) continue;
     // Las calles ya recorridas cuestan más: de vuelta por otra calle, como las rutas de verdad.
-    const tramo = caminoBus(graph, a, b, true, usadas, !!ruta.estaciones, path.length > 1 ? path[path.length - 2] : -1);
+    const tramo = caminoBus(graph, a, b, true, usadas, !!ruta.estaciones, path.length > 1 ? path[path.length - 2] : -1, retornos);
     if (!tramo) {
       path = null;
       break;
@@ -223,7 +229,7 @@ export function circuitoRuta(graph, ruta) {
   // Metroplús va y vuelve por su corredor).
   if (path) {
     for (let i = 2; i < path.length - 2; i++) {
-      if (path[i - 1] !== path[i + 1]) continue;
+      if (path[i - 1] !== path[i + 1] || retornos?.has(path[i])) continue;
       const l = graph.link(path[i - 1], path[i]);
       if ((graph.edges[l.edge].width ?? 0) >= BUS.anchoBueno) continue;
       path.splice(i, 2);
@@ -231,6 +237,65 @@ export function circuitoRuta(graph, ruta) {
   }
   graph._rutas.set(ruta.id, path);
   return path;
+}
+
+/**
+ * Nodo del retorno de una ruta (`ruta.retorno`): la punta ciega del carril
+ * más cercana a ese punto, o -1.
+ */
+export function nodoRetorno(graph, ruta) {
+  if (!ruta.retorno) return -1;
+  const [x, z] = ruta.retorno;
+  let best = -1;
+  let bd = 30;
+  for (const n of graph.active) {
+    if (n.links.length !== 1) continue;
+    const d = Math.hypot(n.x - x, n.z - z);
+    if (d < bd) {
+      bd = d;
+      best = n.id;
+    }
+  }
+  return best;
+}
+
+/** Metros antes de la punta del carril donde el articulado espera para dar el retorno, y a cuántos de ella reaparece. */
+export const RETORNO_ANTES = 9;
+const RETORNO_DENTRO = 14;
+
+/**
+ * El retorno al final del carril (la ruta sigue fuera del mapa): si el bus
+ * `s` (con `agent` sobre el circuito) llegó a la punta, con `puede` lo pasa
+ * al carril de vuelta, en la misma punta y mirando hacia adentro (true); sin
+ * `puede` (alguien lo está viendo) se queda esperando ahí. Devuelve 'salto',
+ * 'espera' o null (no está en el retorno).
+ */
+export function retornoRuta(graph, ruta, agent, s, puede) {
+  if (!ruta?.retorno || !agent?.path) return null;
+  const R = nodoRetorno(graph, ruta);
+  if (R < 0 || agent.to !== R) return null;
+  const { s: prog, len } = edgeProgress(graph, agent.from, agent.to, s.x, s.z);
+  if (len - prog > RETORNO_ANTES + 1) return null;
+  if (!puede) return 'espera';
+  // agent.pi: índice de `to` o, si ya eligió, del siguiente (roadNav.js chooseNext).
+  const path = agent.path;
+  const i = path[agent.pi] === R ? agent.pi : path[agent.pi - 1] === R ? agent.pi - 1 : path.indexOf(R);
+  const pi = i + 1 < path.length ? i + 1 : 1;
+  const sig = path[pi];
+  if (i < 0 || !graph.link(R, sig)) return null;
+  // (Con el remolque detrás dentro de la calzada: la trompa a ~14 m de la punta.)
+  const p = lanePoint(graph, R, sig, Math.min(0.5, RETORNO_DENTRO / Math.max(1, lanePoint(graph, R, sig, 0).len)));
+  s.x = p.x;
+  s.z = p.z;
+  s.heading = p.yaw;
+  s.vx = 0;
+  s.vz = 0;
+  s.forwardSpeed = 0;
+  s.lateralSpeed = 0;
+  s.yawRate = 0;
+  if (s.remolque) s.remolque = crearRemolque(s, s.remolque.cfg);
+  Object.assign(agent, { from: R, to: sig, next: null, pi, reverseTimer: 0, stuckCount: 0, uTurned: false });
+  return 'salto';
 }
 
 /** Largo (m) de un circuito. */
@@ -307,7 +372,8 @@ export function paradaAdelante(s, paradas, salvo = null, cualquierLado = false) 
     const dx = p.x - s.x;
     const dz = p.z - s.z;
     const along = dx * fx + dz * fz;
-    if (along < BUS.desde || along > BUS.hasta) continue;
+    // (El Metroplús, que llega más rápido a su estación, la sigue viendo hasta 1 m antes: si no, se le pasaba.)
+    if (along < (cualquierLado ? 1 : BUS.desde) || along > BUS.hasta) continue;
     // Derecha = (-fz, fx).
     const lat = dx * -fz + dz * fx;
     if (cualquierLado ? Math.abs(lat) > BUS.lado + 4 : lat < -1.5 || lat > BUS.lado) continue;
